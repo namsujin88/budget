@@ -1479,14 +1479,19 @@
             const keepKey = state.geminiApiKey;
             const keepUrl = state.appsScriptUrl;
             if (remote.transactions.length > 0 || (remote.goals && remote.goals.length > 0)) {
+              const prevProfile = state.profile;
+              const prevDDay = state.coupleDDay;
               state = {
                 ...getDefaultState(),
                 ...remote,
+                profile: (remote.profile && remote.profile.husband) ? remote.profile : (prevProfile || getDefaultState().profile),
+                coupleDDay: (remote.coupleDDay && remote.coupleDDay.title) ? remote.coupleDDay : (prevDDay || getDefaultState().coupleDDay),
                 geminiApiKey: keepKey || remote.geminiApiKey || '',
                 appsScriptUrl: keepUrl,
               };
               saveState(true);
               renderAll(true);
+              scheduleChartAndLabelRefresh();
             }
             if (!silent) showToast('구글 시트에서 최신 가계부를 불러왔어요!', 'emerald');
           }
@@ -4007,6 +4012,30 @@ function doPost(e) {
         `;
       }
 
+      let chartRetryTimer = null;
+      function scheduleChartAndLabelRefresh(attempt = 0) {
+        if (chartRetryTimer) { clearTimeout(chartRetryTimer); chartRetryTimer = null; }
+        const runPaint = () => {
+          try { renderHeaderAndNav(); } catch (_) {}
+          try { renderCoupleHero(); } catch (_) {}
+          try { renderDashboard(); } catch (_) {}
+          try { renderCharts(getMonthTransactions(false)); } catch (_) {}
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            try { lucide.createIcons(); } catch (_) {}
+          }
+        };
+        requestAnimationFrame(() => {
+          runPaint();
+          // Retry briefly on slow mobile Safari / GitHub Pages CDN load until Chart.js is ready
+          if (typeof window.Chart === 'undefined' && attempt < 20) {
+            chartRetryTimer = setTimeout(() => scheduleChartAndLabelRefresh(attempt + 1), 150);
+          } else if (attempt === 0) {
+            // One extra post-layout paint so labels & bars always match restored state without theme toggle
+            chartRetryTimer = setTimeout(runPaint, 80);
+          }
+        });
+      }
+
       function renderAll(refreshInsights = false) {
         const safe = (name, fn) => {
           try { fn(); } catch (err) { console.error('[renderAll]', name, err); }
@@ -5085,6 +5114,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         });
         document.getElementById('closeSettingsBtn').addEventListener('click', () => {
           document.getElementById('settingsModal').classList.add('hidden');
+          scheduleChartAndLabelRefresh();
         });
 
         document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
@@ -5240,6 +5270,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               }
               saveState();
               renderAll(true);
+              scheduleChartAndLabelRefresh();
               showToast(`백업 복구 완료! 거래 내역 ${state.transactions.length}건을 불러왔어요.`, 'emerald');
             } catch (err) {
               showToast('올바른 가계부 JSON 백업 파일이 아닙니다.', 'rose');
@@ -5354,6 +5385,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               }
               saveState();
               renderAll(true);
+              scheduleChartAndLabelRefresh();
               showToast(restoredTxCount > 0
                 ? `전체 백업 파일 감지! 설정과 거래 내역 ${restoredTxCount}건을 모두 복구했어요.`
                 : '설정·카테고리 백업을 복구했어요! (기존 거래 내역은 안전하게 유지됨)', 'emerald');
@@ -5396,6 +5428,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             saveState();
             document.getElementById('pasteShareCodeInput').value = '';
             renderAll(true);
+            scheduleChartAndLabelRefresh();
             showToast('배우자의 가계부 데이터와 동기화되었습니다!', 'emerald');
           } catch (e) {
             showToast('유효하지 않은 공유 코드입니다.', 'rose');
@@ -5441,14 +5474,9 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
       populateCategorySelects();
       bindEvents();
       renderAll(true);
-      window.addEventListener('load', () => {
-        requestAnimationFrame(() => {
-          try { renderCharts(getMonthTransactions(false)); } catch (_) {}
-          if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            try { lucide.createIcons(); } catch (_) {}
-          }
-        });
-      });
+      scheduleChartAndLabelRefresh();
+      document.addEventListener('DOMContentLoaded', () => scheduleChartAndLabelRefresh());
+      window.addEventListener('load', () => scheduleChartAndLabelRefresh());
       if (state.appsScriptUrl || (window.google && google.script && google.script.run)) {
         pullStateFromSheet(true);
       }
