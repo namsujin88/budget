@@ -6302,7 +6302,12 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           renderSheetSyncUi();
           renderShortcutGuide();
           if (state.appsScriptUrl) {
-            await pullStateFromSheet(false);
+            const localTxCount = Array.isArray(state.transactions) ? state.transactions.length : 0;
+            if (localTxCount > 0) {
+              showToast(`Apps Script URL이 저장되었습니다! 로컬 내역 ${localTxCount.toLocaleString('ko-KR')}건 보호를 위해 자동 덮어쓰기를 건너뛰었어요. 아래 [시트로 내보내기] 또는 [시트에서 불러오기]를 직접 눌러 주세요.`, 'emerald');
+            } else {
+              await pullStateFromSheet(false);
+            }
           } else {
             showToast('구글 시트 연결이 해제되었습니다. (로컬 모드)');
           }
@@ -6534,8 +6539,11 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             try {
               const parsed = JSON.parse(reader.result);
               if (!Array.isArray(parsed.transactions)) throw new Error('invalid');
-              const keepKey = state.geminiApiKey;
-              state = { ...getDefaultState(), ...parsed, geminiApiKey: keepKey };
+              const parsedKey = typeof parsed.geminiApiKey === 'string' ? parsed.geminiApiKey.trim() : '';
+              const parsedUrl = typeof parsed.appsScriptUrl === 'string' ? parsed.appsScriptUrl.trim() : '';
+              const keepKey = parsedKey || (state.geminiApiKey || '');
+              const keepUrl = parsedUrl || (state.appsScriptUrl || '');
+              state = { ...getDefaultState(), ...parsed, geminiApiKey: keepKey, appsScriptUrl: keepUrl };
               state.profile = {
                 husband: (state.profile && state.profile.husband) || '남편',
                 wife: (state.profile && state.profile.wife) || '아내',
@@ -6546,7 +6554,23 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 if (latestYm) state.currentMonth = latestYm;
               }
               saveState();
+              const settingsModal = document.getElementById('settingsModal');
+              if (settingsModal && !settingsModal.classList.contains('hidden')) {
+                const apiInput = document.getElementById('geminiApiKeyInput');
+                const urlInput = document.getElementById('appsScriptUrlInput');
+                const hInput = document.getElementById('husbandNameInput');
+                const wInput = document.getElementById('wifeNameInput');
+                const dTitleInput = document.getElementById('ddayTitleInput');
+                const dDateInput = document.getElementById('ddayDateInput');
+                if (apiInput) apiInput.value = state.geminiApiKey || '';
+                if (urlInput) urlInput.value = state.appsScriptUrl || '';
+                if (hInput) hInput.value = state.profile.husband;
+                if (wInput) wInput.value = state.profile.wife;
+                if (dTitleInput && state.coupleDDay) dTitleInput.value = state.coupleDDay.title || '';
+                if (dDateInput && state.coupleDDay) dDateInput.value = state.coupleDDay.date || '';
+              }
               populateCategorySelects();
+              populatePaymentFilterSelect();
               renderAll(true);
               scheduleChartAndLabelRefresh();
               showToast(`백업 복구 완료! 거래 내역 ${state.transactions.length}건을 불러왔어요.`, 'emerald');
