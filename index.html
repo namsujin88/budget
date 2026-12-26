@@ -1941,6 +1941,58 @@
         }
       }
 
+      function verifyPushReflected(sentState, remote) {
+        if (!remote || typeof remote !== 'object' || Array.isArray(remote)) {
+          return { ok: false, reason: '검증 응답이 올바른 JSON 객체가 아닙니다.' };
+        }
+        if (remote.ok === false) {
+          return { ok: false, reason: remote.error || 'Apps Script 검증 응답 오류(ok: false)' };
+        }
+        if (!Array.isArray(remote.transactions)) {
+          return { ok: false, reason: '검증 응답에 transactions 배열이 없습니다.' };
+        }
+        const sentTxs = Array.isArray(sentState.transactions) ? sentState.transactions : [];
+        const remoteTxs = remote.transactions;
+        if (remoteTxs.length !== sentTxs.length) {
+          return {
+            ok: false,
+            reason: `시트 거래 건수(${remoteTxs.length}건)가 전송한 건수(${sentTxs.length}건)와 다릅니다.`,
+          };
+        }
+        const sumAmt = (arr) => arr.reduce((acc, t) => acc + Math.round(Number(t && t.amount) || 0), 0);
+        const sentSum = sumAmt(sentTxs);
+        const remoteSum = sumAmt(remoteTxs);
+        if (sentSum !== remoteSum) {
+          return {
+            ok: false,
+            reason: `시트 합계 금액(${remoteSum.toLocaleString('ko-KR')}원)이 전송 금액(${sentSum.toLocaleString('ko-KR')}원)과 다릅니다.`,
+          };
+        }
+        const txSig = (arr) => arr
+          .map(t => `${Math.round(Number(t && t.amount) || 0)}|${String((t && t.title) || '').trim()}`)
+          .sort()
+          .join('\n');
+        if (txSig(sentTxs) !== txSig(remoteTxs)) {
+          return {
+            ok: false,
+            reason: '수정·추가한 거래 내역이 시트에 아직 반영되지 않았습니다.',
+          };
+        }
+        if (sentState.profile && remote.profile && typeof remote.profile === 'object') {
+          const sh = String(sentState.profile.husband || '').trim();
+          const sw = String(sentState.profile.wife || '').trim();
+          const rh = String(remote.profile.husband || '').trim();
+          const rw = String(remote.profile.wife || '').trim();
+          if ((sh && rh && sh !== rh) || (sw && rw && sw !== rw)) {
+            return {
+              ok: false,
+              reason: `시트 프로필(${rh}·${rw})이 전송한 프로필(${sh}·${sw})과 다릅니다.`,
+            };
+          }
+        }
+        return { ok: true, reason: '' };
+      }
+
       async function pushStateToSheet(silent = false) {
         if (!hasSheetConnection()) {
           if (!silent) showToast('먼저 설정에서 구글 시트 Apps Script URL을 연결해 주세요.', 'amber');
@@ -1991,16 +2043,38 @@
               google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).syncAllData(payload.state);
             });
           } else if (state.appsScriptUrl) {
-            // CORS-simple POST: use text/plain;charset=utf-8 + redirect:follow (no application/json or cache headers that trigger GAS preflight rejection)
-            const res = await fetch(state.appsScriptUrl, {
+            // Safari blocks 302 redirect CORS responses on POST ('Load failed').
+            // Send with mode:'no-cors' + text/plain;charset=utf-8, then verify persistence via GET ?action=getAll after 0.8s.
+            await fetch(state.appsScriptUrl, {
               method: 'POST',
+              mode: 'no-cors',
               redirect: 'follow',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify(payload),
             });
-            const { data, status } = await parseAppsScriptJson(res, { allowPlainOk: true });
-            if (data && data.ok === false) {
-              throw createSheetHttpError(`HTTP ${status} — ${data.error || 'Apps Script 저장 오류(ok: false)'}`, status);
+
+            const verifyOnce = async (delayMs) => {
+              await new Promise(resolve => setTimeout(resolve, delayMs));
+              const verifyUrl = buildSheetUrl(state.appsScriptUrl, { action: 'getAll', _t: Date.now() });
+              const verifyRes = await fetch(verifyUrl, {
+                method: 'GET',
+                cache: 'no-store',
+                redirect: 'follow',
+              });
+              const { data: verifyData, status: verifyStatus } = await parseAppsScriptJson(verifyRes);
+              return { result: verifyPushReflected(payload.state, verifyData), status: verifyStatus };
+            };
+
+            let check = await verifyOnce(800);
+            if (!check.result.ok) {
+              // Give Google Sheets one brief extra window (1.2s) for larger sheets to finish flushing
+              check = await verifyOnce(1200);
+            }
+            if (!check.result.ok) {
+              throw createSheetHttpError(
+                `HTTP ${check.status} — 시트 반영 확인 실패: ${check.result.reason}`,
+                check.status
+              );
             }
           }
 
