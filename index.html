@@ -166,6 +166,7 @@
     body.dark-mode #openAddModalBtn:hover {
       background-color: #6366f1 !important;
     }
+    body.dark-mode #headerSheetRefreshBtn,
     body.dark-mode #privacyToggleBtn,
     body.dark-mode #themeToggleBtn,
     body.dark-mode #openSettingsBtn {
@@ -173,6 +174,7 @@
       border: 1px solid #475569 !important;
       color: #f1f5f9 !important;
     }
+    body.dark-mode #headerSheetRefreshBtn:hover,
     body.dark-mode #privacyToggleBtn:hover,
     body.dark-mode #themeToggleBtn:hover,
     body.dark-mode #openSettingsBtn:hover {
@@ -191,6 +193,7 @@
       color: #ffffff !important;
     }
     /* Ensure header action SVGs always remain visible and sized identically */
+    #headerSheetRefreshBtn svg,
     #privacyToggleBtn svg,
     #themeToggleBtn svg,
     #openSettingsBtn svg {
@@ -209,16 +212,22 @@
         <h1 class="text-[13px] sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap truncate">우리 둘의 가계부</h1>
       </div>
 
-      <!-- Month Navigator -->
-      <div class="flex items-center gap-0.5 bg-slate-100 rounded-xl p-0.5 sm:p-1 shrink-0">
-        <button id="prevMonthBtn" type="button" class="p-1 sm:p-1.5 rounded-lg hover:bg-white text-slate-600 transition" aria-label="이전 달">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      <!-- Month Navigator & One-Tap Sheet Sync -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <div class="flex items-center gap-0.5 bg-slate-100 rounded-xl p-0.5 sm:p-1 shrink-0">
+          <button id="prevMonthBtn" type="button" class="p-1 sm:p-1.5 rounded-lg hover:bg-white text-slate-600 transition" aria-label="이전 달">
+            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <span id="currentMonthLabel" class="px-1 sm:px-3 text-[11px] sm:text-sm font-semibold text-slate-800 whitespace-nowrap">2026년 11월</span>
+          <button id="nextMonthBtn" type="button" class="p-1 sm:p-1.5 rounded-lg hover:bg-white text-slate-600 transition" aria-label="다음 달">
+            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button id="jumpCurrentMonthBtn" type="button" class="hidden px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] sm:text-[11px] font-semibold transition whitespace-nowrap shrink-0" title="이번 달로 바로 이동">오늘</button>
+        </div>
+        <button id="headerSheetRefreshBtn" type="button" class="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2 sm:py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-600 hover:text-emerald-700 transition shrink-0" aria-label="시트 동기화" title="구글 시트에서 최신 데이터 불러오기">
+          <svg id="headerSheetRefreshIcon" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span class="hidden md:inline text-[11px] font-semibold whitespace-nowrap">시트 동기화</span>
         </button>
-        <span id="currentMonthLabel" class="px-1 sm:px-3 text-[11px] sm:text-sm font-semibold text-slate-800 whitespace-nowrap">2026년 11월</span>
-        <button id="nextMonthBtn" type="button" class="p-1 sm:p-1.5 rounded-lg hover:bg-white text-slate-600 transition" aria-label="다음 달">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-        <button id="jumpCurrentMonthBtn" type="button" class="hidden px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] sm:text-[11px] font-semibold transition whitespace-nowrap shrink-0" title="이번 달로 바로 이동">오늘</button>
       </div>
 
       <!-- Right Actions -->
@@ -1203,9 +1212,9 @@
 
       <!-- Google Sheets Real-time Sync -->
       <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-sm font-bold text-emerald-900">구글 시트 실시간 연동 (부부 공유 · 단축어)</span>
-          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white text-emerald-700">Apps Script</span>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white text-emerald-700 shrink-0">Apps Script</span>
         </div>
         <p class="text-xs text-slate-600 leading-relaxed">
           Google Apps Script 웹 앱 URL을 연결하면 남편과 아내가 각자 입력한 내역과 아이폰 단축어 자동 결제 문자가 하나의 구글 시트에 실시간으로 합쳐집니다.
@@ -1214,10 +1223,20 @@
           <input id="appsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-white rounded-xl border border-emerald-200 px-3 py-2 text-xs sm:text-sm" />
           <button id="saveSheetUrlBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0">연결</button>
         </div>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button id="pullSheetBtn" type="button" class="px-3 py-2 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-50 text-emerald-800 text-xs font-semibold transition">구글 시트에서 불러오기</button>
-          <button id="pushSheetBtn" type="button" class="px-3 py-2 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-50 text-emerald-800 text-xs font-semibold transition">현재 내역 시트로 올리기</button>
-          <button id="jumpToShortcutCardBtn" type="button" class="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
+        <div id="sheetSyncStatusBox" class="p-2.5 rounded-xl bg-white/90 border border-emerald-200/70 text-[11px] text-slate-600 space-y-1"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+          <button id="pullSheetBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center justify-center gap-1.5 shadow-xs">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>시트에서 불러오기</span>
+          </button>
+          <button id="pushSheetBtn" type="button" class="px-3 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-800 text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            <span>시트로 내보내기</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500">🛡️ 안전장치: 로컬 거래 내역이 0건인 빈 기기에서는 시트가 실수로 덮어쓰여지지 않도록 자동/수동 내보내기를 차단합니다.</p>
+        <div class="pt-0.5">
+          <button id="jumpToShortcutCardBtn" type="button" class="w-full px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
             <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
             <span>아이폰 단축어 URL · JSON · 코드 복사하러 가기</span>
           </button>
@@ -1368,6 +1387,8 @@
           settlementRatio: '5:5',
           geminiApiKey: '',
           appsScriptUrl: '',
+          lastSheetSyncAt: '',
+          lastSheetSyncSummary: '',
           darkMode: false,
           privacyMode: false,
           selectedCalendarDate: todayStr,
@@ -1508,11 +1529,182 @@
       }
 
       let sheetSyncTimer = null;
+      let isSheetSyncInFlight = false;
+
+      function hasSheetConnection() {
+        return Boolean((state.appsScriptUrl && String(state.appsScriptUrl).trim()) || (window.google && google.script && google.script.run));
+      }
+
+      let sheetSyncUi = {
+        status: hasSheetConnection() ? 'synced' : 'local', // 'local' | 'syncing' | 'synced' | 'error'
+        lastSyncAt: state.lastSheetSyncAt || '',
+        lastSummary: state.lastSheetSyncSummary || '',
+        lastError: '',
+      };
+
+      function formatSyncClock(isoOrDate, includeSeconds = false) {
+        if (!isoOrDate) return '';
+        const d = (isoOrDate instanceof Date) ? isoOrDate : new Date(isoOrDate);
+        if (Number.isNaN(d.getTime())) return '';
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        if (!includeSeconds) return `${hh}:${mm}`;
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      function buildSheetUrl(baseUrl, params = {}) {
+        const cleanBase = String(baseUrl || '').trim();
+        const qs = Object.entries(params)
+          .filter(([, v]) => v !== undefined && v !== null && v !== '')
+          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+          .join('&');
+        if (!qs) return cleanBase;
+        return cleanBase + (cleanBase.includes('?') ? '&' : '?') + qs;
+      }
+
+      async function parseAppsScriptJson(res) {
+        const status = res ? res.status : 0;
+        const statusText = (res && res.statusText) ? ` ${res.statusText}` : '';
+        const rawText = await res.text();
+        const trimmed = (rawText || '').trim();
+        if (!res.ok) {
+          const snippet = trimmed.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+          throw new Error(`HTTP ${status}${statusText}${snippet ? ` — ${snippet}` : ''}`);
+        }
+        if (!trimmed) {
+          throw new Error(`HTTP ${status} — 빈 응답이 반환되었습니다.`);
+        }
+        if (/^<!doctype\s+html|^<html\b/i.test(trimmed)) {
+          throw new Error(`HTTP ${status} — JSON 대신 HTML 페이지가 반환되었습니다 (Apps Script 웹 앱 배포 권한 '모든 사용자' 여부를 확인해 주세요).`);
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(trimmed);
+        } catch (parseErr) {
+          const snippet = trimmed.slice(0, 100);
+          throw new Error(`HTTP ${status} — JSON 파싱 실패 (${parseErr.message}): ${snippet}`);
+        }
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error(`HTTP ${status} — 응답이 올바른 JSON 객체가 아닙니다.`);
+        }
+        return { data: parsed, status };
+      }
+
+      function formatSheetErrorMessage(err) {
+        const rawMsg = (err && err.message) ? String(err.message) : String(err || '알 수 없는 오류');
+        if (err instanceof TypeError || /Failed to fetch|Load failed|NetworkError/i.test(rawMsg)) {
+          return `네트워크/CORS 오류 (${rawMsg}) — Apps Script URL과 웹 앱 배포 권한('모든 사용자')을 확인해 주세요.`;
+        }
+        return rawMsg;
+      }
+
+      function renderSheetSyncUi() {
+        const connected = hasSheetConnection();
+        const effectiveStatus = !connected ? 'local' : (sheetSyncUi.status === 'local' ? 'synced' : sheetSyncUi.status);
+        const lastClockShort = formatSyncClock(sheetSyncUi.lastSyncAt || state.lastSheetSyncAt, false);
+        const lastClockFull = formatSyncClock(sheetSyncUi.lastSyncAt || state.lastSheetSyncAt, true);
+        const lastSummary = sheetSyncUi.lastSummary || state.lastSheetSyncSummary || '';
+        const localTxCount = Array.isArray(state.transactions) ? state.transactions.length : 0;
+
+        // 1) Top header status badge (4 distinct states: synced / syncing / error / local)
+        const sheetBadge = document.getElementById('sheetSyncBadge');
+        if (sheetBadge) {
+          if (effectiveStatus === 'syncing') {
+            sheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200/80 whitespace-nowrap shrink-0';
+            sheetBadge.innerHTML = '<svg class="w-3 h-3 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z"></path></svg><span>동기화 중</span>';
+            sheetBadge.title = '구글 시트와 동기화하는 중입니다...';
+          } else if (effectiveStatus === 'error') {
+            sheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100 transition whitespace-nowrap shrink-0';
+            sheetBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>동기화 실패${lastClockShort ? ' · ' + escapeHtml(lastClockShort) : ''}</span>`;
+            sheetBadge.title = sheetSyncUi.lastError ? `실패 원인: ${sheetSyncUi.lastError} (클릭하여 재시도)` : '구글 시트 동기화 실패 (클릭하여 재시도)';
+          } else if (effectiveStatus === 'synced') {
+            sheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 transition whitespace-nowrap shrink-0';
+            sheetBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>연동됨${lastClockShort ? ' · ' + escapeHtml(lastClockShort) : ''}</span>`;
+            sheetBadge.title = `${lastSummary || '구글 시트 연동됨'}${lastClockFull ? ` (마지막 동기화 ${lastClockFull})` : ''} — 클릭하여 시트에서 새로고침`;
+          } else {
+            sheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80 hover:bg-slate-200 transition whitespace-nowrap shrink-0';
+            sheetBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>로컬 모드</span>';
+            sheetBadge.title = '구글 시트 미연결 (클릭하여 설정 열기)';
+          }
+        }
+
+        // 2) Top header one-tap refresh button
+        const refreshBtn = document.getElementById('headerSheetRefreshBtn');
+        const refreshIcon = document.getElementById('headerSheetRefreshIcon');
+        if (refreshBtn) {
+          refreshBtn.disabled = effectiveStatus === 'syncing';
+          refreshBtn.classList.toggle('opacity-70', effectiveStatus === 'syncing');
+          refreshBtn.classList.toggle('cursor-wait', effectiveStatus === 'syncing');
+          refreshBtn.classList.toggle('border-rose-300', effectiveStatus === 'error');
+          refreshBtn.classList.toggle('text-rose-600', effectiveStatus === 'error');
+          if (effectiveStatus === 'syncing') {
+            refreshBtn.title = '구글 시트에서 최신 데이터를 불러오는 중...';
+          } else if (effectiveStatus === 'error') {
+            refreshBtn.title = `동기화 실패 — 클릭하여 재시도 (${sheetSyncUi.lastError || '오류'})`;
+          } else if (connected) {
+            refreshBtn.title = `구글 시트에서 최신 데이터 불러오기${lastClockFull ? ` · 마지막 동기화 ${lastClockFull}` : ''}${lastSummary ? ` (${lastSummary})` : ''}`;
+          } else {
+            refreshBtn.title = '구글 시트 URL 연결 설정 열기';
+          }
+        }
+        if (refreshIcon) {
+          refreshIcon.classList.toggle('animate-spin', effectiveStatus === 'syncing');
+        }
+
+        // 3) Settings modal status box & separated Pull/Push buttons
+        const statusBox = document.getElementById('sheetSyncStatusBox');
+        if (statusBox) {
+          let pillHtml = '';
+          if (effectiveStatus === 'syncing') {
+            pillHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold">동기화 중...</span>';
+          } else if (effectiveStatus === 'error') {
+            pillHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">실패</span>';
+          } else if (effectiveStatus === 'synced') {
+            pillHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">연동됨</span>';
+          } else {
+            pillHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold">로컬 모드</span>';
+          }
+
+          const metaParts = [];
+          if (lastSummary) metaParts.push(`<strong class="text-slate-800">${escapeHtml(lastSummary)}</strong>`);
+          if (lastClockFull) metaParts.push(`마지막 동기화 <span class="font-mono text-slate-700">${escapeHtml(lastClockFull)}</span>`);
+          metaParts.push(`현재 기기 ${localTxCount.toLocaleString('ko-KR')}건`);
+
+          const errHtml = (effectiveStatus === 'error' && sheetSyncUi.lastError)
+            ? `<div class="mt-1.5 p-2 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-700 break-all leading-relaxed"><strong>오류 상세:</strong> ${escapeHtml(sheetSyncUi.lastError)}</div>`
+            : '';
+
+          statusBox.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">${pillHtml}<span class="text-slate-600">${metaParts.join(' · ')}</span></div>
+            </div>
+            ${errHtml}
+          `;
+        }
+
+        const pullBtn = document.getElementById('pullSheetBtn');
+        const pushBtn = document.getElementById('pushSheetBtn');
+        if (pullBtn) {
+          pullBtn.disabled = effectiveStatus === 'syncing';
+          pullBtn.classList.toggle('opacity-60', effectiveStatus === 'syncing');
+        }
+        if (pushBtn) {
+          pushBtn.disabled = effectiveStatus === 'syncing';
+          pushBtn.classList.toggle('opacity-60', effectiveStatus === 'syncing' || localTxCount === 0);
+          pushBtn.title = localTxCount === 0
+            ? '로컬 거래 내역이 0건이라 시트 덮어쓰기가 차단되어 있습니다.'
+            : `현재 기기의 ${localTxCount.toLocaleString('ko-KR')}건 내역을 구글 시트로 내보냅니다.`;
+        }
+      }
+
       function saveState(skipSheetPush = false) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
-        if (!skipSheetPush && (state.appsScriptUrl || (window.google && google.script && google.script.run))) {
+        const localTxCount = Array.isArray(state.transactions) ? state.transactions.length : 0;
+        // Empty-device overwrite guard: never auto-push when local transactions are 0
+        if (!skipSheetPush && hasSheetConnection() && localTxCount > 0 && !isSheetSyncInFlight) {
           clearTimeout(sheetSyncTimer);
           sheetSyncTimer = setTimeout(() => {
             pushStateToSheet(true);
@@ -1521,55 +1713,183 @@
       }
 
       async function pullStateFromSheet(silent = false) {
+        if (!hasSheetConnection()) {
+          if (!silent) showToast('먼저 설정에서 구글 시트 Apps Script URL을 연결해 주세요.', 'amber');
+          return false;
+        }
+        if (isSheetSyncInFlight) {
+          if (!silent) showToast('이미 시트와 동기화 중입니다. 잠시만 기다려 주세요.', 'amber');
+          return false;
+        }
+        if (sheetSyncTimer) {
+          clearTimeout(sheetSyncTimer);
+          sheetSyncTimer = null;
+        }
+
+        isSheetSyncInFlight = true;
+        sheetSyncUi.status = 'syncing';
+        sheetSyncUi.lastError = '';
+        renderSheetSyncUi();
+
         try {
           let remote = null;
+          let httpStatus = 0;
+
           if (window.google && google.script && google.script.run) {
             remote = await new Promise((resolve, reject) => {
               google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAllData();
             });
-          } else if (state.appsScriptUrl) {
-            const res = await fetch(state.appsScriptUrl + '?action=getAll');
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            remote = await res.json();
-          } else {
-            return;
-          }
-          if (remote && Array.isArray(remote.transactions)) {
-            const keepKey = state.geminiApiKey;
-            const keepUrl = state.appsScriptUrl;
-            const keepRatio = state.settlementRatio || '5:5';
-            if (remote.transactions.length > 0 || (remote.goals && remote.goals.length > 0) || (remote.profile && remote.profile.husband)) {
-              const prevProfile = state.profile;
-              const prevDDay = state.coupleDDay;
-              state = {
-                ...getDefaultState(),
-                ...remote,
-                profile: {
-                  husband: (remote.profile && remote.profile.husband) || (prevProfile && prevProfile.husband) || '남편',
-                  wife: (remote.profile && remote.profile.wife) || (prevProfile && prevProfile.wife) || '아내',
-                },
-                coupleDDay: (remote.coupleDDay && remote.coupleDDay.title) ? remote.coupleDDay : (prevDDay || getDefaultState().coupleDDay),
-                settlementRatio: ['5:5', '6:4', '7:3'].includes(remote.settlementRatio) ? remote.settlementRatio : keepRatio,
-                geminiApiKey: keepKey || remote.geminiApiKey || '',
-                appsScriptUrl: keepUrl,
-              };
-              saveState(true);
-              populateCategorySelects();
-              renderAll(true);
-              scheduleChartAndLabelRefresh();
+            if (!remote || typeof remote !== 'object' || Array.isArray(remote)) {
+              throw new Error('Apps Script getAllData() 응답이 올바른 객체가 아닙니다.');
             }
-            if (!silent) showToast('구글 시트에서 최신 가계부를 불러왔어요!', 'emerald');
+          } else if (state.appsScriptUrl) {
+            const url = buildSheetUrl(state.appsScriptUrl, { action: 'getAll', _t: Date.now() });
+            const res = await fetch(url, {
+              method: 'GET',
+              cache: 'no-store',
+              redirect: 'follow',
+            });
+            const parsed = await parseAppsScriptJson(res);
+            remote = parsed.data;
+            httpStatus = parsed.status;
           }
+
+          // Strict validation: prevent fake success toast when payload is malformed or ok === false
+          if (remote.ok === false) {
+            throw new Error(`${httpStatus ? `HTTP ${httpStatus} — ` : ''}${remote.error || 'Apps Script 오류 응답(ok: false)'}`);
+          }
+          if (!Array.isArray(remote.transactions)) {
+            throw new Error(`${httpStatus ? `HTTP ${httpStatus} — ` : ''}응답 데이터에 transactions 배열이 없습니다. Apps Script 웹 앱 배포 코드를 확인해 주세요.`);
+          }
+
+          const defaults = getDefaultState();
+          const prevState = state;
+          const keepKey = prevState.geminiApiKey;
+          const keepUrl = prevState.appsScriptUrl;
+          const keepDarkMode = prevState.darkMode;
+          const keepPrivacyMode = prevState.privacyMode;
+          const keepActiveTab = prevState.activeTab;
+          const keepLedgerMode = prevState.ledgerMode || 'home';
+          const keepMemberFilter = prevState.memberFilter || 'all';
+          const keepRatio = prevState.settlementRatio || '5:5';
+
+          const remoteHusband = (remote.profile && typeof remote.profile.husband === 'string') ? remote.profile.husband.trim() : '';
+          const remoteWife = (remote.profile && typeof remote.profile.wife === 'string') ? remote.profile.wife.trim() : '';
+          const nextProfile = {
+            husband: remoteHusband || (prevState.profile && prevState.profile.husband) || '남편',
+            wife: remoteWife || (prevState.profile && prevState.profile.wife) || '아내',
+          };
+
+          const nowIso = new Date().toISOString();
+          const txCount = remote.transactions.length;
+          const syncSummary = `${txCount.toLocaleString('ko-KR')}건 불러옴`;
+
+          state = {
+            ...defaults,
+            ...prevState,
+            ...remote,
+            profile: nextProfile,
+            coupleDDay: (remote.coupleDDay && remote.coupleDDay.title) ? remote.coupleDDay : (prevState.coupleDDay || defaults.coupleDDay),
+            settlementRatio: ['5:5', '6:4', '7:3'].includes(remote.settlementRatio) ? remote.settlementRatio : keepRatio,
+            budgets: (remote.budgets && typeof remote.budgets === 'object' && Object.keys(remote.budgets).length > 0) ? remote.budgets : (prevState.budgets || defaults.budgets),
+            rules: (Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : (prevState.rules || defaults.rules),
+            fixedExpenses: (Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : (prevState.fixedExpenses || defaults.fixedExpenses),
+            goals: (Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : (prevState.goals || defaults.goals),
+            transactions: remote.transactions,
+            salonTransactions: Array.isArray(remote.salonTransactions) ? remote.salonTransactions : (prevState.salonTransactions || []),
+            geminiApiKey: keepKey || remote.geminiApiKey || '',
+            appsScriptUrl: keepUrl,
+            darkMode: keepDarkMode,
+            privacyMode: keepPrivacyMode,
+            activeTab: keepActiveTab,
+            ledgerMode: keepLedgerMode,
+            memberFilter: keepMemberFilter,
+            lastSheetSyncAt: nowIso,
+            lastSheetSyncSummary: syncSummary,
+          };
+
+          // Auto-jump to latest month with transactions if currentMonth has 0 items
+          if (state.transactions.length > 0 && !state.transactions.some(t => String(t.date || '').startsWith(state.currentMonth))) {
+            const latestYm = state.transactions
+              .map(t => String(t.date || '').slice(0, 7))
+              .filter(ym => /^\d{4}-\d{2}$/.test(ym))
+              .sort()
+              .pop();
+            if (latestYm) state.currentMonth = latestYm;
+          }
+
+          sheetSyncUi = {
+            status: 'synced',
+            lastSyncAt: nowIso,
+            lastSummary: syncSummary,
+            lastError: '',
+          };
+
+          saveState(true);
+
+          // Sync open Settings modal inputs if user pulled while modal is open
+          const settingsModal = document.getElementById('settingsModal');
+          if (settingsModal && !settingsModal.classList.contains('hidden')) {
+            const hInput = document.getElementById('husbandNameInput');
+            const wInput = document.getElementById('wifeNameInput');
+            const dTitleInput = document.getElementById('ddayTitleInput');
+            const dDateInput = document.getElementById('ddayDateInput');
+            if (hInput) hInput.value = state.profile.husband;
+            if (wInput) wInput.value = state.profile.wife;
+            if (dTitleInput && state.coupleDDay) dTitleInput.value = state.coupleDDay.title || '';
+            if (dDateInput && state.coupleDDay) dDateInput.value = state.coupleDDay.date || '';
+          }
+
+          populateCategorySelects();
+          populatePaymentFilterSelect();
+          renderAll(true);
+          scheduleChartAndLabelRefresh();
+          renderSheetSyncUi();
+
+          if (!silent) {
+            showToast(`연동 완료! ${syncSummary} (${state.profile.husband}·${state.profile.wife})`, 'emerald');
+          }
+          return true;
         } catch (err) {
-          if (!silent) showToast('구글 시트 동기화 실패: URL과 배포 권한을 확인해 주세요.', 'rose');
+          const errMsg = formatSheetErrorMessage(err);
+          sheetSyncUi.status = 'error';
+          sheetSyncUi.lastError = errMsg;
+          renderSheetSyncUi();
+          if (!silent) {
+            showToast(`구글 시트 불러오기 실패: ${errMsg}`, 'rose');
+          }
+          return false;
+        } finally {
+          isSheetSyncInFlight = false;
+          renderSheetSyncUi();
         }
       }
 
       async function pushStateToSheet(silent = false) {
+        if (!hasSheetConnection()) {
+          if (!silent) showToast('먼저 설정에서 구글 시트 Apps Script URL을 연결해 주세요.', 'amber');
+          return false;
+        }
+        const localTxCount = Array.isArray(state.transactions) ? state.transactions.length : 0;
+        // Empty-device overwrite protection: block both automatic and accidental manual push when 0 transactions
+        if (localTxCount === 0) {
+          if (!silent) {
+            showToast('로컬 거래 내역이 0건이라 시트 덮어쓰기를 차단했습니다. 먼저 [시트에서 불러오기]를 눌러 주세요.', 'amber');
+          }
+          renderSheetSyncUi();
+          return false;
+        }
+        if (isSheetSyncInFlight) {
+          if (!silent) showToast('이미 시트와 동기화 중입니다. 잠시만 기다려 주세요.', 'amber');
+          return false;
+        }
+
         const payload = {
           action: 'syncAll',
           state: {
             profile: state.profile,
+            coupleDDay: state.coupleDDay,
+            settlementRatio: state.settlementRatio || '5:5',
             budgets: state.budgets,
             rules: state.rules,
             fixedExpenses: state.fixedExpenses,
@@ -1577,6 +1897,12 @@
             transactions: state.transactions,
           }
         };
+
+        isSheetSyncInFlight = true;
+        sheetSyncUi.status = 'syncing';
+        sheetSyncUi.lastError = '';
+        renderSheetSyncUi();
+
         try {
           if (window.google && google.script && google.script.run) {
             await new Promise((resolve, reject) => {
@@ -1585,16 +1911,39 @@
           } else if (state.appsScriptUrl) {
             const res = await fetch(state.appsScriptUrl, {
               method: 'POST',
+              cache: 'no-store',
+              redirect: 'follow',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify(payload),
             });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-          } else {
-            return;
+            const { data, status } = await parseAppsScriptJson(res);
+            if (data && data.ok === false) {
+              throw new Error(`HTTP ${status} — ${data.error || 'Apps Script 저장 오류(ok: false)'}`);
+            }
           }
-          if (!silent) showToast('현재 가계부 내역을 구글 시트에 저장했어요!', 'emerald');
+
+          const nowIso = new Date().toISOString();
+          const syncSummary = `${localTxCount.toLocaleString('ko-KR')}건 내보냄`;
+          state.lastSheetSyncAt = nowIso;
+          state.lastSheetSyncSummary = syncSummary;
+          sheetSyncUi = {
+            status: 'synced',
+            lastSyncAt: nowIso,
+            lastSummary: syncSummary,
+            lastError: '',
+          };
+          saveState(true);
+          if (!silent) showToast(`시트 내보내기 완료! ${syncSummary}`, 'emerald');
+          return true;
         } catch (err) {
-          if (!silent) showToast('구글 시트 저장 중 오류가 발생했습니다.', 'rose');
+          const errMsg = formatSheetErrorMessage(err);
+          sheetSyncUi.status = 'error';
+          sheetSyncUi.lastError = errMsg;
+          if (!silent) showToast(`구글 시트 내보내기 실패: ${errMsg}`, 'rose');
+          return false;
+        } finally {
+          isSheetSyncInFlight = false;
+          renderSheetSyncUi();
         }
       }
 
@@ -2682,16 +3031,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>스마트 AI 내장';
         }
 
-        const sheetBadge = document.getElementById('sheetSyncBadge');
-        if (sheetBadge) {
-          if (state.appsScriptUrl || (window.google && google.script && google.script.run)) {
-            sheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-700 hover:bg-sky-100 transition whitespace-nowrap shrink-0';
-            sheetBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>구글 시트 연동';
-          } else {
-            sheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap shrink-0';
-            sheetBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>로컬 모드';
-          }
-        }
+        renderSheetSyncUi();
 
         document.querySelectorAll('.nav-tab').forEach(btn => {
           const active = btn.dataset.tab === state.activeTab;
@@ -4539,9 +4879,17 @@ function doPost(e) {
           try { applyTheme(); } catch (_) {}
           try { syncProfileLabels(); } catch (_) {}
           try { renderHeaderAndNav(); } catch (_) {}
+          try { renderSheetSyncUi(); } catch (_) {}
           try { renderCoupleHero(); } catch (_) {}
+          try { renderDailySafeStrip(); } catch (_) {}
+          try { renderBurnRateForecast(); } catch (_) {}
+          try { renderWeeklyDigestAndAnomalies(); } catch (_) {}
           try { renderDashboard(); } catch (_) {}
           try { renderCharts(getMonthTransactions(false)); } catch (_) {}
+          try { renderCardBenefits(); } catch (_) {}
+          try { renderCalendarView(); } catch (_) {}
+          try { renderTransactionsView(); } catch (_) {}
+          try { renderBudgetView(); } catch (_) {}
           try { renderShortcutGuide(); } catch (_) {}
           [categoryChartInstance, weeklyChartInstance, sixMonthChartInstance].forEach(inst => {
             if (inst && typeof inst.resize === 'function') {
@@ -4648,7 +4996,7 @@ function doPost(e) {
         const [y, m] = state.currentMonth.split('-').map(Number);
         const d = new Date(y, m - 1 + delta, 1);
         state.currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        saveState();
+        saveState(true);
         renderAll(true);
         scheduleChartAndLabelRefresh();
       }
@@ -4657,15 +5005,24 @@ function doPost(e) {
       // EVENT LISTENERS
       // ========================
       function bindEvents() {
-        // Month nav
+        // Month nav & One-tap sheet refresh
         document.getElementById('prevMonthBtn').addEventListener('click', () => shiftMonth(-1));
         document.getElementById('nextMonthBtn').addEventListener('click', () => shiftMonth(1));
+        document.getElementById('headerSheetRefreshBtn')?.addEventListener('click', () => {
+          if (hasSheetConnection()) {
+            pullStateFromSheet(false);
+          } else {
+            document.getElementById('openSettingsBtn').click();
+            setTimeout(() => document.getElementById('appsScriptUrlInput')?.focus(), 80);
+            showToast('먼저 구글 시트 Apps Script URL을 입력해 연결해 주세요.', 'amber');
+          }
+        });
 
         // Tabs (desktop & mobile)
         document.querySelectorAll('[data-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeTab = btn.dataset.tab;
-            saveState();
+            saveState(true);
             renderAll(false);
             if (state.activeTab === 'dashboard') scheduleChartAndLabelRefresh();
           });
@@ -4673,7 +5030,7 @@ function doPost(e) {
 
         document.getElementById('goToTransactionsBtn').addEventListener('click', () => {
           state.activeTab = 'transactions';
-          saveState();
+          saveState(true);
           renderAll(false);
         });
 
@@ -4693,7 +5050,7 @@ function doPost(e) {
         document.querySelectorAll('.member-filter-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             state.memberFilter = btn.dataset.member;
-            saveState();
+            saveState(true);
             renderAll(false);
           });
         });
@@ -5752,22 +6109,31 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
 
         // Settings Modal
         document.getElementById('sheetSyncBadge').addEventListener('click', () => {
-          if (state.appsScriptUrl || (window.google && google.script && google.script.run)) {
+          if (hasSheetConnection()) {
             pullStateFromSheet(false);
           } else {
             document.getElementById('openSettingsBtn').click();
+            setTimeout(() => document.getElementById('appsScriptUrlInput')?.focus(), 80);
           }
         });
 
         document.getElementById('saveSheetUrlBtn').addEventListener('click', async () => {
-          state.appsScriptUrl = document.getElementById('appsScriptUrlInput').value.trim();
+          const nextUrl = document.getElementById('appsScriptUrlInput').value.trim();
+          state.appsScriptUrl = nextUrl;
+          if (!nextUrl) {
+            state.lastSheetSyncAt = '';
+            state.lastSheetSyncSummary = '';
+            sheetSyncUi = { status: 'local', lastSyncAt: '', lastSummary: '', lastError: '' };
+          } else {
+            sheetSyncUi.lastError = '';
+          }
           saveState(true);
-          renderHeaderAndNav();
+          renderSheetSyncUi();
           renderShortcutGuide();
           if (state.appsScriptUrl) {
             await pullStateFromSheet(false);
           } else {
-            showToast('구글 시트 연결이 해제되었습니다.');
+            showToast('구글 시트 연결이 해제되었습니다. (로컬 모드)');
           }
         });
 
@@ -5825,13 +6191,14 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           document.getElementById('ddayDateInput').value = (state.coupleDDay && state.coupleDDay.date) || '2026-12-31';
           const statusEl = document.getElementById('profileAutoSaveStatus');
           if (statusEl) statusEl.textContent = '입력 시 자동 저장';
+          renderSheetSyncUi();
           document.getElementById('settingsModal').classList.remove('hidden');
         });
         document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
 
         document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
           state.geminiApiKey = document.getElementById('geminiApiKeyInput').value.trim();
-          saveState();
+          saveState(true);
           renderAll(true);
           showToast(state.geminiApiKey ? 'Gemini API 키가 저장되었습니다!' : 'API 키가 해제되어 내장 AI 모드로 전환되었습니다.', 'emerald');
         });
@@ -5925,8 +6292,12 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         window.addEventListener('online', () => {
           applyTheme();
           showToast('온라인에 다시 연결되었습니다!', 'emerald');
-          if (state.appsScriptUrl || (window.google && google.script && google.script.run)) {
-            pushStateToSheet(true);
+          if (hasSheetConnection()) {
+            if (Array.isArray(state.transactions) && state.transactions.length > 0) {
+              pushStateToSheet(true);
+            } else {
+              pullStateFromSheet(true);
+            }
           }
         });
 
