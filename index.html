@@ -264,7 +264,7 @@
       <div class="flex items-center gap-1 ml-auto shrink-0">
         <button type="button" data-member="all" class="member-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0">전체</button>
         <button type="button" data-member="husband" class="member-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0"><span class="husband-name">남편</span></button>
-        <button type="button" data-member="wife" class="member-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0"><span class="wife-name">재희</span></button>
+        <button type="button" data-member="wife" class="member-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0"><span class="wife-name">아내</span></button>
         <button type="button" data-member="shared" class="member-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0">공동</button>
       </div>
     </div>
@@ -398,12 +398,16 @@
         <!-- Couple Settlement Card -->
         <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
                 <i data-lucide="heart-handshake" class="w-5 h-5 text-pink-500"></i>
                 <span>부부 지출 비중 &amp; 정산</span>
               </h2>
-              <span class="text-xs text-slate-400">이번 달 기준</span>
+              <div id="settlementRatioGroup" class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 text-[11px]" role="group" aria-label="부부 정산 비율">
+                <button type="button" data-action="set-settlement-ratio" data-ratio="5:5" class="settlement-ratio-btn px-2 py-0.5 rounded-md font-bold transition">5:5</button>
+                <button type="button" data-action="set-settlement-ratio" data-ratio="6:4" class="settlement-ratio-btn px-2 py-0.5 rounded-md font-semibold transition">6:4</button>
+                <button type="button" data-action="set-settlement-ratio" data-ratio="7:3" class="settlement-ratio-btn px-2 py-0.5 rounded-md font-semibold transition">7:3</button>
+              </div>
             </div>
             <div class="space-y-3" id="coupleSplitBars"></div>
           </div>
@@ -426,12 +430,18 @@
             <div id="aiInsightContent" class="space-y-2.5 text-sm text-slate-700"></div>
           </div>
           <!-- Mini AI Q&A -->
-          <div class="mt-4 pt-3.5 border-t border-slate-100">
+          <div class="mt-4 pt-3.5 border-t border-slate-100 space-y-2">
+            <div id="aiQaQuickChips" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-ai-q="이번 달 식비 얼마나 썼어?" class="ai-qa-chip px-2.5 py-1 rounded-full bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-[11px] font-semibold transition">🍽️ 이번 달 식비</button>
+              <button type="button" data-ai-q="이번 달 가장 큰 지출 TOP 3 알려줘" class="ai-qa-chip px-2.5 py-1 rounded-full bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/70 text-[11px] font-semibold transition">🔥 가장 큰 지출</button>
+              <button type="button" data-ai-q="이번 달 카드별 지출 알려줘" class="ai-qa-chip px-2.5 py-1 rounded-full bg-sky-50/80 hover:bg-sky-100 text-sky-700 border border-sky-200/70 text-[11px] font-semibold transition">💳 카드별 지출</button>
+              <button type="button" data-ai-q="이번 달 정산 얼마야?" class="ai-qa-chip px-2.5 py-1 rounded-full bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold transition">🤝 이번 달 정산</button>
+            </div>
             <div class="flex gap-2">
               <input id="aiAskInput" type="text" placeholder="AI에게 물어보세요 (예: 이번 달 식비 얼마나 남았어?)" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white" />
               <button id="aiAskBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">질문</button>
             </div>
-            <div id="aiAskAnswer" class="hidden mt-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs sm:text-sm text-slate-800 leading-relaxed animate-fade-up"></div>
+            <div id="aiAskAnswer" class="hidden mt-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line animate-fade-up"></div>
           </div>
         </div>
       </div>
@@ -439,16 +449,37 @@
       <!-- Charts Row -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-          <h2 class="text-base font-bold text-slate-900 mb-3">카테고리별 지출 비중</h2>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-900">카테고리별 지출 비중</h2>
+            <span class="text-[11px] text-slate-400">조각 탭 시 내역 필터</span>
+          </div>
           <div class="relative h-64" style="height:256px;min-height:256px;">
             <canvas id="categoryChart"></canvas>
           </div>
         </div>
         <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-          <h2 class="text-base font-bold text-slate-900 mb-3">주차별 지출 추이 (남편 · 아내 · 공동)</h2>
+          <h2 id="weeklyChartTitle" class="text-base font-bold text-slate-900 mb-3">주차별 지출 추이 (남편 · 아내 · 공동)</h2>
           <div class="relative h-64" style="height:256px;min-height:256px;">
             <canvas id="weeklyChart"></canvas>
           </div>
+        </div>
+      </div>
+
+      <!-- 6-Month Income / Expense / Net Savings Trend & Quick Month Jump -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm fintech-card space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+              <span>최근 6개월 수입 · 지출 · 순저축 추이</span>
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">월 칩이나 막대를 누르면 해당 월로 바로 이동합니다.</p>
+          </div>
+          <div id="monthlyTrendSummaryBadge" class="text-xs text-slate-500 num-tabular"></div>
+        </div>
+        <div id="monthlyTrendQuickChips" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5"></div>
+        <div class="relative h-64" style="height:256px;min-height:256px;">
+          <canvas id="sixMonthTrendChart"></canvas>
         </div>
       </div>
 
@@ -489,8 +520,8 @@
           <div class="flex items-center gap-2 shrink-0">
             <label for="shortcutUserSelect" class="text-xs font-medium text-slate-600">전송자:</label>
             <select id="shortcutUserSelect" class="min-h-[38px] text-xs border border-indigo-200 rounded-xl px-3 py-1.5 bg-indigo-50/50 font-bold text-indigo-900">
-              <option value="husband">수진</option>
-              <option value="wife">재희</option>
+              <option value="husband">남편</option>
+              <option value="wife">아내</option>
             </select>
           </div>
         </div>
@@ -577,7 +608,7 @@
           <textarea
             id="smsInput"
             rows="6"
-            placeholder="[Web발신] 삼성카드 승인 11/19 14:20 145,960원 일시불 국군복지단(WA마트)&#10;&#10;[우리카드 루틴] 결제 알림톡&#10;일시: 11/20 18:10&#10;금액: 38,500원 (3개월 할부)&#10;가맹점: 쿠팡(쿠페이)&#10;&#10;[현대카드] 스타벅스 9,400원 승인 11/21 09:15"
+            placeholder="[Web발신] 삼성카드 승인 11/19 14:20 64,500원 일시불 이마트 장보기&#10;&#10;[우리카드 루틴] 결제 알림톡&#10;일시: 11/20 18:10&#10;금액: 38,500원 (3개월 할부)&#10;가맹점: 쿠팡(쿠페이)&#10;&#10;[현대카드] 스타벅스 9,400원 승인 11/21 09:15"
             class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white font-mono text-xs sm:text-sm leading-relaxed"
           ></textarea>
 
@@ -586,7 +617,7 @@
               <label for="smsDefaultMember" class="text-xs text-slate-500">기본 사용자:</label>
               <select id="smsDefaultMember" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-700">
                 <option value="husband">남편</option>
-                <option value="wife">재희</option>
+                <option value="wife">아내</option>
                 <option value="shared">공동</option>
               </select>
               <span id="smsParserEngineBadge" class="text-[11px] text-slate-400"></span>
@@ -668,7 +699,7 @@
             <select id="ruleMemberSelect" class="sm:col-span-2 rounded-xl border border-slate-200 px-2.5 py-2 text-xs sm:text-sm bg-white">
               <option value="shared">공동</option>
               <option value="husband">남편</option>
-              <option value="wife">재희</option>
+              <option value="wife">아내</option>
             </select>
             <button type="submit" class="sm:col-span-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold py-2 transition">규칙 추가</button>
           </form>
@@ -767,6 +798,11 @@
             <select id="txPaymentFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-white font-medium">
               <option value="all">전체 결제수단</option>
             </select>
+            <select id="txSortOrder" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-white font-medium" aria-label="정렬 기준">
+              <option value="newest">최신순</option>
+              <option value="amount_desc">금액 높은순</option>
+              <option value="amount_asc">금액 낮은순</option>
+            </select>
             <button id="exportCsvBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition">
               <i data-lucide="download" class="w-4 h-4"></i>
               <span>CSV</span>
@@ -798,14 +834,19 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Category Budgets -->
         <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-bold text-slate-900">카테고리별 월 예산 관리</h2>
-              <p class="text-xs text-slate-500 mt-0.5">예산 금액을 직접 수정하고 실시간 소진율을 확인하세요.</p>
+              <p class="text-xs text-slate-500 mt-0.5">카테고리 이름을 탭하면 해당 내역으로 바로 이동해요.</p>
             </div>
-            <div class="text-right">
-              <div class="text-[11px] text-slate-400">월 총 예산</div>
-              <div id="totalBudgetDisplay" class="text-sm font-bold text-indigo-700">0원</div>
+            <div class="flex items-center gap-2.5">
+              <button id="autoSuggestBudgetsBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold transition whitespace-nowrap">
+                ✨ 3개월 평균 맞춤
+              </button>
+              <div class="text-right">
+                <div class="text-[11px] text-slate-400">월 총 예산</div>
+                <div id="totalBudgetDisplay" class="text-sm font-bold text-indigo-700 num-tabular">0원</div>
+              </div>
             </div>
           </div>
           <div id="budgetCategoryList" class="space-y-3.5"></div>
@@ -838,6 +879,8 @@
             <p class="text-xs text-slate-500 mt-0.5">이번 달 카드사별 사용 금액과 1·2·3구간 실적 달성까지 남은 금액을 자동으로 체크합니다.</p>
           </div>
         </div>
+        <!-- Monthly Payment Method Billing / Spending Summary Bar -->
+        <div id="paymentSummarySection" class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3"></div>
         <form id="cardBenefitForm" class="grid grid-cols-2 sm:grid-cols-12 gap-2">
           <input id="cardNameInput" type="text" required placeholder="카드명 (예: 삼성카드)" class="col-span-2 sm:col-span-3 rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm" />
           <input id="cardT1Input" type="number" min="0" step="10000" value="300000" placeholder="1구간" class="sm:col-span-2 rounded-xl border border-slate-200 px-2.5 py-2 text-xs sm:text-sm" />
@@ -979,7 +1022,7 @@
             <select id="txMember" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
               <option value="shared">공동</option>
               <option value="husband">남편</option>
-              <option value="wife">재희</option>
+              <option value="wife">아내</option>
             </select>
           </div>
         </div>
@@ -1009,7 +1052,7 @@
               </optgroup>
               <optgroup label="기타 결제수단">
                 <option value="현금/계좌이체">현금/계좌이체</option>
-                <option value="평택사랑상품권/지역화폐">평택사랑상품권/지역화폐</option>
+                <option value="지역화폐/상품권">지역화폐/상품권</option>
               </optgroup>
             </select>
           </div>
@@ -1034,7 +1077,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1" for="txMemo">메모 (선택)</label>
-          <input id="txMemo" type="text" placeholder="아내에게 남길 메모..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          <input id="txMemo" type="text" placeholder="배우자에게 남길 메모..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button id="cancelTxModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">취소</button>
@@ -1056,7 +1099,7 @@
       <form id="goalForm" class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1" for="goalTitleInput">목표 이름</label>
-          <input id="goalTitleInput" type="text" required placeholder="예: 오키나와 여름 휴가" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          <input id="goalTitleInput" type="text" required placeholder="예: 여름 가족 휴가" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1" for="goalTargetInput">목표 금액 (원)</label>
@@ -1106,28 +1149,34 @@
 
       <!-- Couple Profile Names -->
       <div class="space-y-2.5">
-        <h4 class="text-sm font-bold text-slate-800">부부 호칭 설정</h4>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h4 class="text-sm font-bold text-slate-800">부부 호칭 설정</h4>
+            <span id="profileAutoSaveStatus" class="text-[11px] text-emerald-600 font-medium">입력 시 자동 저장</span>
+          </div>
+          <button id="saveProfileNamesBtn" type="button" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shrink-0">이름 저장</button>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-500 mb-1" for="husbandNameInput">남편 호칭</label>
-            <input id="husbandNameInput" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+            <input id="husbandNameInput" type="text" placeholder="남편" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs text-slate-500 mb-1" for="wifeNameInput">아내 호칭</label>
-            <input id="wifeNameInput" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+            <input id="wifeNameInput" type="text" placeholder="아내" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div class="min-w-0">
             <label class="block text-xs text-slate-500 mb-1" for="ddayTitleInput">D-Day 목표/기념일</label>
-            <input id="ddayTitleInput" type="text" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+            <input id="ddayTitleInput" type="text" placeholder="우리 부부 목표" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           </div>
           <div class="min-w-0">
             <label class="block text-xs text-slate-500 mb-1" for="ddayDateInput">목표 날짜</label>
             <input id="ddayDateInput" type="date" class="w-full min-w-0 max-w-full rounded-xl border border-slate-200 px-3 py-2 text-sm box-border" />
           </div>
         </div>
-        <button id="saveProfileBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">호칭 · D-Day 적용</button>
+        <button id="saveProfileBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">호칭 · D-Day 저장</button>
       </div>
 
       <!-- Custom Category Manager -->
@@ -1238,7 +1287,7 @@
 
       <!-- Reset Options -->
       <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-        <span class="text-xs text-slate-500">샘플 데이터로 초기화</span>
+        <span class="text-xs text-slate-500">초기 상태로 초기화</span>
         <button id="resetDataBtn" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold">초기화</button>
       </div>
     </div>
@@ -1309,20 +1358,22 @@
       ];
 
       function getDefaultState() {
+        const todayStr = getLocalTodayStr();
         return {
-          currentMonth: '2026-11',
+          currentMonth: todayStr.slice(0, 7),
           activeTab: 'dashboard',
           ledgerMode: 'home', // 'home' | 'salon'
           salonTransactions: [],
           memberFilter: 'all',
+          settlementRatio: '5:5',
           geminiApiKey: '',
           appsScriptUrl: '',
           darkMode: false,
           privacyMode: false,
-          selectedCalendarDate: '2026-11-19',
+          selectedCalendarDate: todayStr,
           coupleDDay: {
-            title: '제주도 겨울 여행',
-            date: '2026-12-25',
+            title: '우리 부부 여행',
+            date: '2026-12-31',
           },
           favorites: [
             { id: 'fav1', emoji: '☕', title: '스타벅스 아아', amount: 4500, category: '식비', member: 'shared', payment: '현대카드(스타벅스)' },
@@ -1331,8 +1382,8 @@
             { id: 'fav4', emoji: '⛽', title: '주유', amount: 60000, category: '교통/차량', member: 'husband', payment: '우리카드(넥센타이어)' },
           ],
           profile: {
-            husband: '수진',
-            wife: '재희',
+            husband: '남편',
+            wife: '아내',
           },
           customCategories: {
             home: { expense: [], income: [] },
@@ -1377,11 +1428,11 @@
             { id: 'w2', title: '거실 스탠드 무드등', price: 128000, proposer: 'husband', buyVotes: 0, holdVotes: 1 },
           ],
           goals: [
-            { id: 'g1', title: '제주도 겨울 3박4일 여행', target: 1500000, current: 1050000, emoji: '✈️' },
+            { id: 'g1', title: '우리 부부 겨울 여행', target: 1500000, current: 1050000, emoji: '✈️' },
             { id: 'g2', title: '우리 부부 비상금 통장', target: 10000000, current: 6800000, emoji: '🛡️' },
             { id: 'g3', title: '가전 교체 (로봇청소기)', target: 1400000, current: 950000, emoji: '🤖' },
           ],
-          transactions: [{"id": "real_1", "date": "2026-10-01", "type": "expense", "amount": 104700, "title": "(주)이마트 평택", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "장보기"}, {"id": "real_2", "date": "2026-10-01", "type": "expense", "amount": 18000, "title": "미가락포승점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_3", "date": "2026-10-02", "type": "expense", "amount": 5170, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_4", "date": "2026-10-03", "type": "expense", "amount": 115000, "title": "한가네숯불닭갈비 포승점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_5", "date": "2026-10-03", "type": "expense", "amount": 50000, "title": "주식회사 만남주유소", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "주유"}, {"id": "real_6", "date": "2026-10-03", "type": "expense", "amount": 10960, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_7", "date": "2026-10-03", "type": "expense", "amount": 9200, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_8", "date": "2026-10-03", "type": "expense", "amount": 5000, "title": "햇빛약국", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "의료/약국"}, {"id": "real_9", "date": "2026-10-03", "type": "expense", "amount": 1500, "title": "CU(씨유)평택포승점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "편의점"}, {"id": "real_10", "date": "2026-10-04", "type": "expense", "amount": 130320, "title": "장수천수산", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식/식재료"}, {"id": "real_11", "date": "2026-10-04", "type": "expense", "amount": 63720, "title": "장수천수산", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식/식재료"}, {"id": "real_12", "date": "2026-10-04", "type": "expense", "amount": 32000, "title": "장수천장어", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_13", "date": "2026-10-04", "type": "expense", "amount": 24800, "title": "철도승차권결제", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "기차/교통"}, {"id": "real_14", "date": "2026-10-04", "type": "expense", "amount": 18900, "title": "철도승차권결제", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "기차/교통"}, {"id": "real_15", "date": "2026-10-04", "type": "expense", "amount": 8400, "title": "천씨씨커피평택안중시장점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "카페"}, {"id": "real_16", "date": "2026-10-04", "type": "expense", "amount": 1200, "title": "코레일네트웍스 (주)", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "주차/교통"}, {"id": "real_17", "date": "2026-10-05", "type": "expense", "amount": 42200, "title": "성심당", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "베이커리"}, {"id": "real_18", "date": "2026-10-05", "type": "expense", "amount": 14000, "title": "주식회사 윈글로벌페이", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "용도확인필요(PG)"}, {"id": "real_19", "date": "2026-10-05", "type": "expense", "amount": 9000, "title": "전주한상", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_20", "date": "2026-10-05", "type": "expense", "amount": 1300, "title": "스타벅스코리아", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "카페"}, {"id": "real_21", "date": "2026-10-06", "type": "expense", "amount": 11500, "title": "메가엠지씨커피 평택포승점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "카페"}, {"id": "real_22", "date": "2026-10-07", "type": "expense", "amount": 15000, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_23", "date": "2026-10-08", "type": "expense", "amount": 74377, "title": "국세(앱카드)", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "국세납부"}, {"id": "real_24", "date": "2026-10-10", "type": "expense", "amount": 43620, "title": "(주)이마트 평택", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "장보기"}, {"id": "real_25", "date": "2026-10-10", "type": "expense", "amount": 11500, "title": "롯데쇼핑(주)아울 파머스가든(특)", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_26", "date": "2026-10-10", "type": "expense", "amount": 5200, "title": "롯데쇼핑(주)아울 공차(특/다)", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "카페"}, {"id": "real_27", "date": "2026-10-10", "type": "expense", "amount": 3200, "title": "이케아코리아(유)", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "식사/간식"}, {"id": "real_28", "date": "2026-10-12", "type": "expense", "amount": 9900, "title": "KT 통신요금 자동납부 09월", "category": "주거/통신", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "통신비"}, {"id": "real_29", "date": "2026-10-13", "type": "expense", "amount": 30000, "title": "평택(평택방향)주유소", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "주유"}, {"id": "real_30", "date": "2026-10-14", "type": "expense", "amount": 49630, "title": "국군복지단", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "마트/PX"}, {"id": "real_31", "date": "2026-10-14", "type": "expense", "amount": 31100, "title": "탕화쿵푸마라탕 포승점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_32", "date": "2026-10-15", "type": "expense", "amount": 39760, "title": "지자체세입금(앱카 지방세입금1건)", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "지방세납부"}, {"id": "real_33", "date": "2026-10-15", "type": "expense", "amount": 18000, "title": "미가락포승점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_34", "date": "2026-10-15", "type": "expense", "amount": 3200, "title": "이마트24 포승삼부점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "편의점"}, {"id": "real_35", "date": "2026-10-15", "type": "expense", "amount": 2400, "title": "이마트24 포승삼부점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "편의점"}, {"id": "real_36", "date": "2026-10-16", "type": "expense", "amount": 92600, "title": "평택더세움신경외과의원", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "병원/의료"}, {"id": "real_37", "date": "2026-10-16", "type": "expense", "amount": 75420, "title": "국군복지단", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "마트/PX"}, {"id": "real_38", "date": "2026-10-18", "type": "expense", "amount": 11400, "title": "아이쿠24안중점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "간식"}, {"id": "real_39", "date": "2026-10-18", "type": "expense", "amount": 2200, "title": "아이쿠24안중점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "간식"}, {"id": "real_40", "date": "2026-10-19", "type": "expense", "amount": 30000, "title": "머거보까", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_41", "date": "2026-10-21", "type": "expense", "amount": 3200, "title": "이마트24 포승삼부점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "편의점"}, {"id": "real_42", "date": "2026-10-22", "type": "expense", "amount": 280000, "title": "이아이이(EiE)고려대학교영어교육프로", "category": "교육", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "영어교육비"}, {"id": "real_43", "date": "2026-10-22", "type": "expense", "amount": 30000, "title": "(주)코페이", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "용도확인필요(PG)"}, {"id": "real_44", "date": "2026-10-05", "type": "expense", "amount": 107100, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부 14개월(11/14회차)"}, {"id": "real_45", "date": "2026-10-11", "type": "expense", "amount": 69600, "title": "평택착한배터리", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부 3개월(3/3회차 완료)"}, {"id": "real_46", "date": "2026-10-22", "type": "expense", "amount": 64780, "title": "국군복지단", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부 2개월(2/2회차 완료)"}, {"id": "real_47", "date": "2026-10-23", "type": "expense", "amount": 54600, "title": "AK PLAZA 스케쳐스USA수", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부 3개월(3/3회차 완료)"}, {"id": "real_48", "date": "2026-10-24", "type": "expense", "amount": 87400, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부 16개월(14/16회차)"}, {"id": "real_49", "date": "2026-10-26", "type": "expense", "amount": 29700, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부 3개월(1/3회차)"}, {"id": "real_50", "date": "2026-10-26", "type": "expense", "amount": 29050, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부 3개월(1/3회차)"}, {"id": "real_51", "date": "2026-10-26", "type": "expense", "amount": 23850, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부 3개월(1/3회차)"}, {"id": "real_52", "date": "2026-11-05", "type": "expense", "amount": 107100, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 14개월(12/14회차)"}, {"id": "real_53", "date": "2026-11-24", "type": "expense", "amount": 87400, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 16개월(15/16회차)"}, {"id": "real_54", "date": "2026-11-26", "type": "expense", "amount": 29700, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 3개월(2/3회차)"}, {"id": "real_55", "date": "2026-11-26", "type": "expense", "amount": 29050, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 3개월(2/3회차)"}, {"id": "real_56", "date": "2026-11-26", "type": "expense", "amount": 23850, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 3개월(2/3회차)"}, {"id": "real_57", "date": "2026-12-05", "type": "expense", "amount": 107100, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 14개월(13/14회차)"}, {"id": "real_58", "date": "2026-12-24", "type": "expense", "amount": 87400, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 16개월(16/16회차)"}, {"id": "real_59", "date": "2026-12-26", "type": "expense", "amount": 29700, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 3개월(3/3회차)"}, {"id": "real_60", "date": "2026-12-26", "type": "expense", "amount": 29050, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 3개월(3/3회차)"}, {"id": "real_61", "date": "2026-12-26", "type": "expense", "amount": 23850, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 3개월(3/3회차)"}, {"id": "real_62", "date": "2027-01-05", "type": "expense", "amount": 107100, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "할부예정 14개월(14/14회차)"}, {"id": "real_63", "date": "2026-10-22", "type": "expense", "amount": 34900, "title": "(주)교원프라퍼티", "category": "주거/통신", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "정수기/렌탈"}, {"id": "real_64", "date": "2026-10-24", "type": "expense", "amount": 1000, "title": "평택시청", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "주차요금"}, {"id": "real_65", "date": "2026-10-24", "type": "expense", "amount": 1990, "title": "배민클럽_우아한형제들", "category": "주거/통신", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "구독료"}, {"id": "real_66", "date": "2026-10-25", "type": "expense", "amount": 18300, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_67", "date": "2026-10-26", "type": "expense", "amount": 135000, "title": "한솔교육천안평택영플지사", "category": "교육", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "학습지/교육비"}, {"id": "real_68", "date": "2026-10-26", "type": "expense", "amount": 6900, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_69", "date": "2026-10-26", "type": "expense", "amount": 49500, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_70", "date": "2026-10-26", "type": "expense", "amount": 38210, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_71", "date": "2026-10-26", "type": "expense", "amount": 4900, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_72", "date": "2026-10-27", "type": "expense", "amount": 8270, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_73", "date": "2026-10-27", "type": "expense", "amount": 4300, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_74", "date": "2026-10-27", "type": "expense", "amount": 4900, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_75", "date": "2026-10-29", "type": "expense", "amount": 86400, "title": "성모병원", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "병원/의료"}, {"id": "real_76", "date": "2026-10-29", "type": "expense", "amount": 12500, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_77", "date": "2026-10-29", "type": "expense", "amount": 22000, "title": "유장춘닭개장", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_78", "date": "2026-10-29", "type": "expense", "amount": 7300, "title": "네이버페이_구글", "category": "주거/통신", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "구독/앱결제"}, {"id": "real_79", "date": "2026-10-30", "type": "expense", "amount": 80820, "title": "신성통상(주)TOPTEN 평택죽백", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "의류/쇼핑"}, {"id": "real_80", "date": "2026-10-30", "type": "expense", "amount": 109940, "title": "국군복지단(WA마트)", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "마트/PX"}, {"id": "real_81", "date": "2026-10-31", "type": "expense", "amount": 20000, "title": "교통-하이패스 0020건", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "하이패스"}, {"id": "real_82", "date": "2026-10-31", "type": "expense", "amount": 2050, "title": "교통-버스 0002건", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "대중교통"}, {"id": "real_83", "date": "2026-10-31", "type": "expense", "amount": 38600, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_84", "date": "2026-11-01", "type": "expense", "amount": 3000, "title": "(주)네오에프앤시", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식/간식"}, {"id": "real_85", "date": "2026-11-01", "type": "expense", "amount": 11150, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_86", "date": "2026-11-01", "type": "expense", "amount": 12250, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_87", "date": "2026-11-01", "type": "expense", "amount": 11120, "title": "(주)이마트 평택", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "장보기"}, {"id": "real_88", "date": "2026-11-02", "type": "expense", "amount": 7500, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_89", "date": "2026-11-04", "type": "expense", "amount": 28840, "title": "국군복지단(WA마트)", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "마트/PX"}, {"id": "real_90", "date": "2026-11-05", "type": "expense", "amount": 7000, "title": "하이오커피 평택포승", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "카페"}, {"id": "real_91", "date": "2026-11-06", "type": "expense", "amount": 7500, "title": "스타약국", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "의료/약국"}, {"id": "real_92", "date": "2026-11-06", "type": "expense", "amount": 5600, "title": "포승백내과", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "병원/의료"}, {"id": "real_93", "date": "2026-11-07", "type": "expense", "amount": 86890, "title": "(주)이마트 평택", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "장보기"}, {"id": "real_94", "date": "2026-11-09", "type": "expense", "amount": 30000, "title": "명옥순대국밥", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_95", "date": "2026-11-10", "type": "expense", "amount": 27900, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_96", "date": "2026-11-11", "type": "expense", "amount": 9900, "title": "KT 통신요금 자동납부 10월", "category": "주거/통신", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "통신비"}, {"id": "real_97", "date": "2026-11-14", "type": "expense", "amount": 140980, "title": "트레이더스 안성점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "마트/장보기"}, {"id": "real_98", "date": "2026-11-15", "type": "expense", "amount": 19590, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_99", "date": "2026-11-15", "type": "expense", "amount": 30300, "title": "주식회사 우아한형제들", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "배달(배민)"}, {"id": "real_100", "date": "2026-11-15", "type": "expense", "amount": 10380, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_101", "date": "2026-11-16", "type": "expense", "amount": 19400, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_102", "date": "2026-11-18", "type": "expense", "amount": 50000, "title": "평택구도일 주식회사", "category": "교통/차량", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "주유"}, {"id": "real_103", "date": "2026-11-19", "type": "expense", "amount": 15800, "title": "쿠팡", "category": "기타", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_104", "date": "2026-11-19", "type": "expense", "amount": 22000, "title": "망향비빔국수 평택세교점", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "외식"}, {"id": "real_105", "date": "2026-11-19", "type": "expense", "amount": 145960, "title": "국군복지단(WA마트)", "category": "식비", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "마트/PX"}, {"id": "real_106", "date": "2026-11-20", "type": "expense", "amount": 39000, "title": "만포대체력단련장", "category": "문화/여가", "member": "husband", "payment": "삼성카드", "splitShared": true, "memo": "운동/체력단련장"}, {"id": "real_107", "date": "2026-10-01", "type": "expense", "amount": 28000, "title": "연회비-(제휴)카드의정석2 ROUTINE", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "카드연회비"}, {"id": "real_108", "date": "2026-10-10", "type": "expense", "amount": 16770, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "의료/약국"}, {"id": "real_109", "date": "2026-10-10", "type": "expense", "amount": 6000, "title": "롯데쇼핑 프리미엄아울렛 광명점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_110", "date": "2026-10-10", "type": "expense", "amount": 39900, "title": "롯데쇼핑 프리미엄아울렛 광명점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_111", "date": "2026-10-10", "type": "expense", "amount": 43200, "title": "롯데쇼핑 프리미엄아울렛 광명점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_112", "date": "2026-10-10", "type": "expense", "amount": 8300, "title": "유키즈소아청소년과의원", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "병원/소아과"}, {"id": "real_113", "date": "2026-10-10", "type": "expense", "amount": 4500, "title": "롯데쇼핑 프리미엄아울렛 광명점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_114", "date": "2026-10-12", "type": "expense", "amount": 51100, "title": "KT통신요금 자동납부_3424", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "통신비"}, {"id": "real_115", "date": "2026-10-13", "type": "expense", "amount": 10000, "title": "한국맥도날드(유) 아산DT점", "category": "식비", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "외식"}, {"id": "real_116", "date": "2026-10-15", "type": "expense", "amount": 9000, "title": "주식회사 연합진흥 서해회관", "category": "식비", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "외식"}, {"id": "real_117", "date": "2026-10-15", "type": "expense", "amount": 16000, "title": "쿠팡(쿠페이)", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_118", "date": "2026-10-15", "type": "expense", "amount": 6900, "title": "쿠팡(쿠페이)", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_119", "date": "2026-10-15", "type": "expense", "amount": 20160, "title": "국군복지단(WA마트)", "category": "식비", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "마트/PX"}, {"id": "real_120", "date": "2026-10-18", "type": "expense", "amount": 13900, "title": "뉴코아아울렛평택점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_121", "date": "2026-10-18", "type": "expense", "amount": 99800, "title": "뉴코아아울렛평택점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_122", "date": "2026-10-18", "type": "expense", "amount": 39800, "title": "뉴코아아울렛평택점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_123", "date": "2026-10-19", "type": "expense", "amount": 51830, "title": "KT통신요금 자동납부_20261020ls00", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "통신비"}, {"id": "real_124", "date": "2026-10-20", "type": "expense", "amount": 18615, "title": "코웨이(주)", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "정수기/렌탈"}, {"id": "real_125", "date": "2026-10-20", "type": "expense", "amount": 7000, "title": "아이엠코인노래연습장", "category": "문화/여가", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "여가"}, {"id": "real_126", "date": "2026-10-20", "type": "expense", "amount": 3700, "title": "메가엠지씨커피 평택지제e편한세상점", "category": "식비", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "카페"}, {"id": "real_127", "date": "2026-10-21", "type": "expense", "amount": 125150, "title": "국군복지단(WA마트)", "category": "식비", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "마트/PX"}, {"id": "real_128", "date": "2026-10-22", "type": "expense", "amount": 149000, "title": "빌리풀 동삭지제점", "category": "문화/여가", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "키즈수영/빌리풀"}, {"id": "real_129", "date": "2026-10-22", "type": "expense", "amount": 119000, "title": "빌리풀 동삭지제점", "category": "문화/여가", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "키즈수영/빌리풀"}, {"id": "real_130", "date": "2026-10-22", "type": "expense", "amount": 6450, "title": "쿠팡(쿠페이)_쿠팡(주)", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_131", "date": "2026-10-24", "type": "expense", "amount": 7000, "title": "네이버플러스 멤버십", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "구독료"}, {"id": "real_132", "date": "2026-10-24", "type": "expense", "amount": 3430, "title": "네이버플러스 멤버십", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "구독료"}, {"id": "real_133", "date": "2026-10-25", "type": "expense", "amount": 19800, "title": "쿠팡(쿠페이)_쿠팡(주)", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "할부 5개월(1/5회차)"}, {"id": "real_134", "date": "2026-10-27", "type": "expense", "amount": 402130, "title": "아파트관리비-26년09월-0602호", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "아파트관리비"}, {"id": "real_135", "date": "2026-10-27", "type": "expense", "amount": 35000, "title": "명옥순대국밥", "category": "식비", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "외식"}, {"id": "real_136", "date": "2026-10-27", "type": "expense", "amount": 131000, "title": "링키홈 e편한세상지제역점", "category": "교육", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "영어교육"}, {"id": "real_137", "date": "2026-10-27", "type": "expense", "amount": 23800, "title": "(주)리마커블교육", "category": "교육", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "교육비"}, {"id": "real_138", "date": "2026-10-31", "type": "expense", "amount": 6600, "title": "교통-유료도로 4건", "category": "교통/차량", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "유료도로/하이패스"}, {"id": "real_139", "date": "2026-11-25", "type": "expense", "amount": 19800, "title": "쿠팡(쿠페이)_쿠팡(주)", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "할부예정 5개월(2/5회차)"}, {"id": "real_140", "date": "2026-12-25", "type": "expense", "amount": 19800, "title": "쿠팡(쿠페이)_쿠팡(주)", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "할부예정 5개월(3/5회차)"}, {"id": "real_141", "date": "2027-01-25", "type": "expense", "amount": 19800, "title": "쿠팡(쿠페이)_쿠팡(주)", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "할부예정 5개월(4/5회차)"}, {"id": "real_142", "date": "2027-02-25", "type": "expense", "amount": 19800, "title": "쿠팡(쿠페이)_쿠팡(주)", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "할부예정 5개월(5/5회차)"}, {"id": "real_143", "date": "2026-11-01", "type": "expense", "amount": 599000, "title": "11번가-11Pay", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_144", "date": "2026-11-01", "type": "expense", "amount": 79700, "title": "뉴코아아울렛평택점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_145", "date": "2026-11-01", "type": "expense", "amount": 6200, "title": "뉴코아아울렛평택점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_146", "date": "2026-11-01", "type": "expense", "amount": 49900, "title": "뉴코아아울렛평택점", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_147", "date": "2026-11-02", "type": "expense", "amount": 2900, "title": "유키즈소아청소년과의원", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "병원/소아과"}, {"id": "real_148", "date": "2026-11-02", "type": "expense", "amount": 4800, "title": "유키즈소아청소년과의원", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "병원/소아과"}, {"id": "real_149", "date": "2026-11-02", "type": "expense", "amount": 10700, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "의료/약국"}, {"id": "real_150", "date": "2026-11-02", "type": "expense", "amount": 6400, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "의료/약국"}, {"id": "real_151", "date": "2026-11-03", "type": "expense", "amount": 5523, "title": "쿠팡(와우 멤버십)", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "구독료"}, {"id": "real_152", "date": "2026-11-03", "type": "expense", "amount": 32500, "title": "(주)동원홈푸드", "category": "식비", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "식재료/식품"}, {"id": "real_153", "date": "2026-11-10", "type": "expense", "amount": 18615, "title": "코웨이(주)", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "정수기/렌탈"}, {"id": "real_154", "date": "2026-11-11", "type": "expense", "amount": 74200, "title": "KT통신요금 자동납부_3424", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "통신비"}, {"id": "real_155", "date": "2026-11-19", "type": "expense", "amount": 51830, "title": "KT통신요금 자동납부_20261120ls00", "category": "주거/통신", "member": "husband", "payment": "우리카드(루틴)", "splitShared": true, "memo": "통신비"}, {"id": "real_156", "date": "2026-10-03", "type": "expense", "amount": 74500, "title": "지자체세입금 (온라인)_지방세입금_3건", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "할부 3개월(2/3회차)"}, {"id": "real_157", "date": "2026-10-03", "type": "expense", "amount": 7890, "title": "쿠팡(와우 멤버십)", "category": "주거/통신", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "구독료"}, {"id": "real_158", "date": "2026-10-04", "type": "expense", "amount": 15804, "title": "쿠팡(쿠페이)_쿠팡(쿠페이)", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "할부 5개월(4/5회차)"}, {"id": "real_159", "date": "2026-10-07", "type": "expense", "amount": 145820, "title": "의료법인양진의료재단", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "병원/의료"}, {"id": "real_160", "date": "2026-10-10", "type": "expense", "amount": 68840, "title": "롯데쇼핑 프리미엄아울렛 광명점", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "쇼핑/아울렛"}, {"id": "real_161", "date": "2026-10-10", "type": "expense", "amount": 98600, "title": "이케아 광명", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "가구/생활용품"}, {"id": "real_162", "date": "2026-10-10", "type": "expense", "amount": 29927, "title": "하이오아시스(주) 매송주유소(서울방향)", "category": "교통/차량", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "주유"}, {"id": "real_163", "date": "2026-10-11", "type": "expense", "amount": 9700, "title": "천씨씨커피평택안중시장점", "category": "식비", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "카페"}, {"id": "real_164", "date": "2026-10-15", "type": "expense", "amount": 2000, "title": "넥센타이어_넥센타이어_정기과금", "category": "교통/차량", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "타이어렌탈"}, {"id": "real_165", "date": "2026-10-17", "type": "expense", "amount": 13460, "title": "주식회사 에스할인마트(지점)", "category": "식비", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "마트/장보기"}, {"id": "real_166", "date": "2026-10-17", "type": "expense", "amount": 7800, "title": "메가엠지씨커피 평택포승점", "category": "식비", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "카페"}, {"id": "real_167", "date": "2026-10-17", "type": "expense", "amount": 3500, "title": "메가엠지씨커피 평택포승점", "category": "식비", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "카페"}, {"id": "real_168", "date": "2026-10-24", "type": "expense", "amount": 28000, "title": "대숲마을", "category": "식비", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "외식"}, {"id": "real_169", "date": "2026-10-24", "type": "expense", "amount": 4020, "title": "이마트24포승삼부점", "category": "식비", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "편의점"}, {"id": "real_170", "date": "2026-10-28", "type": "expense", "amount": 57690, "title": "지자체세입금 (온라인)_지방세입금_1건", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "할부 3개월(2/3회차)"}, {"id": "real_171", "date": "2026-11-03", "type": "expense", "amount": 74500, "title": "지자체세입금 (온라인)_지방세입금_3건", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "할부 3개월(3/3회차 완료)"}, {"id": "real_172", "date": "2026-11-04", "type": "expense", "amount": 15804, "title": "쿠팡(쿠페이)_쿠팡(쿠페이)", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "할부 5개월(5/5회차 완료)"}, {"id": "real_173", "date": "2026-11-09", "type": "expense", "amount": 50000, "title": "평택구도일 주식회사", "category": "교통/차량", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "주유"}, {"id": "real_174", "date": "2026-11-16", "type": "expense", "amount": 38920, "title": "카카오쇼핑하기", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "온라인쇼핑"}, {"id": "real_175", "date": "2026-11-16", "type": "expense", "amount": 2000, "title": "넥센타이어_넥센타이어_정기과금", "category": "교통/차량", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "타이어렌탈"}, {"id": "real_176", "date": "2026-11-28", "type": "expense", "amount": 57690, "title": "지자체세입금 (온라인)_지방세입금_1건", "category": "기타", "member": "husband", "payment": "우리카드(넥센타이어)", "splitShared": true, "memo": "할부 3개월(3/3회차 완료)"}, {"id": "real_177", "date": "2026-10-02", "type": "expense", "amount": 13000, "title": "제휴_KB ALL 카드 연회비", "category": "기타", "member": "husband", "payment": "국민카드", "splitShared": true, "memo": "카드연회비"}, {"id": "real_178", "date": "2026-10-10", "type": "expense", "amount": 18261, "title": "CJ온스타일무이자", "category": "기타", "member": "husband", "payment": "국민카드", "splitShared": true, "memo": "할부 18개월(17/18회차)"}, {"id": "real_179", "date": "2026-10-15", "type": "expense", "amount": 28314, "title": "라이나생명보험(주)", "category": "기타", "member": "husband", "payment": "국민카드", "splitShared": true, "memo": "보험료(할인-286원)"}, {"id": "real_180", "date": "2026-10-15", "type": "expense", "amount": 300, "title": "2609SMS", "category": "기타", "member": "husband", "payment": "국민카드", "splitShared": true, "memo": "카드SMS수수료"}, {"id": "real_181", "date": "2026-10-18", "type": "expense", "amount": 167000, "title": "쿠팡(주)-쿠팡", "category": "기타", "member": "husband", "payment": "국민카드", "splitShared": true, "memo": "할부 5개월(4/5회차)"}, {"id": "real_182", "date": "2026-11-10", "type": "expense", "amount": 18261, "title": "CJ온스타일무이자", "category": "기타", "member": "husband", "payment": "국민카드", "splitShared": true, "memo": "할부예정 18개월(18/18회차 완료)"}, {"id": "real_183", "date": "2026-11-18", "type": "expense", "amount": 167000, "title": "쿠팡(주)-쿠팡", "category": "기타", "member": "husband", "payment": "국민카드", "splitShared": true, "memo": "할부예정 5개월(5/5회차 완료)"}, {"id": "real_184", "date": "2026-10-14", "type": "expense", "amount": 7404, "title": "주식회사 서평택고속주유소", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유(복지할인 22,596원)"}, {"id": "real_185", "date": "2026-10-15", "type": "expense", "amount": 45000, "title": "남예준 평택영신초등 방과후교재비", "category": "교육", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "방과후교재비"}, {"id": "real_186", "date": "2026-10-15", "type": "expense", "amount": 70000, "title": "남예준 평택영신초등 방과후재료비", "category": "교육", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "방과후재료비"}, {"id": "real_187", "date": "2026-10-15", "type": "expense", "amount": 166520, "title": "남예준 평택영신초등 방과후수강료", "category": "교육", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "방과후수강료"}, {"id": "real_188", "date": "2026-10-18", "type": "expense", "amount": 49900, "title": "동양산업직영안일주유소", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유"}, {"id": "real_189", "date": "2026-10-18", "type": "expense", "amount": 30000, "title": "지에스칼텍스(주)세교주유소", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유"}, {"id": "real_190", "date": "2026-10-21", "type": "expense", "amount": 50000, "title": "지에스칼텍스(주) 고덕국제도시주", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유"}, {"id": "real_191", "date": "2026-10-23", "type": "expense", "amount": 49868, "title": "동양산업직영안일주유소", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유"}, {"id": "real_192", "date": "2026-10-26", "type": "expense", "amount": 10000, "title": "메가엠지씨커피 평택포승점", "category": "식비", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "카페"}, {"id": "real_193", "date": "2026-10-26", "type": "expense", "amount": 10000, "title": "다이소포승점", "category": "기타", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "생활용품"}, {"id": "real_194", "date": "2026-10-27", "type": "expense", "amount": 22000, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "의료/약국"}, {"id": "real_195", "date": "2026-10-27", "type": "expense", "amount": 4800, "title": "유키즈소아청소년과", "category": "기타", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "병원/소아과"}, {"id": "real_196", "date": "2026-10-28", "type": "expense", "amount": 6500, "title": "터프이너프", "category": "식비", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "카페/외식"}, {"id": "real_197", "date": "2026-10-28", "type": "expense", "amount": 34600, "title": "터프이너프", "category": "식비", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "카페/외식"}, {"id": "real_198", "date": "2026-10-28", "type": "expense", "amount": 50000, "title": "지에스칼텍스(주)세교주유소", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유"}, {"id": "real_199", "date": "2026-10-30", "type": "expense", "amount": 5000, "title": "하이오커피 평택포승", "category": "식비", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "카페"}, {"id": "real_200", "date": "2026-10-30", "type": "expense", "amount": 5200, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "의료/약국"}, {"id": "real_201", "date": "2026-10-30", "type": "expense", "amount": 15130, "title": "유키즈소아청소년과", "category": "기타", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "병원/소아과(복지할인 40,670원)"}, {"id": "real_202", "date": "2026-10-31", "type": "expense", "amount": 30000, "title": "작전주유소", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유"}, {"id": "real_203", "date": "2026-11-02", "type": "expense", "amount": 2000, "title": "이마트24 포승삼부점", "category": "식비", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "편의점"}, {"id": "real_204", "date": "2026-11-04", "type": "expense", "amount": 50000, "title": "주식회사 서평택고속주유소", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유"}, {"id": "real_205", "date": "2026-11-10", "type": "expense", "amount": 23740, "title": "주식회사 에스할인마트(지점)", "category": "식비", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "마트/장보기"}, {"id": "real_206", "date": "2026-11-10", "type": "expense", "amount": 7800, "title": "유키즈소아청소년과", "category": "기타", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "병원/소아과"}, {"id": "real_207", "date": "2026-11-10", "type": "expense", "amount": 30800, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "의료/약국"}, {"id": "real_208", "date": "2026-11-11", "type": "expense", "amount": 49835, "title": "주식회사 서평택고속주유소", "category": "교통/차량", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "주유"}, {"id": "real_209", "date": "2026-11-13", "type": "expense", "amount": 42000, "title": "제이디와이", "category": "기타", "member": "husband", "payment": "신한카드", "splitShared": true, "memo": "용도확인필요"}, {"id": "real_210", "date": "2026-10-02", "type": "expense", "amount": 75360, "title": "국군복지단군마트", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "마트/PX"}, {"id": "real_211", "date": "2026-10-02", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_212", "date": "2026-10-02", "type": "expense", "amount": 6600, "title": "GS25지제이편한점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_213", "date": "2026-10-04", "type": "expense", "amount": 18900, "title": "GS25안중탑클래스점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_214", "date": "2026-10-04", "type": "expense", "amount": 3600, "title": "파리바게트평택영신점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "베이커리"}, {"id": "real_215", "date": "2026-10-06", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_216", "date": "2026-10-06", "type": "expense", "amount": 8600, "title": "택시-경기 40 바 1239", "category": "교통/차량", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "택시"}, {"id": "real_217", "date": "2026-10-07", "type": "expense", "amount": 23300, "title": "투썸플레이스평택서해회관점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "카페"}, {"id": "real_218", "date": "2026-10-07", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_219", "date": "2026-10-07", "type": "expense", "amount": 8200, "title": "택시-경기 40 바 4055", "category": "교통/차량", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "택시"}, {"id": "real_220", "date": "2026-10-08", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_221", "date": "2026-10-09", "type": "expense", "amount": 141600, "title": "이씨엔교육", "category": "교육", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "무이자 할부(10/12회차)"}, {"id": "real_222", "date": "2026-10-09", "type": "expense", "amount": 83300, "title": "이씨엔교육", "category": "교육", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "무이자 할부(10/12회차)"}, {"id": "real_223", "date": "2026-10-09", "type": "expense", "amount": 139890, "title": "코스트코코리아", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "마트/장보기"}, {"id": "real_224", "date": "2026-10-09", "type": "expense", "amount": 59000, "title": "코스트코코리아", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "마트/장보기"}, {"id": "real_225", "date": "2026-10-09", "type": "expense", "amount": 23200, "title": "다이소아성산업", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "생활용품"}, {"id": "real_226", "date": "2026-10-09", "type": "expense", "amount": 5300, "title": "씨유CU평택편한세상", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_227", "date": "2026-10-11", "type": "expense", "amount": 4500, "title": "한국맥도날드유평택SK점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_228", "date": "2026-10-12", "type": "expense", "amount": 14820, "title": "#KT통 10월-**70-3424", "category": "주거/통신", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "통신비"}, {"id": "real_229", "date": "2026-10-12", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_230", "date": "2026-10-14", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_231", "date": "2026-10-16", "type": "expense", "amount": 86000, "title": "주식회사플래티넘페이먼츠", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "무이자 할부(14/15회차)"}, {"id": "real_232", "date": "2026-10-16", "type": "expense", "amount": 2900, "title": "세교약국", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "의료/약국"}, {"id": "real_233", "date": "2026-10-17", "type": "expense", "amount": 2000, "title": "다이소포승점", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "생활용품"}, {"id": "real_234", "date": "2026-10-19", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_235", "date": "2026-10-20", "type": "expense", "amount": 2620, "title": "GS25N평택해군점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_236", "date": "2026-10-21", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_237", "date": "2026-10-21", "type": "expense", "amount": 1780, "title": "GS25N평택해군점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_238", "date": "2026-10-22", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_239", "date": "2026-10-23", "type": "expense", "amount": 940, "title": "GS25N평택해군점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_240", "date": "2026-10-24", "type": "expense", "amount": 4500, "title": "한국맥도날드유평택SK점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_241", "date": "2026-10-26", "type": "expense", "amount": 5500, "title": "에스케이텔레콤_기업요금", "category": "주거/통신", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "통신비"}, {"id": "real_242", "date": "2026-10-27", "type": "expense", "amount": 4940, "title": "GS25N평택해군점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_243", "date": "2026-10-28", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_244", "date": "2026-10-28", "type": "expense", "amount": 3480, "title": "GS25N서해회관점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_245", "date": "2026-10-29", "type": "expense", "amount": 1100, "title": "GS25안중대로점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_246", "date": "2026-11-09", "type": "expense", "amount": 141600, "title": "이씨엔교육", "category": "교육", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "무이자 할부예정(11/12회차)"}, {"id": "real_247", "date": "2026-11-09", "type": "expense", "amount": 83300, "title": "이씨엔교육", "category": "교육", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "무이자 할부예정(11/12회차)"}, {"id": "real_248", "date": "2026-11-16", "type": "expense", "amount": 86000, "title": "주식회사플래티넘페이먼츠", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "무이자 할부예정(15/15회차 완료)"}, {"id": "real_249", "date": "2026-12-09", "type": "expense", "amount": 141600, "title": "이씨엔교육", "category": "교육", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "무이자 할부예정(12/12회차 완료)"}, {"id": "real_250", "date": "2026-12-09", "type": "expense", "amount": 83300, "title": "이씨엔교육", "category": "교육", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "무이자 할부예정(12/12회차 완료)"}, {"id": "real_251", "date": "2026-11-04", "type": "expense", "amount": 6620, "title": "GS25N평택해군점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_252", "date": "2026-11-05", "type": "expense", "amount": 60000, "title": "1급서평택자동차공업사", "category": "교통/차량", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "차량정비"}, {"id": "real_253", "date": "2026-11-06", "type": "expense", "amount": 2900, "title": "유키즈소아청소년과", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "병원/소아과"}, {"id": "real_254", "date": "2026-11-06", "type": "expense", "amount": 3000, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "의료/약국"}, {"id": "real_255", "date": "2026-11-06", "type": "expense", "amount": 4300, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "의료/약국"}, {"id": "real_256", "date": "2026-11-07", "type": "expense", "amount": 6300, "title": "평택예스약국", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "의료/약국"}, {"id": "real_257", "date": "2026-11-07", "type": "expense", "amount": 174800, "title": "유키즈소아청소년과", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "병원/소아과"}, {"id": "real_258", "date": "2026-11-11", "type": "expense", "amount": 7480, "title": "GS25N평택해군점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_259", "date": "2026-11-11", "type": "expense", "amount": 14820, "title": "#KT통 11월-**70-3424", "category": "주거/통신", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "통신비"}, {"id": "real_260", "date": "2026-11-12", "type": "expense", "amount": 2620, "title": "GS25N서해회관점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_261", "date": "2026-11-12", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_262", "date": "2026-11-13", "type": "expense", "amount": 22000, "title": "모산아르떼치과의원", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "병원/치과"}, {"id": "real_263", "date": "2026-11-14", "type": "expense", "amount": 23500, "title": "트레이더스안성점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "마트/장보기"}, {"id": "real_264", "date": "2026-11-14", "type": "expense", "amount": 52500, "title": "스타필드안성", "category": "기타", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "쇼핑/나들이"}, {"id": "real_265", "date": "2026-11-15", "type": "expense", "amount": 1800, "title": "이마트24포승삼부점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_266", "date": "2026-11-15", "type": "expense", "amount": 4500, "title": "이마트24포승삼부점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_267", "date": "2026-11-15", "type": "expense", "amount": 6300, "title": "이마트24포승삼부점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_268", "date": "2026-11-15", "type": "expense", "amount": 13210, "title": "이마트24포승삼부점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "편의점"}, {"id": "real_269", "date": "2026-11-20", "type": "expense", "amount": 3280, "title": "파리바게트평택영신점", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "베이커리"}, {"id": "real_270", "date": "2026-11-20", "type": "expense", "amount": 9000, "title": "연합진흥서해회관", "category": "식비", "member": "husband", "payment": "현대카드(스타벅스)", "splitShared": true, "memo": "외식"}, {"id": "real_271", "date": "2026-10-10", "type": "expense", "amount": 2600, "title": "수도권서부고속도로 1건", "category": "교통/차량", "member": "husband", "payment": "현대카드(하이패스)", "splitShared": true, "memo": "하이패스"}, {"id": "real_272", "date": "2026-10-10", "type": "expense", "amount": 2600, "title": "봉담동탄고속도로 1건", "category": "교통/차량", "member": "husband", "payment": "현대카드(하이패스)", "splitShared": true, "memo": "하이패스"}, {"id": "real_273", "date": "2026-10-20", "type": "expense", "amount": 2600, "title": "천안논산고속도로 2건", "category": "교통/차량", "member": "husband", "payment": "현대카드(하이패스)", "splitShared": true, "memo": "하이패스"}, {"id": "real_274", "date": "2026-10-30", "type": "expense", "amount": 82190, "title": "한국도로공사 40건", "category": "교통/차량", "member": "husband", "payment": "현대카드(하이패스)", "splitShared": true, "memo": "하이패스"}, {"id": "real_275", "date": "2026-10-01", "type": "income", "amount": 198229, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "이체입금(정산)"}, {"id": "real_276", "date": "2026-10-06", "type": "income", "amount": 5000000, "title": "이재희(매장 보증금 반환)", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "매장 보증금 반환"}, {"id": "real_277", "date": "2026-10-06", "type": "income", "amount": 349026, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "이체입금(정산)"}, {"id": "real_278", "date": "2026-10-08", "type": "income", "amount": 5122200, "title": "국군재정단", "category": "급여", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "10월 급여"}, {"id": "real_279", "date": "2026-10-12", "type": "income", "amount": 657698, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "이체입금(정산)"}, {"id": "real_280", "date": "2026-10-12", "type": "income", "amount": 1600, "title": "한화남수진", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험환급/캐시백"}, {"id": "real_281", "date": "2026-10-14", "type": "income", "amount": 1600, "title": "삼성화남수진", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험환급/캐시백"}, {"id": "real_282", "date": "2026-10-16", "type": "income", "amount": 973966, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "이체입금(정산)"}, {"id": "real_283", "date": "2026-10-19", "type": "income", "amount": 30575, "title": "한화남수진", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험금/환급"}, {"id": "real_284", "date": "2026-10-20", "type": "income", "amount": 104240, "title": "팜스2609임대료", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "임대료수입"}, {"id": "real_285", "date": "2026-10-01", "type": "expense", "amount": 500000, "title": "경기지역화폐", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "평택사랑상품권 충전"}, {"id": "real_286", "date": "2026-10-03", "type": "expense", "amount": 40000, "title": "배민페이머니", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "배달(배민페이)"}, {"id": "real_287", "date": "2026-10-03", "type": "expense", "amount": 60000, "title": "당근페이", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "당근페이"}, {"id": "real_288", "date": "2026-10-06", "type": "expense", "amount": 1400000, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금/정산"}, {"id": "real_289", "date": "2026-10-08", "type": "expense", "amount": 7680000, "title": "김태승(인테리어 파)", "category": "주거/통신", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "인테리어(매장/가정 확인필요)"}, {"id": "real_290", "date": "2026-10-12", "type": "expense", "amount": 50000, "title": "090.계룡모임", "category": "문화/여가", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "모임회비"}, {"id": "real_291", "date": "2026-10-12", "type": "expense", "amount": 400000, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금/정산"}, {"id": "real_292", "date": "2026-10-13", "type": "expense", "amount": 1000000, "title": "전동열", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금(용도확인필요)"}, {"id": "real_293", "date": "2026-10-13", "type": "expense", "amount": 93987, "title": "삼성화10127", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_294", "date": "2026-10-13", "type": "expense", "amount": 32254, "title": "삼성화10월", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_295", "date": "2026-10-13", "type": "expense", "amount": 10594, "title": "삼성화10042", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_296", "date": "2026-10-16", "type": "expense", "amount": 100000, "title": "김희준", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금(용도확인필요)"}, {"id": "real_297", "date": "2026-10-17", "type": "expense", "amount": 100000, "title": "정수현", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금(용도확인필요)"}, {"id": "real_298", "date": "2026-10-18", "type": "expense", "amount": 50000, "title": "박소영", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금(용도확인필요)"}, {"id": "real_299", "date": "2026-10-18", "type": "expense", "amount": 30000, "title": "배민페이머니", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "배달(배민페이)"}, {"id": "real_300", "date": "2026-10-19", "type": "expense", "amount": 20000, "title": "배민페이머니", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "배달(배민페이)"}, {"id": "real_301", "date": "2026-10-19", "type": "expense", "amount": 20000, "title": "배민페이머니", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "배달(배민페이)"}, {"id": "real_302", "date": "2026-10-20", "type": "expense", "amount": 49599, "title": "삼성생명10279", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성생명)"}, {"id": "real_303", "date": "2026-10-22", "type": "income", "amount": 33025, "title": "삼성화남수진", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험금/환급"}, {"id": "real_304", "date": "2026-10-24", "type": "income", "amount": 1200000, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "아내 입금/정산"}, {"id": "real_305", "date": "2026-10-26", "type": "income", "amount": 274706, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "아내 입금/정산"}, {"id": "real_306", "date": "2026-10-29", "type": "income", "amount": 218184, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "아내 입금/정산"}, {"id": "real_307", "date": "2026-10-30", "type": "income", "amount": 930000, "title": "이재희(헤어스튜디오)", "category": "급여", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "아내 미용실 수익 정산"}, {"id": "real_308", "date": "2026-10-22", "type": "expense", "amount": 12000, "title": "이동엽", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금"}, {"id": "real_309", "date": "2026-10-22", "type": "expense", "amount": 20000, "title": "배민페이머니", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "배달(배민페이)"}, {"id": "real_310", "date": "2026-10-22", "type": "expense", "amount": 10000, "title": "배민페이머니", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "배달(배민페이)"}, {"id": "real_311", "date": "2026-10-23", "type": "expense", "amount": 50893, "title": "삼성화10071", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_312", "date": "2026-10-23", "type": "expense", "amount": 10272, "title": "삼성화10071", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_313", "date": "2026-10-23", "type": "expense", "amount": 50000, "title": "삼성화10068", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_314", "date": "2026-10-23", "type": "expense", "amount": 26108, "title": "삼성화10065", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_315", "date": "2026-10-27", "type": "expense", "amount": 200000, "title": "남병욱", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "가족/송금"}, {"id": "real_316", "date": "2026-11-02", "type": "income", "amount": 3900000, "title": "이재희(헤어스튜디오)", "category": "급여", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "아내 미용실 수익 정산"}, {"id": "real_317", "date": "2026-11-09", "type": "income", "amount": 20220, "title": "스마일카드", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "카드환급/캐시백"}, {"id": "real_318", "date": "2026-11-10", "type": "income", "amount": 3960680, "title": "국군재정단", "category": "급여", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "11월 급여"}, {"id": "real_319", "date": "2026-11-12", "type": "income", "amount": 150000, "title": "예준이 실비", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "실비보험금 환급"}, {"id": "real_320", "date": "2026-11-12", "type": "income", "amount": 2000000, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "아내 입금/정산"}, {"id": "real_321", "date": "2026-11-20", "type": "income", "amount": 104240, "title": "팜스2610임대료", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "임대료수입"}, {"id": "real_322", "date": "2026-11-01", "type": "expense", "amount": 40000, "title": "배민페이머니", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "배달(배민페이)"}, {"id": "real_323", "date": "2026-11-02", "type": "expense", "amount": 8000, "title": "유해원", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금"}, {"id": "real_324", "date": "2026-11-05", "type": "expense", "amount": 500000, "title": "경기지역화폐", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "평택사랑상품권 충전"}, {"id": "real_325", "date": "2026-11-05", "type": "expense", "amount": 2000, "title": "서영진", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "송금"}, {"id": "real_326", "date": "2026-11-08", "type": "expense", "amount": 30000, "title": "배민페이머니", "category": "식비", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "배달(배민페이)"}, {"id": "real_327", "date": "2026-11-10", "type": "expense", "amount": 50000, "title": "090.계룡모임", "category": "문화/여가", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "모임회비"}, {"id": "real_328", "date": "2026-11-13", "type": "expense", "amount": 93987, "title": "삼성화11128", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_329", "date": "2026-11-13", "type": "expense", "amount": 32254, "title": "삼성화11월", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_330", "date": "2026-11-13", "type": "expense", "amount": 10594, "title": "삼성화11043", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성화재)"}, {"id": "real_331", "date": "2026-11-16", "type": "expense", "amount": 20000, "title": "네이버페이충전", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "네이버페이 충전"}, {"id": "real_332", "date": "2026-11-19", "type": "expense", "amount": 10000, "title": "네이버페이충전", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "네이버페이 충전"}, {"id": "real_333", "date": "2026-11-20", "type": "expense", "amount": 49599, "title": "삼성생명11280", "category": "기타", "member": "husband", "payment": "신한은행(급여통장)", "splitShared": true, "memo": "보험료(삼성생명)"}, {"id": "real_334", "date": "2026-10-01", "type": "expense", "amount": 1000000, "title": "임완학", "category": "기타", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "송금"}, {"id": "real_335", "date": "2026-10-01", "type": "income", "amount": 8000000, "title": "강명희", "category": "기타", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "입금(자금유입)"}, {"id": "real_336", "date": "2026-10-12", "type": "expense", "amount": 650000, "title": "임완학", "category": "기타", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "송금"}, {"id": "real_337", "date": "2026-10-17", "type": "expense", "amount": 39602, "title": "한도대출이자", "category": "주거/통신", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "마이너스통장 이자"}, {"id": "real_338", "date": "2026-10-17", "type": "expense", "amount": 3840000, "title": "김태승(인테리어 파)", "category": "주거/통신", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "인테리어(매장/가정 확인필요)"}, {"id": "real_339", "date": "2026-10-24", "type": "expense", "amount": 600000, "title": "김유신", "category": "기타", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "송금"}, {"id": "real_340", "date": "2026-10-26", "type": "expense", "amount": 2110000, "title": "김태승(인테리어 파)", "category": "주거/통신", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "인테리어(매장/가정 확인필요)"}, {"id": "real_341", "date": "2026-11-02", "type": "expense", "amount": 200000, "title": "강금순", "category": "기타", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "송금"}, {"id": "real_342", "date": "2026-11-02", "type": "expense", "amount": 50000, "title": "에스엘홀딩스(주)", "category": "기타", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "이체/납부"}, {"id": "real_343", "date": "2026-11-06", "type": "expense", "amount": 1200000, "title": "이재희", "category": "기타", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "아내 송금/정산"}, {"id": "real_344", "date": "2026-11-21", "type": "expense", "amount": 99388, "title": "한도대출이자", "category": "주거/통신", "member": "husband", "payment": "신한은행(마이너스통장)", "splitShared": true, "memo": "마이너스통장 이자"}],
+          transactions: [],
         };
       }
 
@@ -1393,6 +1444,7 @@
       let receiptImageMime = 'image/jpeg';
       let categoryChartInstance = null;
       let weeklyChartInstance = null;
+      let sixMonthChartInstance = null;
       let confirmCallback = null;
       let txFormType = 'expense';
 
@@ -1402,8 +1454,12 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             const merged = { ...getDefaultState(), ...parsed };
-            if (!merged.profile || !merged.profile.wife || merged.profile.wife === '아내') {
-              merged.profile = { ...(merged.profile || getDefaultState().profile), wife: '재희' };
+            merged.profile = {
+              husband: (merged.profile && merged.profile.husband) ? merged.profile.husband : '남편',
+              wife: (merged.profile && merged.profile.wife) ? merged.profile.wife : '아내',
+            };
+            if (!['5:5', '6:4', '7:3'].includes(merged.settlementRatio)) {
+              merged.settlementRatio = '5:5';
             }
             if (Array.isArray(merged.cardBenefits) && !merged.cardBenefits.some(c => c.name === '현대카드(하이패스)')) {
               merged.cardBenefits.push({ id: 'cb7', name: '현대카드(하이패스)', t1: 100000, t2: 300000, t3: 500000, note: '고속도로 하이패스 전용' });
@@ -1481,18 +1537,24 @@
           if (remote && Array.isArray(remote.transactions)) {
             const keepKey = state.geminiApiKey;
             const keepUrl = state.appsScriptUrl;
-            if (remote.transactions.length > 0 || (remote.goals && remote.goals.length > 0)) {
+            const keepRatio = state.settlementRatio || '5:5';
+            if (remote.transactions.length > 0 || (remote.goals && remote.goals.length > 0) || (remote.profile && remote.profile.husband)) {
               const prevProfile = state.profile;
               const prevDDay = state.coupleDDay;
               state = {
                 ...getDefaultState(),
                 ...remote,
-                profile: (remote.profile && remote.profile.husband) ? remote.profile : (prevProfile || getDefaultState().profile),
+                profile: {
+                  husband: (remote.profile && remote.profile.husband) || (prevProfile && prevProfile.husband) || '남편',
+                  wife: (remote.profile && remote.profile.wife) || (prevProfile && prevProfile.wife) || '아내',
+                },
                 coupleDDay: (remote.coupleDDay && remote.coupleDDay.title) ? remote.coupleDDay : (prevDDay || getDefaultState().coupleDDay),
+                settlementRatio: ['5:5', '6:4', '7:3'].includes(remote.settlementRatio) ? remote.settlementRatio : keepRatio,
                 geminiApiKey: keepKey || remote.geminiApiKey || '',
                 appsScriptUrl: keepUrl,
               };
               saveState(true);
+              populateCategorySelects();
               renderAll(true);
               scheduleChartAndLabelRefresh();
             }
@@ -1545,8 +1607,8 @@
       }
 
       function getMemberLabel(member) {
-        if (member === 'husband') return state.profile.husband || '남편';
-        if (member === 'wife') return state.profile.wife || '재희';
+        if (member === 'husband') return (state.profile && state.profile.husband) || '남편';
+        if (member === 'wife') return (state.profile && state.profile.wife) || '아내';
         return '공동';
       }
 
@@ -1589,6 +1651,15 @@
         return isSalonMode()
           ? [...SALON_INCOME_CATEGORIES, ...(cc.salon.income || [])]
           : [...INCOME_CATEGORIES, ...(cc.home.income || [])];
+      }
+
+      function getCategories(type) {
+        return type === 'income' ? getActiveIncomeCategories() : getActiveExpenseCategories();
+      }
+
+      function getActiveTotalBudget() {
+        const budgets = state.budgets || {};
+        return getActiveExpenseCategories().reduce((s, cat) => s + Math.max(0, Number(budgets[cat.id]) || 0), 0);
       }
 
       function getCategoryMeta(catId) {
@@ -1840,11 +1911,11 @@
           if (/이자|배당|주식/.test(text)) return '이자/배당';
           return '기타 수입';
         }
-        if (/이마트|홈플러스|롯데마트|코스트코|트레이더스|국군복지단|컬리|마트|장보기|식재료|과일|정육|쿠팡프레시|스타벅스|카페|커피|아아|배달|배민|요기요|치킨|파스타|식당|점심|저녁|외식|빵|디저트|술|편의점/.test(text)) return '식비';
-        if (/관리비|월세|전기|가스|수도|대출|이자|인테리어|넷플릭스|유튜브|통신|skt|kt|lg|인터넷|구독|멤버십|와우|코웨이|교원프라퍼티|렌탈/.test(text.toLowerCase())) return '주거/통신';
+        if (/이마트|홈플러스|롯데마트|코스트코|트레이더스|컬리|마트|장보기|식재료|과일|정육|쿠팡프레시|스타벅스|카페|커피|아아|배달|배민|요기요|치킨|파스타|식당|점심|저녁|외식|빵|디저트|술|편의점/.test(text)) return '식비';
+        if (/관리비|월세|전기|가스|수도|대출|이자|인테리어|넷플릭스|유튜브|통신|skt|kt|lg|인터넷|구독|멤버십|와우|코웨이|렌탈/.test(text.toLowerCase())) return '주거/통신';
         if (/주유|택시|지하철|버스|ktx|철도|하이패스|주차|세차|교통|타이어|배터리/.test(text.toLowerCase())) return '교통/차량';
-        if (/학원|교육|한솔|학습지|영어|교재|유치원|어린이집|수업|강의|서점/.test(text)) return '교육';
-        if (/여행|호텔|항공|글램핑|영화|cgv|전시|공연|캠핑|수영|빌리풀|헬스|체력단련|노래/.test(text.toLowerCase())) return '문화/여가';
+        if (/학원|교육|학습지|영어|교재|유치원|어린이집|수업|강의|서점/.test(text)) return '교육';
+        if (/여행|호텔|항공|글램핑|영화|cgv|전시|공연|캠핑|수영|헬스|노래/.test(text.toLowerCase())) return '문화/여가';
         if (/적금|저축|예금|청약|펀드/.test(text)) return '저축';
         return '기타';
       }
@@ -1943,7 +2014,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         '현대카드(스타벅스)', '현대카드(하이패스)', '신한카드', '국민카드',
         '신한은행(급여통장)', '신한은행(마이너스통장)',
         '체크카드(카카오뱅크)', '체크카드(우리네이버카드)', '체크카드(신한은행)',
-        '체크카드(토스뱅크)', '체크카드(케이뱅크)', '현금/계좌이체', '평택사랑상품권/지역화폐'
+        '체크카드(토스뱅크)', '체크카드(케이뱅크)', '현금/계좌이체', '지역화폐/상품권'
       ];
 
       function normalizeMerchantKey(str) {
@@ -1962,19 +2033,19 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
           if (/이자|배당/.test(hay)) return activeCats.includes('이자/배당') ? '이자/배당' : activeCats[0];
           return activeCats.includes('기타 수입') ? '기타 수입' : activeCats[activeCats.length - 1];
         }
-        if (/이마트|트레이더스|마트|국군복지단|장보기|스타벅스|카페|커피|배달|배민|우아한형제들|식당|외식|국밥|갈비|장어|맥도날드|베이커리|편의점|cu|gs25|세븐일레븐|식비/.test(hay.toLowerCase())) {
+        if (/이마트|트레이더스|마트|장보기|스타벅스|카페|커피|배달|배민|우아한형제들|식당|외식|국밥|갈비|장어|맥도날드|베이커리|편의점|cu|gs25|세븐일레븐|식비/.test(hay.toLowerCase())) {
           return activeCats.includes('식비') ? '식비' : activeCats[0];
         }
-        if (/통신|kt|skt|lg|관리비|아파트|전기|가스|수도|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|교원프라퍼티|렌탈|주거/.test(hay.toLowerCase())) {
+        if (/통신|kt|skt|lg|관리비|아파트|전기|가스|수도|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|렌탈|주거/.test(hay.toLowerCase())) {
           return activeCats.includes('주거/통신') ? '주거/통신' : activeCats[0];
         }
         if (/주유|하이패스|철도|기차|ktx|버스|택시|주차|유료도로|타이어|배터리|정비|교통|차량/.test(hay.toLowerCase())) {
           return activeCats.includes('교통/차량') ? '교통/차량' : activeCats[0];
         }
-        if (/교육|학원|한솔|영어|학습지|링키홈|리마커블|유치원|어린이집|서점/.test(hay.toLowerCase())) {
+        if (/교육|학원|영어|학습지|유치원|어린이집|서점/.test(hay.toLowerCase())) {
           return activeCats.includes('교육') ? '교육' : activeCats[0];
         }
-        if (/수영|빌리풀|체력단련|노래|영화|cgv|여행|호텔|캠핑|문화|여가/.test(hay.toLowerCase())) {
+        if (/수영|헬스|노래|영화|cgv|여행|호텔|캠핑|문화|여가/.test(hay.toLowerCase())) {
           return activeCats.includes('문화/여가') ? '문화/여가' : activeCats[0];
         }
         if (/적금|저축|예금|청약|펀드/.test(hay.toLowerCase())) {
@@ -2000,7 +2071,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         if (/현대/.test(t)) return '현대카드(스타벅스)';
         if (/신한/.test(t)) return '신한카드';
         if (/국민|kb/i.test(t)) return '국민카드';
-        if (/평택사랑|지역화폐/.test(t)) return '평택사랑상품권/지역화폐';
+        if (/지역화폐|사랑상품권|상품권/.test(t)) return '지역화폐/상품권';
         if (/계좌이체|이체|자동이체|현금/.test(t)) return '현금/계좌이체';
         return '삼성카드';
       }
@@ -2228,7 +2299,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const txs = getMonthTransactions(true);
         const income = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
         const expense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-        const totalBudget = Object.values(state.budgets).reduce((s, v) => s + v, 0);
+        const totalBudget = getActiveTotalBudget();
 
         const byCat = {};
         txs.filter(t => t.type === 'expense').forEach(t => {
@@ -2236,8 +2307,12 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         });
         const sortedCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
         const topCat = sortedCats[0];
-        const overCats = Object.entries(state.budgets)
-          .map(([cat, bud]) => ({ cat, bud, spent: byCat[cat] || 0, pct: bud > 0 ? Math.round(((byCat[cat] || 0) / bud) * 100) : 0 }))
+        const overCats = getActiveExpenseCategories()
+          .map(cat => {
+            const bud = Number(state.budgets[cat.id]) || 0;
+            const spent = byCat[cat.id] || 0;
+            return { cat: cat.id, bud, spent, pct: bud > 0 ? Math.round((spent / bud) * 100) : 0 };
+          })
           .filter(x => x.pct >= 70)
           .sort((a, b) => b.pct - a.pct);
 
@@ -2288,12 +2363,24 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
       async function answerAiQuestion(question) {
         const txs = getMonthTransactions(true);
+        const expenseTxs = txs.filter(t => t.type === 'expense');
         const income = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-        const expense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        const expense = expenseTxs.reduce((s, t) => s + t.amount, 0);
         const byCat = {};
-        txs.filter(t => t.type === 'expense').forEach(t => {
+        const byPay = {};
+        expenseTxs.forEach(t => {
           byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+          const pKey = (t.payment || '미지정').trim() || '미지정';
+          if (!byPay[pKey]) byPay[pKey] = { sum: 0, count: 0 };
+          byPay[pKey].sum += t.amount;
+          byPay[pKey].count += 1;
         });
+        const top3Expenses = [...expenseTxs]
+          .sort((a, b) => (b.amount || 0) - (a.amount || 0))
+          .slice(0, 3);
+        const top4Payments = Object.entries(byPay)
+          .sort((a, b) => b[1].sum - a[1].sum)
+          .slice(0, 4);
 
         if (state.geminiApiKey) {
           try {
@@ -2302,10 +2389,12 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
               income,
               expense,
               byCategory: byCat,
+              top3Expenses: top3Expenses.map(t => ({ date: t.date, title: t.title, category: t.category, payment: t.payment, amount: t.amount })),
+              top4Payments: top4Payments.map(([payment, info]) => ({ payment, amount: info.sum, count: info.count })),
               budgets: state.budgets,
               settlement: computeCoupleSettlement(),
             });
-            const prompt = `부부 가계부 데이터: ${context}\n질문: ${question}\n한국어로 2~3문장으로 친절하고 정확하게 답변하세요.`;
+            const prompt = `부부 가계부 데이터: ${context}\n질문: ${question}\n한국어로 2~4문장으로 친절하고 정확하게 답변하세요.`;
             const res = await callGeminiAPI(prompt);
             if (res) return res.trim();
           } catch (e) {}
@@ -2314,11 +2403,30 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const q = question.toLowerCase();
         if (/정산|얼마.*보내|누가/.test(q)) {
           const s = computeCoupleSettlement();
-          return s.summaryText;
+          return s.plainSummaryText;
         }
-        for (const cat of EXPENSE_CATEGORIES) {
+        if (/가장\s*큰|최대|큰\s*지출|top\s*3|제일\s*비싼|많이\s*쓴/.test(q)) {
+          if (top3Expenses.length === 0) {
+            return `${state.currentMonth}월에는 아직 등록된 지출 내역이 없어요.`;
+          }
+          const lines = top3Expenses.map((t, i) =>
+            `${i + 1}위 · ${t.title} (${t.date.slice(5)} · ${t.category}) — ${formatKRW(t.amount)}`
+          );
+          return `${state.currentMonth}월 가장 큰 지출 TOP ${top3Expenses.length}입니다.\n${lines.join('\n')}`;
+        }
+        if (/카드별|결제수단|카드\s*지출|카드\s*사용|어떤\s*카드|결제별/.test(q)) {
+          if (top4Payments.length === 0) {
+            return `${state.currentMonth}월에는 아직 결제수단별 지출 내역이 없어요.`;
+          }
+          const lines = top4Payments.map(([pay, info], i) => {
+            const share = expense > 0 ? Math.round((info.sum / expense) * 100) : 0;
+            return `${i + 1}위 · ${pay}: ${formatKRW(info.sum)} (${share}% · ${info.count}건)`;
+          });
+          return `${state.currentMonth}월 결제수단별 지출 TOP ${top4Payments.length}입니다.\n${lines.join('\n')}`;
+        }
+        for (const cat of getActiveExpenseCategories()) {
           const shortKey = cat.id.split('/')[0];
-          if (q.includes(shortKey) || q.includes(cat.id)) {
+          if (q.includes(shortKey.toLowerCase()) || q.includes(cat.id.toLowerCase())) {
             const spent = byCat[cat.id] || 0;
             const bud = state.budgets[cat.id] || 0;
             const remain = bud - spent;
@@ -2330,7 +2438,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           if (top.length === 0) return '아직 분석할 지출 내역이 충분하지 않습니다.';
           return `이번 달 지출 비중이 높은 '${top[0][0]}'(${formatKRW(top[0][1])})${top[1] ? `와 '${top[1][0]}'(${formatKRW(top[1][1])})` : ''} 항목에서 주 1회 무지출 데이를 정해보는 것을 추천해요.`;
         }
-        return `${state.currentMonth}월 현재 총 수입은 ${formatKRW(income)}, 총 지출은 ${formatKRW(expense)}, 잔액은 ${formatKRW(income - expense)}입니다. 특정 카테고리나 부부 정산 금액을 물어보시면 더 자세히 알려드릴게요!`;
+        return `${state.currentMonth}월 현재 총 수입은 ${formatKRW(income)}, 총 지출은 ${formatKRW(expense)}, 잔액은 ${formatKRW(income - expense)}입니다. 위 추천 질문 칩을 누르거나 카테고리·카드별 지출·정산 금액을 물어보세요!`;
       }
 
       function computeCoupleSettlement() {
@@ -2354,19 +2462,48 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           }
         });
 
-        const diff = Math.round((husbandPersonalForShared - wifePersonalForShared) / 2);
+        const ratio = ['5:5', '6:4', '7:3'].includes(state.settlementRatio) ? state.settlementRatio : '5:5';
+        const [hWeight, wWeight] = ratio.split(':').map(Number);
+        const hShare = hWeight / (hWeight + wWeight);
+        const personalSharedTotal = husbandPersonalForShared + wifePersonalForShared;
+        const husbandExpected = Math.round(personalSharedTotal * hShare);
+        const diff = husbandPersonalForShared - husbandExpected;
         const hName = getMemberLabel('husband');
         const wName = getMemberLabel('wife');
+        const totalExpense = husbandTotal + wifeTotal + sharedTotal;
+
         let summaryText = '';
+        let plainSummaryText = '';
+        let resultLine = '';
         if (diff > 0) {
-          summaryText = `${hName} 명의로 공동 생활비 ${formatKRW(husbandPersonalForShared)}, ${wName} 명의로 ${formatKRW(wifePersonalForShared)} 결제했어요. 5:5 정산 기준 ${wName} → ${hName}에게 <strong>${formatKRW(diff)}</strong> 정산하면 딱 맞아요.`;
+          summaryText = `${escapeHtml(hName)} 명의로 공동 생활비 ${formatKRW(husbandPersonalForShared)}, ${escapeHtml(wName)} 명의로 ${formatKRW(wifePersonalForShared)} 결제했어요. ${ratio} 정산 기준 ${escapeHtml(wName)} → ${escapeHtml(hName)}에게 <strong>${formatKRW(diff)}</strong> 정산하면 딱 맞아요.`;
+          plainSummaryText = `${hName} 명의로 공동 생활비 ${formatKRW(husbandPersonalForShared)}, ${wName} 명의로 ${formatKRW(wifePersonalForShared)} 결제했어요. ${ratio} 정산 기준 ${wName} → ${hName}에게 ${formatKRW(diff)} 정산하면 딱 맞아요.`;
+          resultLine = `${wName} → ${hName}에게 ${formatKRW(diff, true)} 송금`;
         } else if (diff < 0) {
-          summaryText = `${wName} 명의로 공동 생활비 ${formatKRW(wifePersonalForShared)}, ${hName} 명의로 ${formatKRW(husbandPersonalForShared)} 결제했어요. 5:5 정산 기준 ${hName} → ${wName}에게 <strong>${formatKRW(Math.abs(diff))}</strong> 정산하면 딱 맞아요.`;
+          summaryText = `${escapeHtml(wName)} 명의로 공동 생활비 ${formatKRW(wifePersonalForShared)}, ${escapeHtml(hName)} 명의로 ${formatKRW(husbandPersonalForShared)} 결제했어요. ${ratio} 정산 기준 ${escapeHtml(hName)} → ${escapeHtml(wName)}에게 <strong>${formatKRW(Math.abs(diff))}</strong> 정산하면 딱 맞아요.`;
+          plainSummaryText = `${wName} 명의로 공동 생활비 ${formatKRW(wifePersonalForShared)}, ${hName} 명의로 ${formatKRW(husbandPersonalForShared)} 결제했어요. ${ratio} 정산 기준 ${hName} → ${wName}에게 ${formatKRW(Math.abs(diff))} 정산하면 딱 맞아요.`;
+          resultLine = `${hName} → ${wName}에게 ${formatKRW(Math.abs(diff), true)} 송금`;
         } else {
-          summaryText = `부부 공동 생활비 부담이 균형을 이루고 있어요! (공동 명의 결제: ${formatKRW(jointCardTotal)})`;
+          summaryText = `${ratio} 정산 기준 부부 공동 생활비 부담이 균형을 이루고 있어요! (공동 명의 결제: ${formatKRW(jointCardTotal)})`;
+          plainSummaryText = summaryText;
+          resultLine = `정산할 차액 없음 (균형 완료!)`;
         }
 
+        const [y, m] = (state.currentMonth || getLocalTodayStr().slice(0, 7)).split('-');
+        const kakaoCopyText = [
+          `[우리 둘의 가계부 · ${y}년 ${parseInt(m, 10)}월 정산]`,
+          `📊 정산 비율: ${hName} ${hWeight} : ${wName} ${wWeight}`,
+          `• 이번 달 총 지출: ${formatKRW(totalExpense, true)}`,
+          `• ${hName} 공동부담 결제: ${formatKRW(husbandPersonalForShared, true)}`,
+          `• ${wName} 공동부담 결제: ${formatKRW(wifePersonalForShared, true)}`,
+          `• 공동 명의 결제: ${formatKRW(jointCardTotal, true)}`,
+          `👉 정산 결과: ${resultLine}`,
+        ].join('\n');
+
         return {
+          ratio,
+          hWeight,
+          wWeight,
           husbandTotal,
           wifeTotal,
           sharedTotal,
@@ -2375,12 +2512,109 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           jointCardTotal,
           diff,
           summaryText,
+          plainSummaryText,
+          kakaoCopyText,
         };
       }
 
       // ========================
       // RENDERING
       // ========================
+      function syncProfileLabels() {
+        const hName = getMemberLabel('husband');
+        const wName = getMemberLabel('wife');
+        document.querySelectorAll('.husband-name').forEach(el => { el.textContent = hName; });
+        document.querySelectorAll('.wife-name').forEach(el => { el.textContent = wName; });
+
+        ['txMember', 'smsDefaultMember', 'ruleMemberSelect', 'shortcutUserSelect'].forEach(selId => {
+          const sel = document.getElementById(selId);
+          if (!sel) return;
+          Array.from(sel.options).forEach(opt => {
+            if (opt.value === 'husband') opt.textContent = hName;
+            else if (opt.value === 'wife') opt.textContent = wName;
+          });
+        });
+
+        const wishSel = document.getElementById('wishMemberSelect');
+        if (wishSel) {
+          Array.from(wishSel.options).forEach(opt => {
+            if (opt.value === 'husband') opt.textContent = `${hName} 제안`;
+            else if (opt.value === 'wife') opt.textContent = `${wName} 제안`;
+          });
+        }
+
+        const weeklyTitle = document.getElementById('weeklyChartTitle');
+        if (weeklyTitle) {
+          weeklyTitle.textContent = `주차별 지출 추이 (${hName} · ${wName} · 공동)`;
+        }
+      }
+
+      function drillDownToCategory(categoryName) {
+        if (!categoryName) return;
+        state.activeTab = 'transactions';
+        populateCategorySelects();
+        populatePaymentFilterSelect();
+        const searchEl = document.getElementById('txSearchInput');
+        const typeEl = document.getElementById('txTypeFilter');
+        const catEl = document.getElementById('txCategoryFilter');
+        const payEl = document.getElementById('txPaymentFilter');
+        if (searchEl) searchEl.value = '';
+        if (typeEl) typeEl.value = 'expense';
+        if (payEl) payEl.value = 'all';
+        activeTxQuickTag = 'all';
+        if (catEl) {
+          if (!Array.from(catEl.options).some(o => o.value === categoryName)) {
+            const opt = document.createElement('option');
+            opt.value = categoryName;
+            opt.textContent = categoryName;
+            catEl.appendChild(opt);
+          }
+          catEl.value = categoryName;
+        }
+        saveState(true);
+        renderAll(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`${getCategoryMeta(categoryName).icon} '${categoryName}' 지출 내역으로 이동했어요!`);
+      }
+
+      function drillDownToPayment(paymentName) {
+        if (!paymentName) return;
+        state.activeTab = 'transactions';
+        populateCategorySelects();
+        populatePaymentFilterSelect();
+        const searchEl = document.getElementById('txSearchInput');
+        const typeEl = document.getElementById('txTypeFilter');
+        const catEl = document.getElementById('txCategoryFilter');
+        const payEl = document.getElementById('txPaymentFilter');
+        if (searchEl) searchEl.value = '';
+        if (typeEl) typeEl.value = 'expense';
+        if (catEl) catEl.value = 'all';
+        activeTxQuickTag = 'all';
+        if (payEl) {
+          const exact = Array.from(payEl.options).some(o => o.value === paymentName);
+          if (exact) {
+            payEl.value = paymentName;
+          } else {
+            payEl.value = 'all';
+            if (searchEl) searchEl.value = paymentName;
+          }
+        }
+        saveState(true);
+        renderAll(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`💳 '${paymentName}' 지출 내역으로 이동했어요!`);
+      }
+
+      function getRecentMonths(baseYm, count = 6) {
+        const [y, m] = (baseYm || getLocalTodayStr().slice(0, 7)).split('-').map(Number);
+        const list = [];
+        for (let i = count - 1; i >= 0; i--) {
+          const dt = new Date(y, (m - 1) - i, 1);
+          list.push(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`);
+        }
+        return list;
+      }
+
       function populateCategorySelects() {
         const expCats = getActiveExpenseCategories();
         const incCats = getActiveIncomeCategories();
@@ -2415,7 +2649,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           '현대카드(스타벅스)', '현대카드(하이패스)', '신한카드', '국민카드',
           '신한은행(급여통장)', '신한은행(마이너스통장)',
           '체크카드(카카오뱅크)', '체크카드(우리네이버카드)', '체크카드(신한은행)',
-          '체크카드(토스뱅크)', '체크카드(케이뱅크)', '현금/계좌이체', '평택사랑상품권/지역화폐'
+          '체크카드(토스뱅크)', '체크카드(케이뱅크)', '현금/계좌이체', '지역화폐/상품권'
         ];
         const fromTxs = new Set(getActiveTransactionsArray().map(t => (t.payment || '').trim()).filter(Boolean));
         const ordered = [];
@@ -2437,8 +2671,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           jumpBtn.classList.toggle('hidden', state.currentMonth === realYm);
         }
 
-        document.querySelectorAll('.husband-name').forEach(el => { el.textContent = getMemberLabel('husband'); });
-        document.querySelectorAll('.wife-name').forEach(el => { el.textContent = getMemberLabel('wife'); });
+        syncProfileLabels();
 
         const badge = document.getElementById('aiModeBadge');
         if (state.geminiApiKey) {
@@ -2508,7 +2741,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const savingsRate = income > 0 ? Math.round((balance / income) * 100) : 0;
 
         const allMonthExpense = getMonthTransactions(true).filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-        const totalBudget = Object.values(state.budgets).reduce((s, v) => s + v, 0);
+        const totalBudget = getActiveTotalBudget();
         const budgetPct = totalBudget > 0 ? Math.round((allMonthExpense / totalBudget) * 100) : 0;
 
         document.getElementById('kpiIncome').textContent = formatKRW(income);
@@ -2522,8 +2755,14 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         bar.style.width = `${Math.min(100, budgetPct)}%`;
         bar.className = `h-full rounded-full transition-all duration-300 ${budgetPct >= 100 ? 'bg-rose-500' : budgetPct >= 80 ? 'bg-amber-500' : 'bg-indigo-500'}`;
 
-        // Couple Split Bars
+        // Couple Split Bars & Settlement Ratio Controls
         const settle = computeCoupleSettlement();
+        document.querySelectorAll('.settlement-ratio-btn').forEach(btn => {
+          const active = btn.dataset.ratio === settle.ratio;
+          btn.className = active
+            ? 'settlement-ratio-btn px-2 py-0.5 rounded-md font-bold transition bg-white text-indigo-700 shadow-xs'
+            : 'settlement-ratio-btn px-2 py-0.5 rounded-md font-semibold transition text-slate-500 hover:text-slate-800';
+        });
         const totalSplit = settle.husbandTotal + settle.wifeTotal + settle.sharedTotal;
         const splitItems = [
           { label: '공동 지출', val: settle.sharedTotal, color: 'bg-indigo-500' },
@@ -2535,7 +2774,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           return `
             <div>
               <div class="flex justify-between text-xs mb-1">
-                <span class="font-semibold text-slate-700">${item.label}</span>
+                <span class="font-semibold text-slate-700">${escapeHtml(item.label)}</span>
                 <span class="text-slate-600 font-medium">${formatKRW(item.val)} <span class="text-slate-400">(${pct}%)</span></span>
               </div>
               <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -2544,8 +2783,13 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             </div>`;
         }).join('');
         document.getElementById('coupleSettlementBox').innerHTML = `
-          <div class="font-semibold text-slate-900 mb-1 flex items-center gap-1.5">
-            <span>🤝</span><span>이번 달 공동 생활비 정산</span>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="font-semibold text-slate-900 flex items-center gap-1.5">
+              <span>🤝</span><span>이번 달 정산 (${escapeHtml(getMemberLabel('husband'))} ${settle.hWeight} : ${escapeHtml(getMemberLabel('wife'))} ${settle.wWeight})</span>
+            </div>
+            <button type="button" data-action="copy-settlement-kakao" class="px-2.5 py-1 rounded-lg bg-amber-300 hover:bg-amber-400 text-slate-900 text-[11px] font-bold transition shrink-0 whitespace-nowrap shadow-xs">
+              💬 카톡 복사
+            </button>
           </div>
           <div>${settle.summaryText}</div>`;
 
@@ -2573,9 +2817,143 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         `).join('');
       }
 
+      function renderSixMonthTrend(isDark, textColor, gridColor) {
+        const months = getRecentMonths(state.currentMonth, 6);
+        const allTxs = getActiveTransactionsArray()
+          .filter(t => isSalonMode() || state.memberFilter === 'all' || t.member === state.memberFilter);
+
+        const stats = months.map(ym => {
+          const mTxs = allTxs.filter(t => (t.date || '').startsWith(ym));
+          const inc = mTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          const exp = mTxs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          return { ym, inc, exp, net: inc - exp, count: mTxs.length };
+        });
+
+        const totalNet6 = stats.reduce((s, x) => s + x.net, 0);
+        const badgeEl = document.getElementById('monthlyTrendSummaryBadge');
+        if (badgeEl) {
+          badgeEl.innerHTML = `6개월 누적 순저축 <strong class="${totalNet6 >= 0 ? 'text-indigo-600' : 'text-rose-600'}">${totalNet6 >= 0 ? '+' : ''}${formatKRW(totalNet6)}</strong>`;
+        }
+
+        const chipsEl = document.getElementById('monthlyTrendQuickChips');
+        if (chipsEl) {
+          const todayYm = getLocalTodayStr().slice(0, 7);
+          chipsEl.innerHTML = stats.map(s => {
+            const [yy, mm] = s.ym.split('-');
+            const active = s.ym === state.currentMonth;
+            const isCurReal = s.ym === todayYm;
+            return `
+              <button
+                type="button"
+                data-action="jump-month"
+                data-month="${s.ym}"
+                class="px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'}"
+              >
+                <span>${yy.slice(2)}.${parseInt(mm, 10)}월${isCurReal ? '(이번달)' : ''}</span>
+                ${s.count > 0 ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : 'bg-indigo-500'}"></span>` : ''}
+              </button>`;
+          }).join('');
+        }
+
+        const trendCanvas = document.getElementById('sixMonthTrendChart');
+        if (!trendCanvas || typeof window.Chart === 'undefined') return;
+        try {
+          if (sixMonthChartInstance) { try { sixMonthChartInstance.destroy(); } catch (_) {} sixMonthChartInstance = null; }
+          if (typeof Chart.getChart === 'function') {
+            const staleTrend = Chart.getChart(trendCanvas);
+            if (staleTrend) staleTrend.destroy();
+          }
+          const ctx = trendCanvas.getContext('2d');
+          sixMonthChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: stats.map(s => `${parseInt(s.ym.split('-')[1], 10)}월`),
+              datasets: [
+                {
+                  label: '수입',
+                  data: stats.map(s => s.inc),
+                  backgroundColor: 'rgba(16, 185, 129, 0.82)',
+                  borderRadius: 6,
+                  maxBarThickness: 26,
+                  order: 2,
+                },
+                {
+                  label: '지출',
+                  data: stats.map(s => s.exp),
+                  backgroundColor: 'rgba(244, 63, 94, 0.82)',
+                  borderRadius: 6,
+                  maxBarThickness: 26,
+                  order: 2,
+                },
+                {
+                  type: 'line',
+                  label: '순저축',
+                  data: stats.map(s => s.net),
+                  borderColor: '#6366f1',
+                  backgroundColor: '#6366f1',
+                  borderWidth: 2.5,
+                  tension: 0.3,
+                  pointRadius: 4,
+                  pointHoverRadius: 6,
+                  fill: false,
+                  order: 1,
+                },
+              ]
+            },
+            options: {
+              animation: false,
+              responsive: true,
+              maintainAspectRatio: false,
+              onHover: (evt, els) => {
+                if (evt && evt.native && evt.native.target) {
+                  evt.native.target.style.cursor = (els && els.length) ? 'pointer' : 'default';
+                }
+              },
+              onClick: (evt, els) => {
+                if (!els || !els.length) return;
+                const targetYm = stats[els[0].index] && stats[els[0].index].ym;
+                if (targetYm && targetYm !== state.currentMonth) {
+                  state.currentMonth = targetYm;
+                  saveState(true);
+                  renderAll(true);
+                  scheduleChartAndLabelRefresh();
+                  showToast(`${targetYm} 월로 이동했어요!`);
+                }
+              },
+              scales: {
+                x: { grid: { display: false }, ticks: { color: textColor } },
+                y: {
+                  grid: { color: gridColor },
+                  ticks: {
+                    color: textColor,
+                    callback: (v) => state.privacyMode ? '•••' : (Math.abs(v) >= 10000 ? `${Math.round(v / 10000)}만` : v)
+                  }
+                }
+              },
+              plugins: {
+                legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 }, color: textColor } },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => ` ${ctx.dataset.label}: ${formatKRW(ctx.parsed.y)}`
+                  }
+                }
+              }
+            }
+          });
+        } catch (err) { console.error('[sixMonthTrendChart]', err); }
+      }
+
       function renderCharts(txs) {
+        const isDark = Boolean(state.darkMode);
+        const textColor = isDark ? '#cbd5e1' : '#475569';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.06)';
+        const borderColor = isDark ? '#111827' : '#ffffff';
+
+        // Always update 6-month chips & summary even if Chart.js hasn't loaded yet
+        renderSixMonthTrend(isDark, textColor, gridColor);
+
         if (typeof window.Chart === 'undefined') {
-          ['categoryChart', 'weeklyChart'].forEach(cid => {
+          ['categoryChart', 'weeklyChart', 'sixMonthTrendChart'].forEach(cid => {
             const c = document.getElementById(cid);
             if (c && c.parentElement && !c.parentElement.querySelector('.chart-offline-note')) {
               const note = document.createElement('div');
@@ -2594,11 +2972,6 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         });
         const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
 
-        const isDark = Boolean(state.darkMode);
-        const textColor = isDark ? '#cbd5e1' : '#475569';
-        const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.06)';
-        const borderColor = isDark ? '#111827' : '#ffffff';
-
         const catCanvas = document.getElementById('categoryChart');
         if (catCanvas) {
           try {
@@ -2609,34 +2982,44 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             }
             const catCtx = catCanvas.getContext('2d');
             categoryChartInstance = new Chart(catCtx, {
-          type: 'doughnut',
-          data: {
-            labels: entries.length ? entries.map(e => e[0]) : ['지출 없음'],
-            datasets: [{
-              data: entries.length ? entries.map(e => e[1]) : [1],
-              backgroundColor: entries.length ? entries.map(e => getCategoryMeta(e[0]).color) : [isDark ? '#334155' : '#e2e8f0'],
-              borderWidth: 2,
-              borderColor,
-            }]
-          },
-          options: {
-            animation: false,
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '62%',
-            plugins: {
-              legend: {
-                position: 'right',
-                labels: { boxWidth: 10, font: { size: 11 }, color: textColor }
+              type: 'doughnut',
+              data: {
+                labels: entries.length ? entries.map(e => e[0]) : ['지출 없음'],
+                datasets: [{
+                  data: entries.length ? entries.map(e => e[1]) : [1],
+                  backgroundColor: entries.length ? entries.map(e => getCategoryMeta(e[0]).color) : [isDark ? '#334155' : '#e2e8f0'],
+                  borderWidth: 2,
+                  borderColor,
+                }]
               },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => entries.length ? ` ${ctx.label}: ${formatKRW(ctx.parsed)}` : ' 데이터 없음'
+              options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                onHover: (evt, els) => {
+                  if (evt && evt.native && evt.native.target) {
+                    evt.native.target.style.cursor = (entries.length && els && els.length) ? 'pointer' : 'default';
+                  }
+                },
+                onClick: (evt, els) => {
+                  if (!entries.length || !els || !els.length) return;
+                  const clickedCat = entries[els[0].index] && entries[els[0].index][0];
+                  if (clickedCat) drillDownToCategory(clickedCat);
+                },
+                plugins: {
+                  legend: {
+                    position: 'right',
+                    labels: { boxWidth: 10, font: { size: 11 }, color: textColor }
+                  },
+                  tooltip: {
+                    callbacks: {
+                      label: (ctx) => entries.length ? ` ${ctx.label}: ${formatKRW(ctx.parsed)} (탭하여 내역 보기)` : ' 데이터 없음'
+                    }
+                  }
                 }
               }
-            }
-          }
-        });
+            });
           } catch (err) { console.error('[categoryChart]', err); }
         }
 
@@ -2663,40 +3046,40 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             }
             const weekCtx = weekCanvas.getContext('2d');
             weeklyChartInstance = new Chart(weekCtx, {
-          type: 'bar',
-          data: {
-            labels: weeks,
-            datasets: [
-              { label: '공동', data: sData, backgroundColor: '#6366f1', borderRadius: 6 },
-              { label: getMemberLabel('husband'), data: hData, backgroundColor: '#0ea5e9', borderRadius: 6 },
-              { label: getMemberLabel('wife'), data: wData, backgroundColor: '#ec4899', borderRadius: 6 },
-            ]
-          },
-          options: {
-            animation: false,
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-              x: { stacked: true, grid: { display: false }, ticks: { color: textColor } },
-              y: {
-                stacked: true,
-                grid: { color: gridColor },
-                ticks: {
-                  color: textColor,
-                  callback: (v) => state.privacyMode ? '•••' : (v >= 10000 ? `${Math.round(v / 10000)}만` : v)
+              type: 'bar',
+              data: {
+                labels: weeks,
+                datasets: [
+                  { label: '공동', data: sData, backgroundColor: '#6366f1', borderRadius: 6 },
+                  { label: getMemberLabel('husband'), data: hData, backgroundColor: '#0ea5e9', borderRadius: 6 },
+                  { label: getMemberLabel('wife'), data: wData, backgroundColor: '#ec4899', borderRadius: 6 },
+                ]
+              },
+              options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                  x: { stacked: true, grid: { display: false }, ticks: { color: textColor } },
+                  y: {
+                    stacked: true,
+                    grid: { color: gridColor },
+                    ticks: {
+                      color: textColor,
+                      callback: (v) => state.privacyMode ? '•••' : (v >= 10000 ? `${Math.round(v / 10000)}만` : v)
+                    }
+                  }
+                },
+                plugins: {
+                  legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 }, color: textColor } },
+                  tooltip: {
+                    callbacks: {
+                      label: (ctx) => ` ${ctx.dataset.label}: ${formatKRW(ctx.parsed.y)}`
+                    }
+                  }
                 }
               }
-            },
-            plugins: {
-              legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 }, color: textColor } },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => ` ${ctx.dataset.label}: ${formatKRW(ctx.parsed.y)}`
-                }
-              }
-            }
-          }
-        });
+            });
           } catch (err) { console.error('[weeklyChart]', err); }
         }
       }
@@ -2726,16 +3109,19 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-sm sm:text-base font-bold ${isInc ? 'text-emerald-600' : 'text-slate-900'}">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <span class="text-sm sm:text-base font-bold num-tabular ${isInc ? 'text-emerald-600' : 'text-slate-900'}">
                 ${isInc ? '+' : '-'}${formatKRW(tx.amount)}
               </span>
-              <div class="flex items-center gap-1">
-                <button type="button" data-action="edit-tx" data-id="${tx.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" aria-label="수정">
-                  <i data-lucide="pencil" class="w-4 h-4"></i>
+              <div class="flex items-center gap-0.5 sm:gap-1">
+                <button type="button" data-action="duplicate-tx" data-id="${tx.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition" aria-label="복제" title="원탭 복제">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 </button>
-                <button type="button" data-action="delete-tx" data-id="${tx.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" aria-label="삭제">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <button type="button" data-action="edit-tx" data-id="${tx.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" aria-label="수정" title="수정">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                </button>
+                <button type="button" data-action="delete-tx" data-id="${tx.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" aria-label="삭제" title="삭제">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                 </button>
               </div>
             </div>
@@ -2746,10 +3132,10 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         if (!tag || tag === 'all') return true;
         const hay = `${tx.title || ''} ${tx.memo || ''} ${tx.category || ''} ${tx.payment || ''}`.toLowerCase();
         if (tag === 'installment') return /할부/.test(hay);
-        if (tag === 'subscription') return /통신|kt|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|교원프라퍼티|렌탈|유튜브|넷플릭스/.test(hay);
+        if (tag === 'subscription') return /통신|kt|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|렌탈|유튜브|넷플릭스/.test(hay);
         if (tag === 'medical') return /병원|약국|의원|의료|치과|내과|소아과|신경외과/.test(hay);
         if (tag === 'insurance') return /보험|삼성화재|삼성생명|화재|생명/.test(hay);
-        if (tag === 'shopping') return /쿠팡|이마트|마트|트레이더스|국군복지단|아울렛|11번가|이케아|쇼핑/.test(hay);
+        if (tag === 'shopping') return /쿠팡|이마트|마트|트레이더스|아울렛|11번가|이케아|쇼핑/.test(hay);
         if (tag === 'dining') return /식비|외식|카페|커피|스타벅스|배달|우아한형제들|국밥|갈비|장어|맥도날드|베이커리/.test(hay);
         if (tag === 'transport') return /교통|주유|하이패스|철도|버스|주차|유료도로|타이어|배터리/.test(hay);
         return true;
@@ -2761,6 +3147,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const catFilter = document.getElementById('txCategoryFilter')?.value || 'all';
         const paymentEl = document.getElementById('txPaymentFilter');
         const payFilter = paymentEl ? paymentEl.value : 'all';
+        const sortOrder = document.getElementById('txSortOrder')?.value || 'newest';
 
         let txs = getMonthTransactions(false);
         if (typeFilter !== 'all') txs = txs.filter(t => t.type === typeFilter);
@@ -2775,13 +3162,18 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             (t.category || '').toLowerCase().includes(query)
           );
         }
-        const hasFilter = Boolean(query || typeFilter !== 'all' || catFilter !== 'all' || payFilter !== 'all' || activeTxQuickTag !== 'all');
-        return { txs, hasFilter, query, typeFilter, catFilter, payFilter };
+        if (sortOrder === 'amount_desc') {
+          txs = [...txs].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0) || (b.date || '').localeCompare(a.date || ''));
+        } else if (sortOrder === 'amount_asc') {
+          txs = [...txs].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0) || (b.date || '').localeCompare(a.date || ''));
+        }
+        const hasFilter = Boolean(query || typeFilter !== 'all' || catFilter !== 'all' || payFilter !== 'all' || activeTxQuickTag !== 'all' || sortOrder !== 'newest');
+        return { txs, hasFilter, query, typeFilter, catFilter, payFilter, sortOrder };
       }
 
       function renderTransactionsView() {
         populatePaymentFilterSelect();
-        const { txs, hasFilter } = getFilteredTransactionsForView();
+        const { txs, hasFilter, sortOrder } = getFilteredTransactionsForView();
 
         document.querySelectorAll('.tx-quick-tag-btn').forEach(btn => {
           const active = btn.dataset.quickTag === activeTxQuickTag;
@@ -2796,8 +3188,9 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
         const incSum = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
         const expSum = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        const sortLabel = sortOrder === 'amount_desc' ? ' · 금액 높은순' : sortOrder === 'amount_asc' ? ' · 금액 낮은순' : '';
         document.getElementById('txSummaryStrip').innerHTML = `
-          <span>총 <strong>${txs.length}건</strong> 조회됨</span>
+          <span>총 <strong>${txs.length}건</strong> 조회됨<span class="text-indigo-600 font-semibold">${sortLabel}</span></span>
           <div class="flex items-center gap-3 num-tabular">
             <span class="text-emerald-600 font-semibold">수입 +${formatKRW(incSum)}</span>
             <span class="text-rose-600 font-semibold">지출 -${formatKRW(expSum)}</span>
@@ -2806,6 +3199,8 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const listEl = document.getElementById('transactionsList');
         if (txs.length === 0) {
           listEl.innerHTML = '<div class="py-12 text-center text-sm text-slate-400">조건에 맞는 거래 내역이 없습니다.</div>';
+        } else if (sortOrder !== 'newest') {
+          listEl.innerHTML = `<div class="divide-y divide-slate-100">${txs.map(renderTxRow).join('')}</div>`;
         } else {
           const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
           const groups = new Map();
@@ -2916,7 +3311,7 @@ function doPost(e) {
       : /주유|하이패스|버스|주차/.test(txt) ? '교통/차량'
       : /학원|교육/.test(txt) ? '교육' : '기타';
     if (sheet) {
-      sheet.appendRow([dateStr, '지출', txt.slice(0, 40), cat, body.user || '수진', payment, amount, '단축어 자동등록']);
+      sheet.appendRow([dateStr, '지출', txt.slice(0, 40), cat, body.user || '남편', payment, amount, '단축어 자동등록']);
     }
     return ContentService.createTextOutput(JSON.stringify({ ok: true, saved: amount }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -3001,31 +3396,32 @@ function doPost(e) {
         const byCat = {};
         monthExpenses.forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
 
-        const totalBudget = Object.values(state.budgets).reduce((s, v) => s + v, 0);
+        const totalBudget = getActiveTotalBudget();
         document.getElementById('totalBudgetDisplay').textContent = formatKRW(totalBudget);
 
         const listEl = document.getElementById('budgetCategoryList');
         listEl.innerHTML = getActiveExpenseCategories().map(cat => {
-          const bud = state.budgets[cat.id] || 0;
+          const bud = Number(state.budgets[cat.id]) || 0;
           const spent = byCat[cat.id] || 0;
           const pct = bud > 0 ? Math.round((spent / bud) * 100) : (spent > 0 ? 100 : 0);
           const barColor = pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-indigo-500';
           return `
             <div class="p-3.5 rounded-xl border border-slate-200/70 bg-slate-50/40 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 font-semibold text-sm text-slate-800">
+                <button type="button" data-action="drill-budget-cat" data-cat="${escapeHtml(cat.id)}" class="flex items-center gap-1.5 font-semibold text-sm text-slate-800 hover:text-indigo-600 transition text-left group" title="탭하여 '${escapeHtml(cat.id)}' 내역 보기">
                   <span>${cat.icon}</span>
-                  <span>${cat.id}</span>
-                </div>
+                  <span class="group-hover:underline">${escapeHtml(cat.id)}</span>
+                  <span class="text-xs text-slate-400 group-hover:text-indigo-500">→</span>
+                </button>
                 <div class="flex items-center gap-1.5">
                   <span class="text-xs text-slate-500">예산:</span>
                   <input
                     type="number"
                     step="10000"
                     min="0"
-                    data-budget-cat="${cat.id}"
+                    data-budget-cat="${escapeHtml(cat.id)}"
                     value="${bud}"
-                    class="budget-input w-28 text-right rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-800"
+                    class="budget-input w-28 text-right rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-800 num-tabular"
                   />
                   <span class="text-xs text-slate-500">원</span>
                 </div>
@@ -3033,7 +3429,7 @@ function doPost(e) {
               <div class="w-full h-2 bg-slate-200/70 rounded-full overflow-hidden">
                 <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${Math.min(100, pct)}%"></div>
               </div>
-              <div class="flex justify-between text-xs text-slate-500">
+              <div class="flex justify-between text-xs text-slate-500 num-tabular">
                 <span>사용 ${formatKRW(spent)} (${pct}%)</span>
                 <span class="${bud - spent < 0 ? 'text-rose-600 font-semibold' : ''}">
                   ${bud - spent >= 0 ? `잔여 ${formatKRW(bud - spent)}` : `초과 ${formatKRW(Math.abs(bud - spent))}`}
@@ -3048,25 +3444,39 @@ function doPost(e) {
           goalsEl.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">아직 등록된 공동 저축 목표가 없습니다.</div>';
         } else {
           goalsEl.innerHTML = state.goals.map(g => {
-            const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
+            const target = Math.max(0, Number(g.target) || 0);
+            const current = Math.max(0, Number(g.current) || 0);
+            const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
+            const remaining = Math.max(0, target - current);
+            const achieved = target > 0 && current >= target;
             return `
-              <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-2.5">
+              <div class="p-4 rounded-xl border ${achieved ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200/80 bg-slate-50/50'} space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="text-sm font-bold text-slate-900">${g.emoji || '🎯'} ${escapeHtml(g.title)}</div>
-                    <div class="text-xs text-slate-500 mt-0.5">${formatKRW(g.current)} / ${formatKRW(g.target)} (${pct}%)</div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-bold text-slate-900">${g.emoji || '🎯'} ${escapeHtml(g.title)}</span>
+                      ${achieved
+                        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold whitespace-nowrap">🎉 목표 달성 축하해요!</span>'
+                        : `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[10px] font-semibold num-tabular whitespace-nowrap">남은 금액 ${formatKRW(remaining)}</span>`}
+                    </div>
+                    <div class="text-xs text-slate-500 mt-0.5 num-tabular">${formatKRW(current)} / ${formatKRW(target)} (${pct}%)</div>
                   </div>
-                  <button type="button" data-action="delete-goal" data-id="${g.id}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="목표 삭제">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  <button type="button" data-action="delete-goal" data-id="${g.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" aria-label="목표 삭제" title="목표 삭제">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                   </button>
                 </div>
                 <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full ai-gradient rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                  <div class="h-full ${achieved ? 'bg-emerald-500' : 'ai-gradient'} rounded-full transition-all duration-300" style="width:${pct}%"></div>
                 </div>
-                <div class="flex items-center gap-1.5 pt-1">
-                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="100000" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+10만원</button>
-                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="300000" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+30만원</button>
-                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="500000" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+50만원</button>
+                <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="-100000" class="py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-semibold transition">-10만</button>
+                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="100000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+10만</button>
+                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="300000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+30만</button>
+                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="500000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+50만</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" inputmode="numeric" step="10000" data-goal-custom-input="${g.id}" placeholder="직접 금액 입력 (원, 차감은 -)" class="goal-custom-input flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs num-tabular" />
+                  <button type="button" data-action="apply-goal-custom" data-id="${g.id}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">반영</button>
                 </div>
               </div>`;
           }).join('');
@@ -3145,9 +3555,9 @@ function doPost(e) {
         if (!el) return;
         const hName = getMemberLabel('husband');
         const wName = getMemberLabel('wife');
-        const dday = state.coupleDDay || { title: '제주도 겨울 여행', date: '2026-12-25' };
+        const dday = state.coupleDDay || { title: '우리 부부 여행', date: '2026-12-31' };
         const today = getLocalTodayDate();
-        const target = new Date((dday.date || '2026-12-25') + 'T00:00:00');
+        const target = new Date((dday.date || '2026-12-31') + 'T00:00:00');
         const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
         const ddayLabel = diffDays > 0 ? `D-${diffDays}` : diffDays === 0 ? 'D-Day!' : `D+${Math.abs(diffDays)}`;
 
@@ -3240,7 +3650,7 @@ function doPost(e) {
 
         const monthTxs = getMonthTransactions(true);
         const monthExpense = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-        const totalBudget = Object.values(state.budgets).reduce((s, v) => s + v, 0);
+        const totalBudget = getActiveTotalBudget();
 
         const unbilledFixed = (state.fixedExpenses || []).filter(f =>
           !monthTxs.some(t => t.title === f.title && t.amount === f.amount)
@@ -3284,9 +3694,64 @@ function doPost(e) {
 
       function renderCardBenefits() {
         const grid = document.getElementById('cardBenefitsGrid');
-        if (!grid) return;
+        const paySummaryEl = document.getElementById('paymentSummarySection');
         const cards = state.cardBenefits || [];
         const monthExpenses = getMonthTransactions(true).filter(t => t.type === 'expense');
+
+        // Monthly Billing / Spending Summary Bar by Payment Method
+        if (paySummaryEl) {
+          const byPay = {};
+          monthExpenses.forEach(t => {
+            const p = (t.payment || '미지정').trim() || '미지정';
+            if (!byPay[p]) byPay[p] = { sum: 0, count: 0 };
+            byPay[p].sum += t.amount;
+            byPay[p].count += 1;
+          });
+          const payEntries = Object.entries(byPay).sort((a, b) => b[1].sum - a[1].sum);
+          const payTotal = payEntries.reduce((s, [, info]) => s + info.sum, 0);
+          const barPalette = ['bg-indigo-500', 'bg-sky-500', 'bg-emerald-500', 'bg-amber-500', 'bg-pink-500', 'bg-violet-500', 'bg-slate-400'];
+
+          if (payEntries.length === 0) {
+            paySummaryEl.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-800">💳 결제수단별 월 청구 · 지출 요약</span>
+                <span class="text-xs font-semibold text-slate-400 num-tabular">총 0원</span>
+              </div>
+              <div class="text-xs text-slate-400 py-1">이번 달 지출 내역이 등록되면 결제수단별 청구·지출 요약이 자동으로 집계됩니다.</div>`;
+          } else {
+            const stackedSegments = payEntries.map(([name, info], idx) => {
+              const pct = payTotal > 0 ? Math.max(2, (info.sum / payTotal) * 100) : 0;
+              return `<div class="${barPalette[idx % barPalette.length]} h-full first:rounded-l-full last:rounded-r-full transition-all duration-300" style="width:${pct.toFixed(1)}%" title="${escapeHtml(name)}: ${formatKRW(info.sum)}"></div>`;
+            }).join('');
+
+            const rowsHtml = payEntries.map(([name, info], idx) => {
+              const pct = payTotal > 0 ? Math.round((info.sum / payTotal) * 100) : 0;
+              const dotColor = barPalette[idx % barPalette.length];
+              return `
+                <div class="flex items-center justify-between gap-2 text-xs py-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full ${dotColor} shrink-0"></span>
+                    <span class="font-semibold text-slate-800 truncate">${escapeHtml(name)}</span>
+                    <span class="text-[11px] text-slate-400 shrink-0">${info.count}건 · ${pct}%</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-bold text-slate-900 num-tabular">${formatKRW(info.sum)}</span>
+                    <button type="button" data-action="drill-payment" data-payment="${escapeHtml(name)}" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline whitespace-nowrap">내역 보기 →</button>
+                  </div>
+                </div>`;
+            }).join('');
+
+            paySummaryEl.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-800">💳 결제수단별 월 청구 · 지출 요약 (${payEntries.length}개 수단)</span>
+                <span class="text-sm font-bold text-indigo-700 num-tabular">총 ${formatKRW(payTotal)}</span>
+              </div>
+              <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex gap-0.5">${stackedSegments}</div>
+              <div class="divide-y divide-slate-200/60">${rowsHtml}</div>`;
+          }
+        }
+
+        if (!grid) return;
 
         if (cards.length === 0) {
           grid.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">등록된 카드사 구간 정보가 없습니다.</div>';
@@ -3294,9 +3759,8 @@ function doPost(e) {
         }
 
         grid.innerHTML = cards.map(c => {
-          const spent = monthExpenses
-            .filter(t => (t.payment || '').trim() === c.name || (t.payment || '').includes(c.name))
-            .reduce((s, t) => s + t.amount, 0);
+          const matchedTxs = monthExpenses.filter(t => (t.payment || '').trim() === c.name || (t.payment || '').includes(c.name));
+          const spent = matchedTxs.reduce((s, t) => s + t.amount, 0);
           const maxTier = Math.max(c.t3 || 0, c.t2 || 0, c.t1 || 1);
           const pct = Math.min(100, Math.round((spent / maxTier) * 100));
 
@@ -3331,8 +3795,8 @@ function doPost(e) {
                 </button>
               </div>
               <div class="flex items-baseline justify-between text-xs">
-                <span class="text-slate-500">이번 달 이용금액</span>
-                <span class="text-base font-bold text-slate-900">${formatKRW(spent)}</span>
+                <span class="text-slate-500">이번 달 이용금액 (${matchedTxs.length}건)</span>
+                <span class="text-base font-bold text-slate-900 num-tabular">${formatKRW(spent)}</span>
               </div>
               <div class="relative w-full h-3 bg-slate-200 rounded-full overflow-hidden">
                 <div class="h-full ai-gradient rounded-full transition-all duration-300" style="width:${pct}%"></div>
@@ -3344,7 +3808,10 @@ function doPost(e) {
                 <span class="${spent >= (c.t2 || 0) ? 'text-indigo-600 font-bold' : 'text-slate-400'}">2구간 ${Math.round((c.t2 || 0) / 10000)}만</span>
                 <span class="${spent >= (c.t3 || 0) ? 'text-emerald-600 font-bold' : 'text-slate-400'}">3구간 ${Math.round((c.t3 || 0) / 10000)}만</span>
               </div>
-              <div class="text-xs font-medium text-indigo-700 bg-indigo-50/70 px-2.5 py-1.5 rounded-lg">${statusText}</div>
+              <div class="flex items-center justify-between gap-2 text-xs font-medium text-indigo-700 bg-indigo-50/70 px-2.5 py-1.5 rounded-lg">
+                <span class="truncate">${statusText}</span>
+                <button type="button" data-action="drill-payment" data-payment="${escapeHtml(c.name)}" class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 hover:underline shrink-0 whitespace-nowrap">내역 보기 →</button>
+              </div>
             </div>
           `;
         }).join('');
@@ -3386,55 +3853,101 @@ function doPost(e) {
         const firstDay = new Date(y, m - 1, 1).getDay();
         const daysInMonth = new Date(y, m, 0).getDate();
         const monthTxs = getMonthTransactions(false);
+        const todayStr = getLocalTodayStr();
+        const todayYm = todayStr.slice(0, 7);
 
         const dailyExpense = {};
-        monthTxs.filter(t => t.type === 'expense').forEach(t => {
-          dailyExpense[t.date] = (dailyExpense[t.date] || 0) + t.amount;
+        const dailyIncome = {};
+        monthTxs.forEach(t => {
+          if (t.type === 'income') {
+            dailyIncome[t.date] = (dailyIncome[t.date] || 0) + t.amount;
+          } else {
+            dailyExpense[t.date] = (dailyExpense[t.date] || 0) + t.amount;
+          }
         });
 
         let noSpendCount = 0;
+        let elapsedCount = 0;
         let maxDay = null;
         let maxAmt = 0;
-        let monthTotal = 0;
+        let monthExpTotal = 0;
+        let monthIncTotal = 0;
 
         for (let d = 1; d <= daysInMonth; d++) {
           const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const amt = dailyExpense[ds] || 0;
-          if (amt === 0) noSpendCount++;
-          if (amt > maxAmt) { maxAmt = amt; maxDay = d; }
-          monthTotal += amt;
+          const isFuture = ds > todayStr;
+          const expAmt = dailyExpense[ds] || 0;
+          const incAmt = dailyIncome[ds] || 0;
+          if (!isFuture) {
+            elapsedCount++;
+            if (expAmt === 0) noSpendCount++;
+          }
+          if (expAmt > maxAmt) { maxAmt = expAmt; maxDay = d; }
+          monthExpTotal += expAmt;
+          monthIncTotal += incAmt;
         }
-        const avgDaily = Math.round(monthTotal / daysInMonth);
+        const avgDaily = elapsedCount > 0 ? Math.round(monthExpTotal / elapsedCount) : 0;
 
         document.getElementById('calendarStatsStrip').innerHTML = `
           <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">🌿 무지출 ${noSpendCount}일</span>
-          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">일 평균 ${formatKRW(avgDaily)}</span>
-          ${maxDay ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-medium">최고 ${m}/${maxDay} (${formatKRW(maxAmt)})</span>` : ''}
+          ${monthIncTotal > 0 ? `<span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-semibold num-tabular">수입 +${formatKRW(monthIncTotal)}</span>` : ''}
+          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium num-tabular">일 평균 ${formatKRW(avgDaily)}</span>
+          ${maxDay ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-medium num-tabular">최고 ${m}/${maxDay} (${formatKRW(maxAmt)})</span>` : ''}
         `;
 
         if (!state.selectedCalendarDate || !state.selectedCalendarDate.startsWith(state.currentMonth)) {
-          state.selectedCalendarDate = `${state.currentMonth}-01`;
+          state.selectedCalendarDate = (state.currentMonth === todayYm) ? todayStr : `${state.currentMonth}-01`;
         }
+
+        const compactAmt = (amt) => {
+          if (state.privacyMode) return '•••';
+          if (amt >= 10000) {
+            const man = amt / 10000;
+            return (man >= 10 || Number.isInteger(man) ? Math.round(man) : man.toFixed(1)) + '만';
+          }
+          return amt.toLocaleString('ko-KR');
+        };
 
         let cellsHtml = '';
         for (let i = 0; i < firstDay; i++) {
-          cellsHtml += '<div class="h-16 sm:h-20 rounded-xl bg-slate-50/40"></div>';
+          cellsHtml += '<div class="min-h-[4.75rem] sm:min-h-[5.5rem] rounded-xl bg-slate-50/40"></div>';
         }
         for (let d = 1; d <= daysInMonth; d++) {
           const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const amt = dailyExpense[ds] || 0;
+          const expAmt = dailyExpense[ds] || 0;
+          const incAmt = dailyIncome[ds] || 0;
+          const isToday = ds === todayStr;
+          const isFuture = ds > todayStr;
           const isSelected = state.selectedCalendarDate === ds;
-          const badgeClass = amt === 0
-            ? 'text-emerald-600 bg-emerald-50'
-            : amt >= 100000
-              ? 'text-rose-600 bg-rose-50'
-              : 'text-slate-700 bg-slate-100';
+
+          const cellBorder = isSelected
+            ? 'border-indigo-500 ring-2 ring-indigo-500/25 bg-indigo-50/40'
+            : isToday
+              ? 'border-indigo-400 ring-1 ring-indigo-400/50 bg-indigo-50/20'
+              : isFuture
+                ? 'border-slate-200/50 bg-slate-50/30 hover:bg-slate-50'
+                : 'border-slate-200/70 hover:bg-slate-50';
+
+          let badgesHtml = '';
+          if (incAmt > 0) {
+            badgesHtml += `<span class="block text-[9px] sm:text-[10px] font-semibold px-1 py-0.5 rounded truncate w-full text-center text-emerald-700 bg-emerald-50 num-tabular">+${compactAmt(incAmt)}</span>`;
+          }
+          if (expAmt > 0) {
+            const expClass = expAmt >= 100000 ? 'text-rose-600 bg-rose-50' : 'text-slate-700 bg-slate-100';
+            badgesHtml += `<span class="block text-[9px] sm:text-[10px] font-semibold px-1 py-0.5 rounded truncate w-full text-center ${expClass} num-tabular">-${compactAmt(expAmt)}</span>`;
+          } else if (!isFuture) {
+            badgesHtml += `<span class="block text-[9px] sm:text-[10px] font-semibold px-1 py-0.5 rounded truncate w-full text-center text-emerald-600 bg-emerald-50/80">🌿 무지출</span>`;
+          } else if (incAmt === 0) {
+            badgesHtml += `<span class="block text-[9px] sm:text-[10px] font-medium px-1 py-0.5 rounded truncate w-full text-center text-slate-300">-</span>`;
+          }
+
           cellsHtml += `
-            <button type="button" data-action="select-cal-day" data-date="${ds}" class="h-16 sm:h-20 p-1.5 rounded-xl border text-left flex flex-col justify-between transition ${isSelected ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/30' : 'border-slate-200/70 hover:bg-slate-50'}">
-              <span class="text-xs font-semibold ${isSelected ? 'text-indigo-700' : 'text-slate-700'}">${d}</span>
-              <span class="text-[10px] font-semibold px-1 py-0.5 rounded truncate w-full text-center ${badgeClass}">
-                ${amt === 0 ? '🌿 0원' : (state.privacyMode ? '•••' : (amt >= 10000 ? Math.round(amt / 10000) + '만' : amt.toLocaleString()))}
-              </span>
+            <button type="button" data-action="select-cal-day" data-date="${ds}" class="min-h-[4.75rem] sm:min-h-[5.5rem] p-1 sm:p-1.5 rounded-xl border text-left flex flex-col justify-between gap-1 transition ${cellBorder}">
+              <div class="flex items-center justify-between gap-0.5 w-full">
+                <span class="inline-flex items-center justify-center text-[11px] sm:text-xs font-bold ${isToday ? 'w-5 h-5 rounded-full bg-indigo-600 text-white' : isSelected ? 'text-indigo-700' : isFuture ? 'text-slate-400' : 'text-slate-700'}">${d}</span>
+                ${isToday ? '<span class="hidden sm:inline text-[9px] font-bold text-indigo-600">오늘</span>' : ''}
+              </div>
+              <div class="w-full space-y-0.5">${badgesHtml}</div>
             </button>
           `;
         }
@@ -3442,10 +3955,12 @@ function doPost(e) {
 
         const selDate = state.selectedCalendarDate;
         const dayTxs = monthTxs.filter(t => t.date === selDate);
-        document.getElementById('selectedDayTitle').textContent = `${selDate} 거래 내역 (${dayTxs.length}건)`;
+        document.getElementById('selectedDayTitle').textContent = `${selDate}${selDate === todayStr ? ' (오늘)' : ''} 거래 내역 (${dayTxs.length}건)`;
         const dayListEl = document.getElementById('selectedDayTxList');
         if (dayTxs.length === 0) {
-          dayListEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">🌿 이날은 지출이 없는 무지출 데이예요!</div>';
+          dayListEl.innerHTML = selDate > todayStr
+            ? '<div class="py-6 text-center text-xs text-slate-400">📅 아직 도래하지 않은 미래 날짜예요.</div>'
+            : '<div class="py-6 text-center text-xs text-slate-400">🌿 이날은 지출이 없는 무지출 데이예요!</div>';
         } else {
           dayListEl.innerHTML = dayTxs.map(renderTxRow).join('');
         }
@@ -3484,7 +3999,7 @@ function doPost(e) {
           refDay = daysInMonth;
         }
 
-        const totalBudget = Object.values(state.budgets || {}).reduce((s, v) => s + v, 0);
+        const totalBudget = getActiveTotalBudget();
         const spent = monthExpenses.reduce((s, t) => s + t.amount, 0);
         const income = monthIncomes.reduce((s, t) => s + t.amount, 0);
         const elapsedPct = Math.min(100, Math.round((refDay / daysInMonth) * 100));
@@ -3669,7 +4184,7 @@ function doPost(e) {
         const monthTxs = getMonthTransactions(true).filter(t => t.type === 'expense');
         const prevYm = getPrevMonthKey(state.currentMonth);
         const prevTxs = allTxs.filter(t => (t.date || '').startsWith(prevYm) && t.type === 'expense');
-        const subRegex = /통신|kt|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|교원프라퍼티|렌탈|삼성화재|삼성생명|보험|넥센타이어|관리비|유튜브|넷플릭스|계룡/i;
+        const subRegex = /통신|kt|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|렌탈|삼성화재|삼성생명|보험|넥센타이어|관리비|유튜브|넷플릭스/i;
 
         const detectedMap = new Map();
         monthTxs.forEach(t => {
@@ -3748,13 +4263,13 @@ function doPost(e) {
       // FEATURE 1: AI OPTIMAL CARD RECOMMENDER
       // ========================
       const CARD_TRAIT_MAP = {
-        '삼성카드': { keywords: ['쿠팡', '이마트', '트레이더스', '국군복지단', '마트', '쇼핑', '편의점', '약국', '병원'], cats: ['식비', '기타'], perk: '마트·쿠팡·생활 다목적 적립/할인' },
+        '삼성카드': { keywords: ['쿠팡', '이마트', '트레이더스', '마트', '쇼핑', '편의점', '약국', '병원'], cats: ['식비', '기타'], perk: '마트·쿠팡·생활 다목적 적립/할인' },
         '현대카드(스타벅스)': { keywords: ['스타벅스', '스벅', '커피', '카페', '투썸', '메가', 'GS25', '이마트24', '코스트코'], cats: ['식비'], perk: '스타벅스·카페 별/혜택 특화' },
         '현대카드(하이패스)': { keywords: ['하이패스', '도로공사', '고속도로', '톨비', '통행료', '유료도로'], cats: ['교통/차량'], perk: '고속도로 하이패스 전용' },
         '우리카드(넥센타이어)': { keywords: ['넥센', '타이어', '정비', '주유', '세차'], cats: ['교통/차량'], perk: '넥센타이어 렌탈 제휴 할인' },
         '우리카드(루틴)': { keywords: ['관리비', '아파트', 'KT', '통신', '코웨이', '렌탈', '멤버십', '구독', '와우', '네이버플러스'], cats: ['주거/통신'], perk: '정기결제·생활 루틴 할인' },
         '신한카드': { keywords: ['주유', '방과후', '학교', '초등', '병원', '소아과', '약국', '통신'], cats: ['교통/차량', '교육', '주거/통신'], perk: '주유·교육·생활 복지할인' },
-        '국민카드': { keywords: ['보험', '라이나', '학원', '교육', '학습지', 'CJ온스타일'], cats: ['교육', '기타'], perk: '교육·보험·생활 할인' },
+        '국민카드': { keywords: ['보험', '학원', '교육', '학습지', '온라인쇼핑'], cats: ['교육', '기타'], perk: '교육·보험·생활 할인' },
       };
 
       function computeCardRecommendations(amount, category, keyword = '') {
@@ -4016,13 +4531,23 @@ function doPost(e) {
       }
 
       let chartRetryTimer = null;
+      let chartRetryFollowupTimer = null;
       function scheduleChartAndLabelRefresh(attempt = 0) {
         if (chartRetryTimer) { clearTimeout(chartRetryTimer); chartRetryTimer = null; }
+        if (chartRetryFollowupTimer) { clearTimeout(chartRetryFollowupTimer); chartRetryFollowupTimer = null; }
         const runPaint = () => {
+          try { applyTheme(); } catch (_) {}
+          try { syncProfileLabels(); } catch (_) {}
           try { renderHeaderAndNav(); } catch (_) {}
           try { renderCoupleHero(); } catch (_) {}
           try { renderDashboard(); } catch (_) {}
           try { renderCharts(getMonthTransactions(false)); } catch (_) {}
+          try { renderShortcutGuide(); } catch (_) {}
+          [categoryChartInstance, weeklyChartInstance, sixMonthChartInstance].forEach(inst => {
+            if (inst && typeof inst.resize === 'function') {
+              try { inst.resize(); inst.update('none'); } catch (_) {}
+            }
+          });
           if (window.lucide && typeof window.lucide.createIcons === 'function') {
             try { lucide.createIcons(); } catch (_) {}
           }
@@ -4030,11 +4555,12 @@ function doPost(e) {
         requestAnimationFrame(() => {
           runPaint();
           // Retry briefly on slow mobile Safari / GitHub Pages CDN load until Chart.js is ready
-          if (typeof window.Chart === 'undefined' && attempt < 20) {
+          if (typeof window.Chart === 'undefined' && attempt < 30) {
             chartRetryTimer = setTimeout(() => scheduleChartAndLabelRefresh(attempt + 1), 150);
           } else if (attempt === 0) {
-            // One extra post-layout paint so labels & bars always match restored state without theme toggle
+            // Post-layout paints ensure canvas sizes & profile labels immediately settle without theme toggle
             chartRetryTimer = setTimeout(runPaint, 80);
+            chartRetryFollowupTimer = setTimeout(runPaint, 260);
           }
         });
       }
@@ -4124,6 +4650,7 @@ function doPost(e) {
         state.currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         saveState();
         renderAll(true);
+        scheduleChartAndLabelRefresh();
       }
 
       // ========================
@@ -4140,6 +4667,7 @@ function doPost(e) {
             state.activeTab = btn.dataset.tab;
             saveState();
             renderAll(false);
+            if (state.activeTab === 'dashboard') scheduleChartAndLabelRefresh();
           });
         });
 
@@ -4156,7 +4684,8 @@ function doPost(e) {
             populateCategorySelects();
             saveState(true);
             renderAll(true);
-            showToast(isSalonMode() ? '✂️ 아내 미용실 경영 모드로 전환했어요!' : '🏠 가정 가계부 모드로 전환했어요!');
+            scheduleChartAndLabelRefresh();
+            showToast(isSalonMode() ? `✂️ ${getMemberLabel('wife')} 미용실 경영 모드로 전환했어요!` : '🏠 가정 가계부 모드로 전환했어요!');
           });
         });
 
@@ -4251,6 +4780,14 @@ function doPost(e) {
         document.getElementById('aiAskInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') runAiAsk();
         });
+        document.querySelectorAll('.ai-qa-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const q = btn.dataset.aiQ || btn.textContent.trim();
+            const inp = document.getElementById('aiAskInput');
+            if (inp) inp.value = q;
+            runAiAsk();
+          });
+        });
 
         // SMS & KakaoTalk Bulk Parser with Duplicate Detection & Inline Editing
         function renderSmsPreviewList() {
@@ -4327,10 +4864,10 @@ function doPost(e) {
 
         document.getElementById('fillSampleSmsBtn').addEventListener('click', () => {
           document.getElementById('smsInput').value =
-            '[Web발신] 삼성카드 승인 11/19 15:10 145,960원 일시불 국군복지단(WA마트)\n\n' +
+            '[Web발신] 삼성카드 승인 11/19 15:10 64,500원 일시불 이마트 장보기\n\n' +
             '[우리카드 루틴] 결제 알림톡\n일시: 11/21 18:40\n금액: 87,000원 (3개월 할부)\n가맹점: 쿠팡(쿠페이)\n\n' +
-            '[현대카드] 스타벅스 평택점 9,400원 승인 11/21 09:15 일시불\n' +
-            '[Web발신] 신한은행 출금 50,000원 11/21 12:00 평택구도일주유소';
+            '[현대카드] 스타벅스 9,400원 승인 11/21 09:15 일시불\n' +
+            '[Web발신] 신한은행 출금 50,000원 11/21 12:00 셀프주유소';
         });
 
         document.getElementById('parseSmsBtn').addEventListener('click', async () => {
@@ -4490,7 +5027,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             date: `${state.currentMonth}-19`,
             type: 'expense',
             amount: 58400,
-            title: '이마트 용산점 (영수증 스캔)',
+            title: '이마트 장보기 (영수증 스캔)',
             category: '식비',
             member: 'shared',
             payment: '삼성카드',
@@ -4592,12 +5129,14 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           }
         });
 
-        // Transaction Search & Filters
+        // Transaction Search, Filters & Sort
         document.getElementById('txSearchInput').addEventListener('input', renderTransactionsView);
         document.getElementById('txTypeFilter').addEventListener('change', renderTransactionsView);
         document.getElementById('txCategoryFilter').addEventListener('change', renderTransactionsView);
         const payFilterEl = document.getElementById('txPaymentFilter');
         if (payFilterEl) payFilterEl.addEventListener('change', renderTransactionsView);
+        const sortOrderEl = document.getElementById('txSortOrder');
+        if (sortOrderEl) sortOrderEl.addEventListener('change', renderTransactionsView);
         document.querySelectorAll('.tx-quick-tag-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             activeTxQuickTag = btn.dataset.quickTag || 'all';
@@ -4611,6 +5150,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             document.getElementById('txTypeFilter').value = 'all';
             document.getElementById('txCategoryFilter').value = 'all';
             if (payFilterEl) payFilterEl.value = 'all';
+            if (sortOrderEl) sortOrderEl.value = 'newest';
             activeTxQuickTag = 'all';
             renderTransactionsView();
           });
@@ -4639,7 +5179,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `${isSalonMode() ? '아내미용실_장부' : '부부가계부'}_${state.currentMonth}${hasFilter ? '_필터' : ''}.csv`;
+          a.download = `${isSalonMode() ? '미용실_장부' : '부부가계부'}_${state.currentMonth}${hasFilter ? '_필터' : ''}.csv`;
           a.click();
           URL.revokeObjectURL(url);
           showToast(hasFilter ? `필터 적용된 ${txs.length}건을 CSV로 내보냈어요!` : `이번 달 전체 ${txs.length}건을 CSV로 내보냈어요!`, 'emerald');
@@ -4661,14 +5201,137 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           showToast(`'${tx.title}' 카테고리: ${prevCat} → ${newCat} 변경 완료!`, 'emerald');
         });
 
-        // Delegated Clicks (Edit/Delete Tx, Delete Rule, Apply Fixed, Goal Actions)
+        // One-Click 3-Month Average Budget Suggestion (with Undo)
+        document.getElementById('autoSuggestBudgetsBtn')?.addEventListener('click', () => {
+          const allExp = getActiveTransactionsArray().filter(t => t.type === 'expense' && t.date);
+          const prev3 = getRecentMonths(getPrevMonthKey(state.currentMonth), 3);
+          let targetMonths = prev3.filter(ym => allExp.some(t => t.date.startsWith(ym)));
+          if (targetMonths.length === 0) {
+            // Fallback to most recent up to 3 months with expense data (including currentMonth)
+            const availMonths = Array.from(new Set(allExp.map(t => t.date.slice(0, 7)))).sort().slice(-3);
+            targetMonths = availMonths;
+          }
+          if (targetMonths.length === 0) {
+            showToast('최근 3개월 지출 데이터가 없어 평균 예산을 계산할 수 없어요.', 'amber');
+            return;
+          }
+          const activeCats = getActiveExpenseCategories();
+          const prevBudgets = { ...(state.budgets || {}) };
+          const monthCount = targetMonths.length;
+          let updatedCount = 0;
+
+          activeCats.forEach(cat => {
+            const sum = allExp
+              .filter(t => targetMonths.includes(t.date.slice(0, 7)) && t.category === cat.id)
+              .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            if (sum > 0) {
+              const avg = sum / monthCount;
+              const rounded = Math.max(10000, Math.round(avg / 10000) * 10000);
+              state.budgets[cat.id] = rounded;
+              updatedCount++;
+            }
+          });
+
+          if (updatedCount === 0) {
+            showToast('활성 카테고리에 매칭되는 최근 지출 데이터가 없어요.', 'amber');
+            return;
+          }
+
+          saveState();
+          renderAll(false);
+          showUndoToast(`최근 ${monthCount}개월 평균으로 ${updatedCount}개 카테고리 예산을 맞췄어요!`, () => {
+            state.budgets = prevBudgets;
+            saveState();
+            renderAll(false);
+            showToast('이전 예산 설정으로 되돌렸어요!', 'emerald');
+          });
+        });
+
+        // Helper for applying savings goal delta (+ or -)
+        function applyGoalDelta(goalId, delta) {
+          const g = (state.goals || []).find(x => x.id === goalId);
+          if (!g || !delta) return;
+          const prevCurrent = Math.max(0, Number(g.current) || 0);
+          const nextCurrent = Math.max(0, prevCurrent + delta);
+          g.current = nextCurrent;
+          saveState();
+          renderBudgetView();
+          const target = Math.max(0, Number(g.target) || 0);
+          if (delta > 0 && target > 0 && prevCurrent < target && nextCurrent >= target) {
+            showToast(`🎉 '${g.title}' 목표를 달성했어요! 축하합니다!`, 'emerald');
+          } else if (delta > 0) {
+            showToast(`'${g.title}'에 ${formatKRW(delta)} 추가 저축했어요!`, 'emerald');
+          } else {
+            showToast(`'${g.title}'에서 ${formatKRW(Math.abs(delta))} 차감했어요.`, 'indigo');
+          }
+        }
+
+        // Enter key in custom goal amount input
+        document.getElementById('goalsList')?.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter') return;
+          const inp = e.target.closest('.goal-custom-input');
+          if (!inp) return;
+          e.preventDefault();
+          const gid = inp.dataset.goalCustomInput;
+          const val = parseInt(inp.value, 10);
+          if (!val || Number.isNaN(val)) {
+            showToast('0이 아닌 금액(원)을 입력해 주세요.', 'rose');
+            return;
+          }
+          applyGoalDelta(gid, val);
+        });
+
+        // Delegated Clicks (Edit/Duplicate/Delete Tx, Settlement, Month Jump, Drilldowns, Goal Actions)
         document.body.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-action]');
           if (!btn) return;
           const action = btn.dataset.action;
           const id = btn.dataset.id;
 
-          if (action === 'edit-tx') {
+          if (action === 'set-settlement-ratio') {
+            const ratio = btn.dataset.ratio;
+            if (['5:5', '6:4', '7:3'].includes(ratio)) {
+              state.settlementRatio = ratio;
+              saveState(true);
+              renderDashboard();
+              showToast(`부부 정산 비율을 ${ratio}로 적용했어요!`);
+            }
+          } else if (action === 'copy-settlement-kakao') {
+            const settle = computeCoupleSettlement();
+            copyTextWithToast(settle.kakaoCopyText, '카카오톡용 정산 요약을 복사했어요! 카톡에 붙여넣기 하세요.');
+          } else if (action === 'jump-month') {
+            const ym = btn.dataset.month;
+            if (ym && ym !== state.currentMonth) {
+              state.currentMonth = ym;
+              saveState(true);
+              renderAll(true);
+              scheduleChartAndLabelRefresh();
+              showToast(`${ym} 월로 이동했어요!`);
+            }
+          } else if (action === 'drill-budget-cat') {
+            drillDownToCategory(btn.dataset.cat);
+          } else if (action === 'drill-payment') {
+            drillDownToPayment(btn.dataset.payment);
+          } else if (action === 'duplicate-tx') {
+            const salonFlag = isSalonMode();
+            const arr = salonFlag ? state.salonTransactions : state.transactions;
+            const orig = arr.find(t => t.id === id);
+            if (!orig) return;
+            const cloned = { ...orig, id: 't' + Date.now() + '_dup' };
+            arr.unshift(cloned);
+            saveState();
+            renderAll(true);
+            showUndoToast(`'${orig.title}' 내역을 복제했어요!`, () => {
+              const targetArr = salonFlag ? state.salonTransactions : state.transactions;
+              const ci = targetArr.findIndex(t => t.id === cloned.id);
+              if (ci >= 0) {
+                targetArr.splice(ci, 1);
+                saveState();
+                renderAll(true);
+                showToast('복제한 내역을 취소했어요.');
+              }
+            });
+          } else if (action === 'edit-tx') {
             const tx = getActiveTransactionsArray().find(t => t.id === id);
             if (tx) openTxModal(tx, tx.id);
           } else if (action === 'delete-tx') {
@@ -4770,18 +5433,23 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             saveState();
             renderAll(false);
           } else if (action === 'go-mode-salon') {
-            state.appMode = 'salon';
-            saveState();
-            renderAll(false);
+            state.ledgerMode = 'salon';
+            populateCategorySelects();
+            saveState(true);
+            renderAll(true);
+            scheduleChartAndLabelRefresh();
           } else if (action === 'add-goal-saving') {
             const amt = Number(btn.dataset.amount) || 0;
-            const g = state.goals.find(x => x.id === id);
-            if (g) {
-              g.current += amt;
-              saveState();
-              renderBudgetView();
-              showToast(`'${g.title}'에 ${formatKRW(amt)} 추가 저축했어요!`, 'emerald');
+            applyGoalDelta(id, amt);
+          } else if (action === 'apply-goal-custom') {
+            const inp = document.querySelector(`[data-goal-custom-input="${id}"]`);
+            const val = inp ? parseInt(inp.value, 10) : NaN;
+            if (!val || Number.isNaN(val)) {
+              showToast('0이 아닌 금액(원)을 입력해 주세요.', 'rose');
+              if (inp) inp.focus();
+              return;
             }
+            applyGoalDelta(id, val);
           } else if (action === 'quick-fav') {
             const pool = isSalonMode() ? SALON_FAVORITES : (state.favorites || []);
             const fav = pool.find(x => x.id === id);
@@ -4826,7 +5494,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               type: 'expense',
               amount: transferAmt,
               title: '가정 가계부 정산 이체',
-              category: '기타 지출',
+              category: '기타 매장비',
               member: 'wife',
               payment: '현금/계좌이체',
               splitShared: false,
@@ -5106,19 +5774,60 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         document.getElementById('pullSheetBtn').addEventListener('click', () => pullStateFromSheet(false));
         document.getElementById('pushSheetBtn').addEventListener('click', () => pushStateToSheet(false));
 
+        let profileAutoSaveTimer = null;
+        const applyProfileInputs = ({ silent = false, namesOnly = false } = {}) => {
+          const hInput = document.getElementById('husbandNameInput');
+          const wInput = document.getElementById('wifeNameInput');
+          const dTitleInput = document.getElementById('ddayTitleInput');
+          const dDateInput = document.getElementById('ddayDateInput');
+          const statusEl = document.getElementById('profileAutoSaveStatus');
+
+          state.profile = {
+            husband: (hInput ? hInput.value.trim() : '') || '남편',
+            wife: (wInput ? wInput.value.trim() : '') || '아내',
+          };
+          if (!namesOnly) {
+            state.coupleDDay = {
+              title: (dTitleInput ? dTitleInput.value.trim() : '') || '우리 부부 목표',
+              date: (dDateInput ? dDateInput.value : '') || '2026-12-31',
+            };
+          }
+          saveState();
+          syncProfileLabels();
+          renderAll(false);
+          scheduleChartAndLabelRefresh();
+          if (statusEl) {
+            statusEl.textContent = '자동 저장됨 ✓';
+          }
+          if (!silent) {
+            showToast(namesOnly ? '부부 프로필 이름이 저장되고 즉시 반영되었습니다.' : '부부 호칭과 D-Day가 저장되었습니다.', 'emerald');
+          }
+        };
+
+        const closeSettingsModal = () => {
+          const modal = document.getElementById('settingsModal');
+          if (!modal || modal.classList.contains('hidden')) return;
+          if (profileAutoSaveTimer) {
+            clearTimeout(profileAutoSaveTimer);
+            profileAutoSaveTimer = null;
+            applyProfileInputs({ silent: true });
+          }
+          modal.classList.add('hidden');
+          scheduleChartAndLabelRefresh();
+        };
+
         document.getElementById('openSettingsBtn').addEventListener('click', () => {
           document.getElementById('geminiApiKeyInput').value = state.geminiApiKey || '';
           document.getElementById('appsScriptUrlInput').value = state.appsScriptUrl || '';
-          document.getElementById('husbandNameInput').value = state.profile.husband || '남편';
-          document.getElementById('wifeNameInput').value = state.profile.wife || '재희';
-          document.getElementById('ddayTitleInput').value = (state.coupleDDay && state.coupleDDay.title) || '제주도 겨울 여행';
-          document.getElementById('ddayDateInput').value = (state.coupleDDay && state.coupleDDay.date) || '2026-12-25';
+          document.getElementById('husbandNameInput').value = (state.profile && state.profile.husband) || '남편';
+          document.getElementById('wifeNameInput').value = (state.profile && state.profile.wife) || '아내';
+          document.getElementById('ddayTitleInput').value = (state.coupleDDay && state.coupleDDay.title) || '우리 부부 여행';
+          document.getElementById('ddayDateInput').value = (state.coupleDDay && state.coupleDDay.date) || '2026-12-31';
+          const statusEl = document.getElementById('profileAutoSaveStatus');
+          if (statusEl) statusEl.textContent = '입력 시 자동 저장';
           document.getElementById('settingsModal').classList.remove('hidden');
         });
-        document.getElementById('closeSettingsBtn').addEventListener('click', () => {
-          document.getElementById('settingsModal').classList.add('hidden');
-          scheduleChartAndLabelRefresh();
-        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
 
         document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
           state.geminiApiKey = document.getElementById('geminiApiKeyInput').value.trim();
@@ -5183,6 +5892,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             state.currentMonth = getLocalTodayStr().slice(0, 7);
             saveState(true);
             renderAll(true);
+            scheduleChartAndLabelRefresh();
             showToast('이번 달로 이동했어요!');
           });
         }
@@ -5195,6 +5905,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             if (e.target === modalEl) {
               if (mid === 'txModal') closeTxModal();
               else if (mid === 'confirmModal') closeConfirm();
+              else if (mid === 'settingsModal') closeSettingsModal();
               else modalEl.classList.add('hidden');
             }
           });
@@ -5204,7 +5915,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirm();
           else if (!document.getElementById('txModal').classList.contains('hidden')) closeTxModal();
           else if (!document.getElementById('goalModal').classList.contains('hidden')) document.getElementById('goalModal').classList.add('hidden');
-          else if (!document.getElementById('settingsModal').classList.contains('hidden')) document.getElementById('settingsModal').classList.add('hidden');
+          else if (!document.getElementById('settingsModal').classList.contains('hidden')) closeSettingsModal();
         });
 
         window.addEventListener('offline', () => {
@@ -5221,7 +5932,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
 
         document.getElementById('addTxOnSelectedDayBtn').addEventListener('click', () => {
           openTxModal({
-            date: state.selectedCalendarDate || `${state.currentMonth}-20`,
+            date: state.selectedCalendarDate || getDefaultDateForCurrentMonth(),
             type: 'expense',
             amount: '',
             title: '',
@@ -5233,16 +5944,32 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           });
         });
 
+        document.getElementById('saveProfileNamesBtn')?.addEventListener('click', () => {
+          if (profileAutoSaveTimer) { clearTimeout(profileAutoSaveTimer); profileAutoSaveTimer = null; }
+          applyProfileInputs({ silent: false, namesOnly: true });
+        });
+
         document.getElementById('saveProfileBtn').addEventListener('click', () => {
-          state.profile.husband = document.getElementById('husbandNameInput').value.trim() || '남편';
-          state.profile.wife = document.getElementById('wifeNameInput').value.trim() || '재희';
-          state.coupleDDay = {
-            title: document.getElementById('ddayTitleInput').value.trim() || '우리 부부 목표',
-            date: document.getElementById('ddayDateInput').value || '2026-12-25',
-          };
-          saveState();
-          renderAll(false);
-          showToast('부부 호칭과 D-Day가 업데이트되었습니다.', 'emerald');
+          if (profileAutoSaveTimer) { clearTimeout(profileAutoSaveTimer); profileAutoSaveTimer = null; }
+          applyProfileInputs({ silent: false, namesOnly: false });
+        });
+
+        ['husbandNameInput', 'wifeNameInput', 'ddayTitleInput', 'ddayDateInput'].forEach(fid => {
+          const el = document.getElementById(fid);
+          if (!el) return;
+          el.addEventListener('input', () => {
+            const statusEl = document.getElementById('profileAutoSaveStatus');
+            if (statusEl) statusEl.textContent = '저장 중...';
+            clearTimeout(profileAutoSaveTimer);
+            profileAutoSaveTimer = setTimeout(() => {
+              profileAutoSaveTimer = null;
+              applyProfileInputs({ silent: true });
+            }, 350);
+          });
+          el.addEventListener('change', () => {
+            if (profileAutoSaveTimer) { clearTimeout(profileAutoSaveTimer); profileAutoSaveTimer = null; }
+            applyProfileInputs({ silent: true });
+          });
         });
 
         document.getElementById('exportJsonBtn').addEventListener('click', () => {
@@ -5267,11 +5994,17 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               if (!Array.isArray(parsed.transactions)) throw new Error('invalid');
               const keepKey = state.geminiApiKey;
               state = { ...getDefaultState(), ...parsed, geminiApiKey: keepKey };
+              state.profile = {
+                husband: (state.profile && state.profile.husband) || '남편',
+                wife: (state.profile && state.profile.wife) || '아내',
+              };
+              if (!['5:5', '6:4', '7:3'].includes(state.settlementRatio)) state.settlementRatio = '5:5';
               if (state.transactions.length > 0 && !state.transactions.some(t => (t.date || '').startsWith(state.currentMonth))) {
                 const latestYm = state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean).sort().pop();
                 if (latestYm) state.currentMonth = latestYm;
               }
               saveState();
+              populateCategorySelects();
               renderAll(true);
               scheduleChartAndLabelRefresh();
               showToast(`백업 복구 완료! 거래 내역 ${state.transactions.length}건을 불러왔어요.`, 'emerald');
@@ -5337,6 +6070,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             exportedAt: new Date().toISOString(),
             profile: state.profile,
             coupleDDay: state.coupleDDay,
+            settlementRatio: state.settlementRatio || '5:5',
             budgets: state.budgets,
             cardBenefits: state.cardBenefits,
             customCategories: state.customCategories,
@@ -5367,10 +6101,15 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             try {
               const p = JSON.parse(reader.result);
               if (!p || typeof p !== 'object') throw new Error('invalid');
-              const keys = ['profile', 'coupleDDay', 'budgets', 'cardBenefits', 'customCategories', 'fixedExpenses', 'goals', 'favorites', 'rules', 'appsScriptUrl', 'darkMode', 'privacyMode'];
+              const keys = ['profile', 'coupleDDay', 'settlementRatio', 'budgets', 'cardBenefits', 'customCategories', 'fixedExpenses', 'goals', 'favorites', 'rules', 'appsScriptUrl', 'darkMode', 'privacyMode'];
               keys.forEach(k => {
                 if (p[k] !== undefined) state[k] = p[k];
               });
+              state.profile = {
+                husband: (state.profile && state.profile.husband) || '남편',
+                wife: (state.profile && state.profile.wife) || '아내',
+              };
+              if (!['5:5', '6:4', '7:3'].includes(state.settlementRatio)) state.settlementRatio = '5:5';
               if (p.geminiApiKey && String(p.geminiApiKey).trim()) {
                 state.geminiApiKey = String(p.geminiApiKey).trim();
               }
@@ -5387,6 +6126,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 restoredTxCount = state.transactions.length;
               }
               saveState();
+              populateCategorySelects();
               renderAll(true);
               scheduleChartAndLabelRefresh();
               showToast(restoredTxCount > 0
@@ -5428,8 +6168,14 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             if (!Array.isArray(decoded.transactions)) throw new Error('invalid');
             const keepKey = state.geminiApiKey;
             state = { ...getDefaultState(), ...decoded, geminiApiKey: keepKey };
+            state.profile = {
+              husband: (state.profile && state.profile.husband) || '남편',
+              wife: (state.profile && state.profile.wife) || '아내',
+            };
+            if (!['5:5', '6:4', '7:3'].includes(state.settlementRatio)) state.settlementRatio = '5:5';
             saveState();
             document.getElementById('pasteShareCodeInput').value = '';
+            populateCategorySelects();
             renderAll(true);
             scheduleChartAndLabelRefresh();
             showToast('배우자의 가계부 데이터와 동기화되었습니다!', 'emerald');
@@ -5439,13 +6185,15 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         });
 
         document.getElementById('resetDataBtn').addEventListener('click', () => {
-          openConfirm('샘플 데이터 초기화', '모든 거래 내역과 설정을 초기 샘플 데이터로 되돌릴까요?', () => {
+          openConfirm('데이터 초기화', '모든 거래 내역과 설정을 초기 상태로 되돌릴까요?', () => {
             const keepKey = state.geminiApiKey;
             state = { ...getDefaultState(), geminiApiKey: keepKey };
             saveState();
             document.getElementById('settingsModal').classList.add('hidden');
+            populateCategorySelects();
             renderAll(true);
-            showToast('초기 샘플 데이터로 복원되었습니다.');
+            scheduleChartAndLabelRefresh();
+            showToast('초기 상태로 복원되었습니다.');
           });
         });
 
