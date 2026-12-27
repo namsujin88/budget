@@ -2961,7 +2961,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             return `${state.currentMonth}월에는 아직 등록된 지출 내역이 없어요.`;
           }
           const lines = top3Expenses.map((t, i) =>
-            `${i + 1}위 · ${t.title} (${t.date.slice(5)} · ${t.category}) — ${formatKRW(t.amount)}`
+            `${i + 1}위 · ${getDisplayTxTitle(t)} (${t.date.slice(5)} · ${t.category}) — ${formatKRW(t.amount)}`
           );
           return `${state.currentMonth}월 가장 큰 지출 TOP ${top3Expenses.length}입니다.\n${lines.join('\n')}`;
         }
@@ -3649,35 +3649,75 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           return { original: '', cleaned: '', detectedMonths: 0, hasNoise: false };
         }
 
-        // Detect installment months (e.g. '03개월', '3개월', '3개월 할부', '할부 03개월')
+        const trimNoise = (s) => String(s || '')
+          .replace(/^[\s\-·•:/|,()]+|[\s\-·•:/|,()]+$/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const stripIfNonEmpty = (str, regex) => {
+          const candidate = trimNoise(str.replace(regex, ' '));
+          return candidate ? candidate : str;
+        };
+
+        // 1) Detect installment months (e.g. '03개월', '3개월', '3개월 무이자', '할부 03개월')
         let detectedMonths = 0;
-        const instMatch = original.match(/(?:할부\s*)?0?(\d{1,2})\s*개월(?:\s*할부)?|할부\s*0?(\d{1,2})/);
+        const instMatch = original.match(/(?:무이자\s*)?(?:할부\s*)?0?(\d{1,2})\s*개월(?:\s*(?:무이자|할부))?|할부\s*0?(\d{1,2})/);
         if (instMatch) {
           const m = parseInt(instMatch[1] || instMatch[2], 10) || 0;
           if (m >= 2 && m <= 36) detectedMonths = m;
         }
 
-        // Clean shortcut boilerplate (bracket headers, card prefixes, masked names like O*O, dates, amounts, 일시불/할부)
-        let cleaned = original
-          .replace(/\[[^\]]*\]/g, ' ')
-          .replace(/(?:KB\s*국민|삼성|현대|우리|신한|국민|롯데|하나|농협|NH|BC|카카오뱅크|토스뱅크|케이뱅크|기업|IBK)\s*(?:체크|신용|법인|가족)?\s*카드(?:\([^)]*\))?(?:\s*승인|\s*결제|\s*취소)?/gi, ' ')
-          .replace(/(?:^|[\s,(])([가-힣A-Za-z]\*[가-힣A-Za-z]?님?)(?=$|[\s,)])/g, ' ')
-          .replace(/\b20\d{2}[-./]\d{1,2}[-./]\d{1,2}\b/g, ' ')
-          .replace(/\b\d{1,2}[./월]\s*\d{1,2}일?\b/g, ' ')
-          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
-          .replace(/누적\s*[\d,]+\s*원?/g, ' ')
-          .replace(/[\d,]+\s*원(?:\s*승인|\s*결제)?/g, ' ')
-          .replace(/(?:할부\s*)?0?\d{1,2}\s*개월(?:\s*할부)?/g, ' ')
-          .replace(/(?:일시불|할부|승인|결제|출금|체크승인|신용승인|해외승인|정상승인|취소승인)/g, ' ')
-          .replace(/\(\s*\d{3,4}\s*\)/g, ' ')
-          .replace(/\b\d{4}\*+\b/g, ' ')
-          .replace(/^[\s\-·•:/|,()]+|[\s\-·•:/|,()]+$/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
+        // 2) Strip unambiguous non-merchant metadata first (brackets, dates/times, amounts, card digits)
+        let cleaned = original;
+        cleaned = stripIfNonEmpty(cleaned, /\[[^\]]*\]/g);
+        cleaned = stripIfNonEmpty(cleaned, /\b20\d{2}[-./]\d{1,2}[-./]\d{1,2}\b/g);
+        cleaned = stripIfNonEmpty(cleaned, /\b\d{1,2}[./월]\s*\d{1,2}일?\b/g);
+        cleaned = stripIfNonEmpty(cleaned, /\b\d{1,2}:\d{2}(?::\d{2})?\b/g);
+        cleaned = stripIfNonEmpty(cleaned, /누적\s*[\d,]+\s*원?/g);
+        cleaned = stripIfNonEmpty(cleaned, /[\d,]+\s*원(?:\s*(?:승인|결제|출금))?/g);
+        cleaned = stripIfNonEmpty(cleaned, /\(\s*\d{3,4}\s*\)/g);
+        cleaned = stripIfNonEmpty(cleaned, /\b\d{4}\*+\b/g);
 
-        if (!cleaned) cleaned = original;
+        // 3) Strip masked names (e.g. O*O, A*B) & installment/approval boilerplate before checking card prefixes
+        //    so a card-only string (e.g. '현대 스타벅스 일시불') never collapses to empty
+        const maskedNameGlobal = /(?:^|[\s,(])(?:[가-힣A-Za-z]\*[가-힣A-Za-z]?님?)(?=$|[\s,)])/g;
+        const installmentNoise = /(?:무이자\s*)?(?:할부\s*)?0?\d{1,2}\s*개월(?:\s*(?:무이자|할부))*/g;
+        const approvalNoise = /(?:^|[\s,(])(?:무이자|일시불|할부|체크승인|신용승인|해외승인|정상승인|취소승인|승인|결제|출금)(?=$|[\s,()/])/g;
+
+        // Leading co-branded & issuer card prefix patterns (applied ONLY when non-empty merchant remains)
+        const cardPrefixPatterns = [
+          // Co-branded cards (e.g. 현대 스타벅스, 현대 하이패스, 우리 루틴, 우리 넥센타이어, with or without '카드'/parentheses)
+          /^(?:현대\s*(?:카드)?\s*\(?\s*(?:스타벅스|하이패스)\s*\)?|우리\s*(?:카드)?\s*\(?\s*(?:루틴|넥센타이어)\s*\)?)(?=\s|$|승인|결제|취소|출금)/i,
+          // Full issuer card names (e.g. 현대카드, 우리카드, 삼성카드, 신한카드, 국민카드, KB국민카드)
+          /^(?:KB\s*국민|KB|삼성|현대|우리|신한|국민|롯데|하나|농협|NH|BC|카카오뱅크|토스뱅크|케이뱅크|기업|IBK)\s*(?:체크|신용|법인|가족)?\s*카드(?:\([^)]*\))?(?:\s*(?:승인|결제|취소|출금))?(?=\s|$)/i,
+          // Short issuer prefixes (e.g. KB국민, KB) as standalone leading tokens
+          /^(?:KB\s*국민|KB)(?:\s*(?:체크|신용|승인|결제|취소|출금))?(?=\s|$)/i,
+          // Short Korean issuer name glued to approval/payment word (e.g. 현대승인, 삼성결제)
+          /^(?:삼성|현대|우리|신한|국민|롯데|하나|농협|NH|BC)\s*(?:체크|신용)?\s*(?:승인|결제|취소|출금)(?=\s|$)/i,
+        ];
+
+        for (let pass = 0; pass < 4; pass++) {
+          const prev = cleaned;
+          cleaned = stripIfNonEmpty(cleaned, maskedNameGlobal);
+          cleaned = stripIfNonEmpty(cleaned, installmentNoise);
+          cleaned = stripIfNonEmpty(cleaned, approvalNoise);
+          for (const pat of cardPrefixPatterns) {
+            cleaned = stripIfNonEmpty(cleaned, pat);
+          }
+          if (cleaned === prev) break;
+        }
+
+        cleaned = trimNoise(cleaned) || original;
         const hasNoise = cleaned !== original || detectedMonths >= 2;
         return { original, cleaned, detectedMonths, hasNoise };
+      }
+
+      function getDisplayTxTitle(tx) {
+        const raw = String((tx && tx.title) || '').trim();
+        if (!raw) return '';
+        if (state && state.cleanShortcutTitles === false) return raw;
+        const info = parseShortcutTitleDetails(raw);
+        return info.cleaned || raw;
       }
 
       function stripInstallmentTagFromMemo(rawMemo) {
@@ -3706,8 +3746,8 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const isInc = tx.type === 'income';
         const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(tx);
         const scInfo = parseShortcutTitleDetails(tx.title);
-        const useCleanDisplay = state.cleanShortcutTitles !== false && scInfo.cleaned && scInfo.cleaned !== scInfo.original;
-        const displayTitle = useCleanDisplay ? scInfo.cleaned : (tx.title || '');
+        const displayTitle = getDisplayTxTitle(tx);
+        const useCleanDisplay = displayTitle !== String(tx.title || '').trim();
         const canSuggestInst = !isInc && scInfo.detectedMonths >= 2 && !/할부/.test(tx.memo || '');
         return `
           <div class="py-3 flex items-center justify-between gap-3 group" data-tx-row="${tx.id}">
@@ -3781,6 +3821,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         if (query) {
           txs = txs.filter(t =>
             (t.title || '').toLowerCase().includes(query) ||
+            getDisplayTxTitle(t).toLowerCase().includes(query) ||
             (t.memo || '').toLowerCase().includes(query) ||
             (t.subCategory || '').toLowerCase().includes(query) ||
             (t.payment || '').toLowerCase().includes(query) ||
@@ -4761,7 +4802,7 @@ function doPost(e) {
           return `
             <div class="flex items-center justify-between gap-2 py-1.5 text-xs">
               <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
-                <span class="font-semibold text-slate-800 truncate">${escapeHtml(t.title)}</span>
+                <span class="font-semibold text-slate-800 truncate">${escapeHtml(getDisplayTxTitle(t))}</span>
                 <span class="text-[10px] text-slate-400">${escapeHtml(t.payment || '')}</span>
                 ${badge}
               </div>
@@ -4791,7 +4832,7 @@ function doPost(e) {
                 <p class="text-[11px] text-emerald-800 mt-0.5 num-tabular">다음 달부터 매월 <strong>${formatKRW(finishingSum)}</strong>의 여유 자금이 생겨요!</p>
               </div>
             </div>
-            <div class="text-[10px] text-emerald-700 leading-relaxed">${finishingInst.map(t => `${escapeHtml(t.title)}(${escapeHtml(t.payment || '')} ${formatKRW(t.amount)})`).join(' · ')}</div>
+            <div class="text-[10px] text-emerald-700 leading-relaxed">${finishingInst.map(t => `${escapeHtml(getDisplayTxTitle(t))}(${escapeHtml(t.payment || '')} ${formatKRW(t.amount)})`).join(' · ')}</div>
             <div class="flex flex-col sm:flex-row gap-2 pt-0.5">
               <select id="instBridgeGoalSelect" class="flex-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] text-slate-800">${goalOptionsHtml}</select>
               <button type="button" data-action="apply-inst-to-goal" data-amount="${finishingSum}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 whitespace-nowrap transition">
@@ -4868,7 +4909,7 @@ function doPost(e) {
               <div class="py-2 flex items-center justify-between gap-2 text-xs">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <span class="font-semibold text-slate-800 truncate">${escapeHtml(item.title)}</span>
+                    <span class="font-semibold text-slate-800 truncate">${escapeHtml(getDisplayTxTitle(item))}</span>
                     <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${item.paid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
                       ${item.paid ? '결제완료' : `예정(${item.day}일)`}
                     </span>
@@ -5143,7 +5184,7 @@ function doPost(e) {
               <div class="text-[11px] font-semibold text-slate-600">중복 결제 의심</div>
               <div class="text-base font-bold ${dups.length ? 'text-rose-700' : 'text-emerald-700'} num-tabular">${dups.length}건</div>
               <div class="text-[11px] text-slate-600 truncate">
-                ${dups.length ? escapeHtml(dups.slice(0, 2).map(d => `${d.title}(${formatKRW(d.amount)})`).join(', ')) : '동일 날짜·금액 중복 없음 ✓'}
+                ${dups.length ? escapeHtml(dups.slice(0, 2).map(d => `${getDisplayTxTitle(d)}(${formatKRW(d.amount)})`).join(', ')) : '동일 날짜·금액 중복 없음 ✓'}
               </div>
               ${dups.length ? `<button type="button" data-action="go-tab-tx" class="text-[10px] font-bold text-rose-700 underline">내역에서 확인하기 →</button>` : ''}
             </div>
@@ -5151,7 +5192,7 @@ function doPost(e) {
               <div class="text-[11px] font-semibold text-slate-600">향후 7일 예정 할부</div>
               <div class="text-base font-bold text-indigo-800 num-tabular">${upcomingInst.length}건 · ${formatKRW(upcomingSum)}</div>
               <div class="text-[11px] text-slate-600 truncate">
-                ${upcomingInst.length ? escapeHtml(upcomingInst.slice(0, 2).map(t => `${t.date.slice(5)} ${t.title}`).join(', ')) : '향후 7일 내 예정 할부 없음'}
+                ${upcomingInst.length ? escapeHtml(upcomingInst.slice(0, 2).map(t => `${t.date.slice(5)} ${getDisplayTxTitle(t)}`).join(', ')) : '향후 7일 내 예정 할부 없음'}
               </div>
             </div>
           </div>
