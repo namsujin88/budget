@@ -263,6 +263,10 @@
           <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
           로컬
         </button>
+        <button id="mobileTopFixedBtn" type="button" data-action="go-fixed-tab" class="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 transition whitespace-nowrap shrink-0">
+          <span>🔁</span>
+          <span>고정지출</span>
+        </button>
         <span id="networkStatusBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 whitespace-nowrap shrink-0">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
           오프라인 · 로컬저장
@@ -289,6 +293,10 @@
         <button type="button" data-tab="calendar" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition whitespace-nowrap shrink-0">캘린더</button>
         <button type="button" data-tab="transactions" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition whitespace-nowrap shrink-0">거래 내역</button>
         <button type="button" data-tab="budget" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition whitespace-nowrap shrink-0">예산 · 목표</button>
+        <button id="desktopFixedNavBtn" type="button" data-action="go-fixed-tab" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+          <span>🔁</span>
+          <span>고정지출</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -304,17 +312,17 @@
           </div>
           <span>AI 한 줄 기록</span>
         </div>
-        <div class="flex-1 flex gap-2">
+        <div class="flex-1 min-w-0 flex gap-2">
           <input
             id="quickAiInput"
             type="text"
             placeholder="예: 어제 아내가 이마트에서 장보기 84,500원 공동카드"
-            class="flex-1 bg-white border border-indigo-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
+            class="flex-1 min-w-0 bg-white border border-indigo-200 rounded-xl px-3 sm:px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
           />
           <button
             id="quickAiSubmitBtn"
             type="button"
-            class="px-4 py-2.5 rounded-xl ai-gradient text-white text-sm font-semibold hover:opacity-95 transition shadow-sm shrink-0 flex items-center gap-1.5"
+            class="px-3 sm:px-4 py-2.5 rounded-xl ai-gradient text-white text-sm font-semibold hover:opacity-95 transition shadow-sm shrink-0 flex items-center gap-1.5 whitespace-nowrap"
           >
             <i data-lucide="sparkles" class="w-4 h-4"></i>
             <span>자동 입력</span>
@@ -726,7 +734,10 @@
               </h2>
               <p class="text-xs text-slate-500 mt-1">아파트 관리비, 통신비, 구독료 등을 이번 달에 한 번에 등록합니다.</p>
             </div>
-            <button id="applyAllFixedBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">모두 반영</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-action="go-fixed-tab" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition whitespace-nowrap">추적 화면 →</button>
+              <button id="applyAllFixedBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">모두 반영</button>
+            </div>
           </div>
           <form id="fixedExpenseForm" class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70 grid grid-cols-12 gap-2">
             <input id="fixedTitleInput" type="text" required placeholder="고정비 이름 (예: 인터넷, 학원비)" class="col-span-7 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs" />
@@ -840,8 +851,23 @@
       </div>
     </section>
 
-    <!-- VIEW 4: BUDGET & GOALS -->
-    <section id="view-budget" class="tab-view hidden space-y-6 animate-fade-up">
+    <!-- VIEW 4: BUDGET, GOALS & FIXED EXPENSES -->
+    <section id="view-budget" class="tab-view hidden space-y-5 animate-fade-up">
+      <!-- Subtab Switcher: 예산·목표 / 고정지출 -->
+      <div class="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-xs grid grid-cols-2 gap-1.5" role="tablist" aria-label="예산 및 고정지출 하위 탭">
+        <button id="budgetSubtabOverviewBtn" type="button" role="tab" data-budget-subtab="overview" class="budget-subtab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>📊</span>
+          <span>예산 · 목표</span>
+        </button>
+        <button id="budgetSubtabFixedBtn" type="button" role="tab" data-budget-subtab="fixed" class="budget-subtab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>🔁</span>
+          <span>고정지출</span>
+          <span id="fixedSubtabBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular"></span>
+        </button>
+      </div>
+
+      <!-- SUBTAB 1: BUDGET, GOALS, CARDS, WISHLIST -->
+      <div id="budgetOverviewPane" class="space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Category Budgets -->
         <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
@@ -956,6 +982,56 @@
           <button type="submit" class="sm:col-span-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold py-2 transition">고민함 추가</button>
         </form>
         <div id="wishlistContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+      </div>
+
+      <!-- SUBTAB 2: FIXED EXPENSES MONTHLY TRACKER -->
+      <div id="budgetFixedPane" class="hidden space-y-4">
+        <!-- Header & Primary Actions -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                  <span>🔁</span>
+                  <span>고정지출 자동 출금 추적</span>
+                </h2>
+                <span id="fixedMonthPill" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[11px] font-bold num-tabular"></span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">매달 반복되는 고정비를 등록하면 선택된 월의 실제 거래 내역과 자동 대조해 출금 여부·금액 변동을 추적해요.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="fixedRecordAllPendingBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold transition whitespace-nowrap">미기록 일괄 기록</button>
+              <button id="openFixedModalBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition whitespace-nowrap inline-flex items-center gap-1">
+                <span>+ 고정지출 추가</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Top Summary Cards -->
+          <div id="fixedSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"></div>
+
+          <!-- Filter Controls: Mode Scope & Status Chips -->
+          <div class="pt-1 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+              <button type="button" data-fixed-status-filter="all" class="fixed-status-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0">전체</button>
+              <button type="button" data-fixed-status-filter="done" class="fixed-status-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0">완료</button>
+              <button type="button" data-fixed-status-filter="changed" class="fixed-status-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0">금액 변동</button>
+              <button type="button" data-fixed-status-filter="upcoming" class="fixed-status-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0">예정</button>
+              <button type="button" data-fixed-status-filter="overdue" class="fixed-status-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0">미확인/지연</button>
+              <button type="button" data-fixed-status-filter="paused" class="fixed-status-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0">일시중지</button>
+            </div>
+            <div class="inline-flex items-center bg-slate-100 rounded-full p-0.5 self-start sm:self-auto shrink-0">
+              <button type="button" data-fixed-mode-filter="current" class="fixed-mode-filter-btn px-2.5 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap">현재 모드</button>
+              <button type="button" data-fixed-mode-filter="all" class="fixed-mode-filter-btn px-2.5 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap">가정+미용실</button>
+              <button type="button" data-fixed-mode-filter="home" class="fixed-mode-filter-btn px-2.5 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap">🏠 가정</button>
+              <button type="button" data-fixed-mode-filter="salon" class="fixed-mode-filter-btn px-2.5 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap">✂️ 미용실</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fixed Expense Tracking Cards -->
+        <div id="fixedTrackerList" class="space-y-3"></div>
       </div>
     </section>
   </main>
@@ -1135,6 +1211,108 @@
           <span>수정하기</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Fixed Expense -->
+  <div id="fixedExpenseModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="fixedModalTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 pb-6 sm:pb-5 shadow-xl space-y-4 animate-fade-up max-h-[90vh] overflow-y-auto">
+      <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto -mt-1 sm:hidden" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="fixedModalTitle" class="text-base font-bold text-slate-900">고정지출 항목 추가</h3>
+        <button id="closeFixedModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition" aria-label="닫기">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="fixedExpenseModalForm" class="space-y-3">
+        <input id="fxEditId" type="hidden" />
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="fxTitle">항목명</label>
+          <input id="fxTitle" type="text" required maxlength="60" placeholder="예: 아파트 관리비, 부부 통신비, 넷플릭스" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fxAmount">예상 금액 (원)</label>
+            <input id="fxAmount" type="number" inputmode="numeric" min="1" required placeholder="0" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold num-tabular" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fxDay">매월 결제일 (1~31)</label>
+            <input id="fxDay" type="number" inputmode="numeric" min="1" max="31" required value="25" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold num-tabular" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fxLedgerMode">모드 구분</label>
+            <select id="fxLedgerMode" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
+              <option value="home">🏠 가정 가계부</option>
+              <option value="salon">✂️ 미용실 경영</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fxCategory">카테고리</label>
+            <select id="fxCategory" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fxPayment">결제수단</label>
+            <select id="fxPayment" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
+              <optgroup label="신용카드">
+                <option value="삼성카드">삼성카드</option>
+                <option value="현대카드(스타벅스)">현대카드(스타벅스)</option>
+                <option value="현대카드(하이패스)">현대카드(하이패스)</option>
+                <option value="우리카드(넥센타이어)">우리카드(넥센타이어)</option>
+                <option value="우리카드(루틴)">우리카드(루틴)</option>
+                <option value="신한카드">신한카드</option>
+                <option value="국민카드">국민카드</option>
+              </optgroup>
+              <optgroup label="체크카드">
+                <option value="체크카드(카카오뱅크)">체크카드(카카오뱅크)</option>
+                <option value="체크카드(우리네이버카드)">체크카드(우리네이버카드)</option>
+                <option value="체크카드(신한은행)">체크카드(신한은행)</option>
+                <option value="체크카드(토스뱅크)">체크카드(토스뱅크)</option>
+                <option value="체크카드(케이뱅크)">체크카드(케이뱅크)</option>
+              </optgroup>
+              <optgroup label="은행 계좌">
+                <option value="신한은행(급여통장)">신한은행(급여통장)</option>
+                <option value="신한은행(마이너스통장)">신한은행(마이너스통장)</option>
+              </optgroup>
+              <optgroup label="기타 결제수단">
+                <option value="현금/계좌이체">현금/계좌이체</option>
+                <option value="지역화폐/상품권">지역화폐/상품권</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="fxMember">담당자</label>
+            <select id="fxMember" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
+              <option value="shared">공동</option>
+              <option value="husband">남편</option>
+              <option value="wife">아내</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="fxKeywords">자동 매칭 키워드 (쉼표로 여러 개)</label>
+          <input id="fxKeywords" type="text" maxlength="120" placeholder="예: 관리비, 아파트관리비, KT, 통신요금" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          <p class="text-[11px] text-slate-400 mt-1">비워 두면 항목명으로 자동 대조하며, 쉼표(,)로 여러 키워드를 등록하면 더 정확히 매칭돼요.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="fxMemo">메모 (선택)</label>
+          <input id="fxMemo" type="text" maxlength="100" placeholder="예: 자동이체 계좌, 해지 예정일 등" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+        </div>
+        <label class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-slate-800">매월 자동 추적 활성화</div>
+            <div class="text-[11px] text-slate-500">끄면 일시중지 상태로 보관되고 월별 예상액에서 제외돼요.</div>
+          </div>
+          <input id="fxActive" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0" />
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelFixedModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">저장하기</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1424,6 +1602,7 @@
         return {
           currentMonth: todayStr.slice(0, 7),
           activeTab: 'dashboard',
+          budgetSubTab: 'overview', // 'overview' | 'fixed'
           ledgerMode: 'home', // 'home' | 'salon'
           salonTransactions: [],
           memberFilter: 'all',
@@ -1476,10 +1655,10 @@
             { id: 'r8', keyword: '주유소', category: '교통/차량', member: 'husband' },
           ],
           fixedExpenses: [
-            { id: 'f1', title: '아파트 관리비', amount: 235000, category: '주거/통신', member: 'shared', payment: '우리카드(루틴)', day: 25 },
-            { id: 'f2', title: '부부 통신비 + 인터넷', amount: 118000, category: '주거/통신', member: 'shared', payment: '우리카드(루틴)', day: 15 },
-            { id: 'f3', title: '구독료(쿠팡와우·네이버·배민)', amount: 18000, category: '주거/통신', member: 'shared', payment: '삼성카드', day: 10 },
-            { id: 'f4', title: '실손/건강보험 (부부)', amount: 145000, category: '기타', member: 'shared', payment: '신한은행(급여통장)', day: 20 },
+            { id: 'f1', title: '아파트 관리비', amount: 235000, category: '주거/통신', member: 'shared', payment: '우리카드(루틴)', day: 25, ledgerMode: 'home', keywords: '아파트 관리비, 관리비', memo: '', active: true },
+            { id: 'f2', title: '부부 통신비 + 인터넷', amount: 118000, category: '주거/통신', member: 'shared', payment: '우리카드(루틴)', day: 15, ledgerMode: 'home', keywords: '통신비, 인터넷, SKT, KT, LGU+', memo: '', active: true },
+            { id: 'f3', title: '구독료(쿠팡와우·네이버·배민)', amount: 18000, category: '주거/통신', member: 'shared', payment: '삼성카드', day: 10, ledgerMode: 'home', keywords: '구독, 쿠팡와우, 네이버플러스, 배민클럽', memo: '', active: true },
+            { id: 'f4', title: '실손/건강보험 (부부)', amount: 145000, category: '생활비', member: 'shared', payment: '신한은행(급여통장)', day: 20, ledgerMode: 'home', keywords: '보험, 실손, 건강보험', memo: '', active: true },
           ],
           cardBenefits: [
             { id: 'cb1', name: '삼성카드', t1: 300000, t2: 600000, t3: 1000000, note: '주력 생활비 카드' },
@@ -1503,6 +1682,50 @@
         };
       }
 
+      const LEGACY_CAT_MAP = {
+        '식비/장보기': '식비', '외식/카페': '식비',
+        '주거/공과금': '주거/통신', '구독/통신': '주거/통신',
+        '교통/주유': '교통/차량', '교육비': '교육', '문화/여행': '문화/여가',
+        '생활용품': '생활비', '의료/건강': '기타', '쇼핑/미용': '기타',
+      };
+      const LEGACY_PAY_MAP = {
+        '공동 생활비 카드': '삼성카드', '남편 카드': '삼성카드', '아내 카드': '우리카드(루틴)', '계좌이체': '신한은행(급여통장)', '현금': '현금/계좌이체',
+      };
+
+      function normalizeFixedExpense(f, idx = 0) {
+        const src = (f && typeof f === 'object') ? f : {};
+        const dayNum = Math.min(31, Math.max(1, parseInt(src.day, 10) || 25));
+        const amountNum = Math.max(0, Math.round(Number(src.amount) || 0));
+        const mode = src.ledgerMode === 'salon' ? 'salon' : 'home';
+        const rawCat = String(src.category || (mode === 'salon' ? '임대료/관리비' : '주거/통신'));
+        const cat = LEGACY_CAT_MAP[rawCat] || rawCat;
+        const rawPay = String(src.payment || '우리카드(루틴)');
+        const pay = LEGACY_PAY_MAP[rawPay] || rawPay;
+        const member = ['shared', 'husband', 'wife'].includes(src.member) ? src.member : 'shared';
+        const kw = Array.isArray(src.keywords)
+          ? src.keywords.map(k => String(k || '').trim()).filter(Boolean).join(', ')
+          : String(src.keywords || '').trim();
+        return {
+          ...src,
+          id: String(src.id || ('f_' + Date.now() + '_' + idx)),
+          title: String(src.title || '').trim() || '고정지출',
+          amount: amountNum,
+          day: dayNum,
+          category: cat,
+          member,
+          payment: pay,
+          ledgerMode: mode,
+          keywords: kw,
+          memo: String(src.memo || '').trim(),
+          active: src.active !== false,
+        };
+      }
+
+      function normalizeFixedExpensesList(list) {
+        if (!Array.isArray(list)) return [];
+        return list.filter(x => x && typeof x === 'object').map((x, idx) => normalizeFixedExpense(x, idx));
+      }
+
       const PENDING_SYNC_STORAGE_KEY = 'hasPendingSync';
       let state = loadState();
       let quickAiDraft = null;
@@ -1515,6 +1738,8 @@
       let sixMonthChartInstance = null;
       let confirmCallback = null;
       let txFormType = 'expense';
+      let fixedStatusFilter = 'all';
+      let fixedModeFilter = 'current';
 
       function loadState() {
         try {
@@ -1524,6 +1749,9 @@
             const parsed = JSON.parse(raw);
             const merged = { ...getDefaultState(), ...parsed };
             merged.hasPendingSync = Boolean(merged.hasPendingSync || pendingFlag);
+            if (!['overview', 'fixed'].includes(merged.budgetSubTab)) {
+              merged.budgetSubTab = 'overview';
+            }
             merged.profile = {
               husband: (merged.profile && merged.profile.husband) ? merged.profile.husband : '남편',
               wife: (merged.profile && merged.profile.wife) ? merged.profile.wife : '아내',
@@ -1534,34 +1762,21 @@
             if (Array.isArray(merged.cardBenefits) && !merged.cardBenefits.some(c => c.name === '현대카드(하이패스)')) {
               merged.cardBenefits.push({ id: 'cb7', name: '현대카드(하이패스)', t1: 100000, t2: 300000, t3: 500000, note: '고속도로 하이패스 전용' });
             }
-            const legacyCatMap = {
-              '식비/장보기': '식비', '외식/카페': '식비',
-              '주거/공과금': '주거/통신', '구독/통신': '주거/통신',
-              '교통/주유': '교통/차량', '교육비': '교육', '문화/여행': '문화/여가',
-              '생활용품': '생활비', '의료/건강': '기타', '쇼핑/미용': '기타',
-            };
-            const legacyPayMap = {
-              '공동 생활비 카드': '삼성카드', '남편 카드': '삼성카드', '아내 카드': '우리카드(루틴)', '계좌이체': '신한은행(급여통장)', '현금': '현금/계좌이체',
-            };
             if (Array.isArray(merged.favorites)) {
               merged.favorites = merged.favorites.map(f => ({
                 ...f,
-                category: legacyCatMap[f.category] || f.category,
-                payment: legacyPayMap[f.payment] || f.payment,
+                category: LEGACY_CAT_MAP[f.category] || f.category,
+                payment: LEGACY_PAY_MAP[f.payment] || f.payment,
               }));
             }
             if (Array.isArray(merged.rules)) {
               merged.rules = merged.rules.map(r => ({
                 ...r,
-                category: legacyCatMap[r.category] || r.category,
+                category: LEGACY_CAT_MAP[r.category] || r.category,
               }));
             }
             if (Array.isArray(merged.fixedExpenses)) {
-              merged.fixedExpenses = merged.fixedExpenses.map(f => ({
-                ...f,
-                category: legacyCatMap[f.category] || f.category,
-                payment: legacyPayMap[f.payment] || f.payment,
-              }));
+              merged.fixedExpenses = normalizeFixedExpensesList(merged.fixedExpenses);
             }
             return merged;
           }
@@ -1885,6 +2100,7 @@
           const keepDarkMode = prevState.darkMode;
           const keepPrivacyMode = prevState.privacyMode;
           const keepActiveTab = prevState.activeTab;
+          const keepBudgetSubTab = prevState.budgetSubTab || 'overview';
           const keepLedgerMode = prevState.ledgerMode || 'home';
           const keepMemberFilter = prevState.memberFilter || 'all';
           const keepRatio = prevState.settlementRatio || '5:5';
@@ -1909,7 +2125,7 @@
             settlementRatio: ['5:5', '6:4', '7:3'].includes(remote.settlementRatio) ? remote.settlementRatio : keepRatio,
             budgets: (remote.budgets && typeof remote.budgets === 'object' && Object.keys(remote.budgets).length > 0) ? remote.budgets : (prevState.budgets || defaults.budgets),
             rules: (Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : (prevState.rules || defaults.rules),
-            fixedExpenses: (Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : (prevState.fixedExpenses || defaults.fixedExpenses),
+            fixedExpenses: normalizeFixedExpensesList((Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : (prevState.fixedExpenses || defaults.fixedExpenses)),
             goals: (Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : (prevState.goals || defaults.goals),
             transactions: remote.transactions,
             salonTransactions: Array.isArray(remote.salonTransactions) ? remote.salonTransactions : (prevState.salonTransactions || []),
@@ -1918,6 +2134,7 @@
             darkMode: keepDarkMode,
             privacyMode: keepPrivacyMode,
             activeTab: keepActiveTab,
+            budgetSubTab: keepBudgetSubTab,
             ledgerMode: keepLedgerMode,
             memberFilter: keepMemberFilter,
             lastSheetSyncAt: nowIso,
@@ -3256,12 +3473,27 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
         renderSheetSyncUi();
 
+        const isFixedSubActive = state.activeTab === 'budget' && state.budgetSubTab === 'fixed';
         document.querySelectorAll('.nav-tab').forEach(btn => {
-          const active = btn.dataset.tab === state.activeTab;
+          let active = false;
+          if (btn.id === 'desktopFixedNavBtn') {
+            active = isFixedSubActive;
+          } else if (btn.dataset.tab === 'budget') {
+            active = state.activeTab === 'budget' && !isFixedSubActive;
+          } else {
+            active = btn.dataset.tab === state.activeTab;
+          }
           btn.className = active
             ? 'nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition bg-indigo-50 text-indigo-700 flex items-center gap-1.5 whitespace-nowrap shrink-0'
             : 'nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap shrink-0';
         });
+
+        const mobileFixedBtn = document.getElementById('mobileTopFixedBtn');
+        if (mobileFixedBtn) {
+          mobileFixedBtn.className = isFixedSubActive
+            ? 'lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white border border-indigo-600 transition whitespace-nowrap shrink-0'
+            : 'lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 transition whitespace-nowrap shrink-0';
+        }
 
         document.querySelectorAll('.mobile-nav-tab').forEach(btn => {
           const active = btn.dataset.tab === state.activeTab;
@@ -3950,28 +4182,40 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
         // Fixed expenses
         const fixedEl = document.getElementById('fixedExpensesList');
-        const monthTxs = getMonthTransactions(true);
-        fixedEl.innerHTML = state.fixedExpenses.length === 0
+        const fixedEvaluated = evaluateFixedExpensesForMonth(state.currentMonth);
+        fixedEl.innerHTML = fixedEvaluated.length === 0
           ? '<div class="py-5 text-center text-xs text-slate-400">등록된 고정비가 없습니다. 위에서 항목을 추가해 보세요.</div>'
-          : state.fixedExpenses.map(f => {
-          const alreadyAdded = monthTxs.some(t => t.title === f.title && t.amount === f.amount);
+          : fixedEvaluated.map(ev => {
+          const f = ev.item;
+          const alreadyAdded = Boolean(ev.matchedTx);
+          const paused = !f.active;
+          const statusChip = paused
+            ? '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-500 text-[10px] font-semibold">일시중지</span>'
+            : ev.status === 'done'
+              ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-semibold">완료</span>'
+              : ev.status === 'changed'
+                ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">변동</span>'
+                : '';
           return `
-            <div class="p-3 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2 bg-slate-50/50">
+            <div class="p-3 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2 bg-slate-50/50 ${paused ? 'opacity-65' : ''}">
               <div class="min-w-0">
-                <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${escapeHtml(f.title)}</div>
-                <div class="text-[11px] text-slate-500 num-tabular">매월 ${f.day}일 · ${escapeHtml(f.category)}${f.payment ? ` · ${escapeHtml(f.payment)}` : ''} · ${formatKRW(f.amount)}</div>
+                <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate flex items-center gap-1.5">
+                  <span class="truncate">${escapeHtml(f.title)}</span>
+                  ${statusChip}
+                </div>
+                <div class="text-[11px] text-slate-500 num-tabular">${f.ledgerMode === 'salon' ? '✂️' : '🏠'} 매월 ${f.day}일 · ${escapeHtml(f.category)}${f.payment ? ` · ${escapeHtml(f.payment)}` : ''} · ${formatKRW(f.amount)}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   data-action="apply-fixed"
-                  data-id="${f.id}"
-                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition ${alreadyAdded ? 'bg-slate-200 text-slate-500' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}"
+                  data-id="${escapeHtml(f.id)}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition ${alreadyAdded || paused ? 'bg-slate-200 text-slate-500' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}"
                 >
-                  ${alreadyAdded ? '반영됨' : '이번 달 추가'}
+                  ${paused ? '중지됨' : alreadyAdded ? '반영됨' : '이번 달 추가'}
                 </button>
-                <button type="button" data-action="delete-fixed" data-id="${f.id}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="고정비 삭제">
-                  <i data-lucide="x" class="w-4 h-4"></i>
+                <button type="button" data-action="delete-fixed" data-id="${escapeHtml(f.id)}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="고정비 삭제">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
               </div>
             </div>`;
@@ -4177,6 +4421,583 @@ function doPost(e) {
               </div>`;
           }).join('');
         }
+
+        renderFixedExpensesView();
+      }
+
+      function getExpenseCategoriesForMode(mode) {
+        const cc = ensureCustomCategories();
+        return mode === 'salon'
+          ? [...SALON_EXPENSE_CATEGORIES, ...(cc.salon.expense || [])]
+          : [...EXPENSE_CATEGORIES, ...(cc.home.expense || [])];
+      }
+
+      function getTransactionsArrayByLedgerMode(mode) {
+        if (mode === 'salon') {
+          if (!Array.isArray(state.salonTransactions)) state.salonTransactions = [];
+          return state.salonTransactions;
+        }
+        if (!Array.isArray(state.transactions)) state.transactions = [];
+        return state.transactions;
+      }
+
+      function getDaysInYearMonth(ym) {
+        const parts = String(ym || '').split('-').map(Number);
+        if (parts.length < 2 || !parts[0] || !parts[1]) return 30;
+        return new Date(parts[0], parts[1], 0).getDate();
+      }
+
+      function parseLocalDateOnly(dateStr) {
+        const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return null;
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      }
+
+      function extractFixedMatchTokens(title) {
+        const stopWords = new Set(['부부', '매월', '고정', '고정비', '자동', '자동이체', '결제', '비용', '요금', '납부', '카드', '계좌']);
+        return String(title || '')
+          .toLowerCase()
+          .split(/[\s()\[\]·,./+_\-]+/)
+          .map(s => s.trim())
+          .filter(s => s.length >= 2 && !stopWords.has(s));
+      }
+
+      function scoreFixedTxMatch(item, tx, dueDay) {
+        if (!tx || tx.type !== 'expense') return 0;
+        if (tx.fixedExpenseId && tx.fixedExpenseId === item.id) return 2000;
+
+        const disp = String(getDisplayTxTitle(tx) || '');
+        const raw = String(tx.title || '');
+        const memo = String(tx.memo || '');
+        const haystack = `${disp} ${raw} ${memo}`.toLowerCase();
+        const haystackCompact = haystack.replace(/\s+/g, '');
+
+        const keywords = String(item.keywords || '')
+          .split(/[,，;\n]+/)
+          .map(k => k.trim().toLowerCase())
+          .filter(Boolean);
+
+        let textScore = 0;
+        let matchedByKeyword = false;
+
+        for (const kw of keywords) {
+          const kwCompact = kw.replace(/\s+/g, '');
+          if (kw.length >= 1 && (haystack.includes(kw) || (kwCompact.length >= 2 && haystackCompact.includes(kwCompact)))) {
+            textScore = Math.max(textScore, 240 + Math.min(40, kw.length * 4));
+            matchedByKeyword = true;
+          }
+        }
+
+        const titleLower = String(item.title || '').trim().toLowerCase();
+        const titleCompact = titleLower.replace(/\s+/g, '');
+        if (titleCompact.length >= 2 && (haystack.includes(titleLower) || haystackCompact.includes(titleCompact))) {
+          textScore = Math.max(textScore, 210);
+          matchedByKeyword = true;
+        }
+
+        const amt = Number(tx.amount) || 0;
+        const expAmt = Number(item.amount) || 0;
+        const absDiff = Math.abs(amt - expAmt);
+        const relDiff = expAmt > 0 ? absDiff / expAmt : 1;
+        const withinAmountTol = expAmt > 0 && (absDiff <= Math.max(30000, expAmt * 0.45));
+
+        if (!matchedByKeyword) {
+          const tokens = extractFixedMatchTokens(item.title);
+          if (tokens.length > 0) {
+            const hits = tokens.filter(tok => haystack.includes(tok) || haystackCompact.includes(tok));
+            if (hits.length >= 2 || (hits.length === 1 && (tokens.length === 1 || withinAmountTol))) {
+              textScore = Math.max(textScore, 120 + hits.length * 30);
+            }
+          }
+        }
+
+        if (textScore === 0) return 0;
+
+        let bonus = 0;
+        if (expAmt > 0 && absDiff === 0) bonus += 120;
+        else if (expAmt > 0 && relDiff <= 0.1) bonus += 65;
+        else if (expAmt > 0 && relDiff <= 0.3) bonus += 35;
+        else if (expAmt > 0 && relDiff <= 0.6) bonus += 15;
+
+        if (item.payment && tx.payment && tx.payment === item.payment) bonus += 25;
+        if (item.category && tx.category && tx.category === item.category) bonus += 15;
+
+        const txDay = parseInt(String(tx.date || '').slice(8, 10), 10) || dueDay;
+        bonus += Math.max(0, 15 - Math.abs(txDay - dueDay));
+
+        return textScore + bonus;
+      }
+
+      function evaluateFixedExpensesForMonth(ym = state.currentMonth, sourceItems = null) {
+        const normalized = normalizeFixedExpensesList(sourceItems || state.fixedExpenses || []);
+        const daysInMonth = getDaysInYearMonth(ym);
+        const todayDate = getLocalTodayDate();
+        const todayStr = getLocalTodayStr();
+
+        const resultsById = new Map();
+        const modes = ['home', 'salon'];
+
+        modes.forEach(mode => {
+          const modeItems = normalized.filter(f => f.ledgerMode === mode);
+          const monthExpenses = getTransactionsArrayByLedgerMode(mode).filter(
+            t => t && t.type === 'expense' && String(t.date || '').startsWith(ym)
+          );
+
+          const matchedTxByItemId = new Map();
+          const claimedTxIds = new Set();
+
+          // Pass 1: Direct fixedExpenseId links (active items first)
+          modeItems.forEach(item => {
+            if (!item.active) return;
+            const direct = monthExpenses.find(t => t.fixedExpenseId === item.id && !claimedTxIds.has(t.id));
+            if (direct) {
+              matchedTxByItemId.set(item.id, direct);
+              claimedTxIds.add(direct.id);
+            }
+          });
+
+          // Pass 2: Greedy best-score 1:1 matching for remaining active items
+          const candidates = [];
+          modeItems.forEach(item => {
+            if (!item.active || matchedTxByItemId.has(item.id)) return;
+            const dueDay = Math.min(item.day, daysInMonth);
+            monthExpenses.forEach(tx => {
+              if (claimedTxIds.has(tx.id)) return;
+              const score = scoreFixedTxMatch(item, tx, dueDay);
+              if (score > 0) {
+                candidates.push({ itemId: item.id, tx, score });
+              }
+            });
+          });
+          candidates.sort((a, b) => b.score - a.score);
+          candidates.forEach(cand => {
+            if (matchedTxByItemId.has(cand.itemId) || claimedTxIds.has(cand.tx.id)) return;
+            matchedTxByItemId.set(cand.itemId, cand.tx);
+            claimedTxIds.add(cand.tx.id);
+          });
+
+          modeItems.forEach(item => {
+            const dueDay = Math.min(item.day, daysInMonth);
+            const dueDateStr = `${ym}-${String(dueDay).padStart(2, '0')}`;
+            const dueDateObj = parseLocalDateOnly(dueDateStr);
+            const dayDiff = dueDateObj ? Math.round((dueDateObj - todayDate) / (1000 * 60 * 60 * 24)) : 0;
+            const matchedTx = item.active ? (matchedTxByItemId.get(item.id) || null) : null;
+            const expectedAmount = Number(item.amount) || 0;
+            const actualAmount = matchedTx ? (Number(matchedTx.amount) || 0) : 0;
+            const diff = matchedTx ? (actualAmount - expectedAmount) : 0;
+
+            let status = 'upcoming';
+            let dLabel = '';
+            if (!item.active) {
+              status = 'paused';
+              dLabel = '일시중지';
+            } else if (matchedTx) {
+              status = diff === 0 ? 'done' : 'changed';
+              dLabel = diff === 0 ? '금액 일치' : (diff > 0 ? `+${formatKRW(diff)}` : `-${formatKRW(Math.abs(diff))}`);
+            } else if (dueDateStr >= todayStr) {
+              status = 'upcoming';
+              dLabel = dayDiff === 0 ? 'D-Day' : `D-${dayDiff}`;
+            } else {
+              status = 'overdue';
+              dLabel = dayDiff < 0 ? `D+${Math.abs(dayDiff)} 지연` : '미확인';
+            }
+
+            resultsById.set(item.id, {
+              item,
+              status,
+              matchedTx,
+              expectedAmount,
+              actualAmount,
+              diff,
+              dueDay,
+              dueDateStr,
+              dayDiff,
+              dLabel,
+            });
+          });
+        });
+
+        return normalized.map(item => resultsById.get(item.id)).filter(Boolean);
+      }
+
+      function renderFixedExpensesView() {
+        const subtab = state.budgetSubTab === 'fixed' ? 'fixed' : 'overview';
+        const overviewPane = document.getElementById('budgetOverviewPane');
+        const fixedPane = document.getElementById('budgetFixedPane');
+        if (overviewPane) overviewPane.classList.toggle('hidden', subtab !== 'overview');
+        if (fixedPane) fixedPane.classList.toggle('hidden', subtab !== 'fixed');
+
+        document.querySelectorAll('.budget-subtab-btn').forEach(btn => {
+          const active = btn.dataset.budgetSubtab === subtab;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.className = active
+            ? 'budget-subtab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap bg-indigo-600 text-white shadow-xs'
+            : 'budget-subtab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100';
+        });
+
+        const allEvaluated = evaluateFixedExpensesForMonth(state.currentMonth);
+        const activeLedger = state.ledgerMode === 'salon' ? 'salon' : 'home';
+        const curModeActiveEvals = allEvaluated.filter(e => e.item.ledgerMode === activeLedger && e.item.active);
+
+        // Update subtab badge (always reflects current ledger mode so user sees status from Budget tab too)
+        const subtabBadge = document.getElementById('fixedSubtabBadge');
+        if (subtabBadge) {
+          const overdueCnt = curModeActiveEvals.filter(e => e.status === 'overdue').length;
+          const upcomingCnt = curModeActiveEvals.filter(e => e.status === 'upcoming').length;
+          if (curModeActiveEvals.length === 0) {
+            subtabBadge.classList.add('hidden');
+          } else if (overdueCnt > 0) {
+            subtabBadge.classList.remove('hidden');
+            subtabBadge.className = subtab === 'fixed'
+              ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-rose-100 text-rose-700'
+              : 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-rose-500 text-white';
+            subtabBadge.textContent = `미확인 ${overdueCnt}`;
+          } else if (upcomingCnt > 0) {
+            subtabBadge.classList.remove('hidden');
+            subtabBadge.className = subtab === 'fixed'
+              ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-white/20 text-white'
+              : 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-sky-100 text-sky-700';
+            subtabBadge.textContent = `예정 ${upcomingCnt}`;
+          } else {
+            subtabBadge.classList.remove('hidden');
+            subtabBadge.className = subtab === 'fixed'
+              ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-emerald-100 text-emerald-700'
+              : 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-emerald-100 text-emerald-700';
+            subtabBadge.textContent = '완료';
+          }
+        }
+
+        const monthPill = document.getElementById('fixedMonthPill');
+        if (monthPill) {
+          const [y, m] = String(state.currentMonth || '').split('-');
+          monthPill.textContent = `${y}년 ${parseInt(m, 10) || 1}월 기준`;
+        }
+
+        // Apply mode scope filter
+        const scoped = allEvaluated.filter(e => {
+          if (fixedModeFilter === 'all') return true;
+          if (fixedModeFilter === 'home') return e.item.ledgerMode === 'home';
+          if (fixedModeFilter === 'salon') return e.item.ledgerMode === 'salon';
+          return e.item.ledgerMode === activeLedger;
+        });
+
+        // Update filter button styles
+        document.querySelectorAll('.fixed-mode-filter-btn').forEach(btn => {
+          const active = btn.dataset.fixedModeFilter === fixedModeFilter;
+          btn.className = active
+            ? 'fixed-mode-filter-btn px-2.5 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap bg-white text-indigo-700 shadow-xs'
+            : 'fixed-mode-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition whitespace-nowrap text-slate-500 hover:text-slate-800';
+        });
+
+        const statusCounts = {
+          all: scoped.length,
+          done: scoped.filter(e => e.status === 'done').length,
+          changed: scoped.filter(e => e.status === 'changed').length,
+          upcoming: scoped.filter(e => e.status === 'upcoming').length,
+          overdue: scoped.filter(e => e.status === 'overdue').length,
+          paused: scoped.filter(e => e.status === 'paused').length,
+        };
+        const statusLabels = {
+          all: '전체',
+          done: '완료',
+          changed: '금액 변동',
+          upcoming: '예정',
+          overdue: '미확인/지연',
+          paused: '일시중지',
+        };
+        document.querySelectorAll('.fixed-status-filter-btn').forEach(btn => {
+          const key = btn.dataset.fixedStatusFilter;
+          const active = key === fixedStatusFilter;
+          btn.textContent = `${statusLabels[key] || key} ${statusCounts[key] || 0}`;
+          btn.className = active
+            ? 'fixed-status-filter-btn px-2.5 py-1 rounded-full text-xs font-bold transition whitespace-nowrap shrink-0 bg-slate-900 text-white'
+            : 'fixed-status-filter-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+
+        // Summary cards
+        const activeScoped = scoped.filter(e => e.item.active);
+        const pausedScoped = scoped.filter(e => !e.item.active);
+        const completedScoped = activeScoped.filter(e => e.status === 'done' || e.status === 'changed');
+        const changedScoped = activeScoped.filter(e => e.status === 'changed');
+        const upcomingScoped = activeScoped.filter(e => e.status === 'upcoming');
+        const overdueScoped = activeScoped.filter(e => e.status === 'overdue');
+
+        const expectedTotal = activeScoped.reduce((s, e) => s + e.expectedAmount, 0);
+        const completedActualSum = completedScoped.reduce((s, e) => s + e.actualAmount, 0);
+        const completedExpectedSum = completedScoped.reduce((s, e) => s + e.expectedAmount, 0);
+        const completedDiff = completedActualSum - completedExpectedSum;
+        const upcomingSum = upcomingScoped.reduce((s, e) => s + e.expectedAmount, 0);
+        const overdueSum = overdueScoped.reduce((s, e) => s + e.expectedAmount, 0);
+
+        const summaryEl = document.getElementById('fixedSummaryCards');
+        if (summaryEl) {
+          summaryEl.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1 min-w-0">
+              <div class="text-[11px] font-semibold text-slate-500">총 고정비 예상액</div>
+              <div class="text-base sm:text-lg font-extrabold text-slate-900 num-tabular truncate">${formatKRW(expectedTotal)}</div>
+              <div class="text-[11px] text-slate-500 num-tabular">활성 ${activeScoped.length}건${pausedScoped.length > 0 ? ` · 중지 ${pausedScoped.length}건` : ''}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-1 min-w-0">
+              <div class="text-[11px] font-semibold text-emerald-700">출금 완료</div>
+              <div class="text-base sm:text-lg font-extrabold text-emerald-700 num-tabular truncate">${formatKRW(completedActualSum)}</div>
+              <div class="text-[11px] text-emerald-700/90 num-tabular">${completedScoped.length}건 완료${changedScoped.length > 0 ? ` (변동 ${changedScoped.length}건${completedDiff !== 0 ? ` ${completedDiff > 0 ? '+' : '-'}${formatKRW(Math.abs(completedDiff))}` : ''})` : ''}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/80 space-y-1 min-w-0">
+              <div class="text-[11px] font-semibold text-sky-700">출금 예정</div>
+              <div class="text-base sm:text-lg font-extrabold text-sky-700 num-tabular truncate">${formatKRW(upcomingSum)}</div>
+              <div class="text-[11px] text-sky-700/90 num-tabular">${upcomingScoped.length}건 대기 중</div>
+            </div>
+            <div class="p-3.5 rounded-xl ${overdueScoped.length > 0 ? 'bg-rose-50/80 border-rose-200' : 'bg-slate-50 border-slate-200/80'} border space-y-1 min-w-0">
+              <div class="text-[11px] font-semibold ${overdueScoped.length > 0 ? 'text-rose-700' : 'text-slate-500'}">미확인 · 지연</div>
+              <div class="text-base sm:text-lg font-extrabold ${overdueScoped.length > 0 ? 'text-rose-700' : 'text-slate-700'} num-tabular truncate">${formatKRW(overdueSum)}</div>
+              <div class="text-[11px] ${overdueScoped.length > 0 ? 'text-rose-700/90' : 'text-slate-500'} num-tabular">${overdueScoped.length}건 확인 필요</div>
+            </div>
+          `;
+        }
+
+        // Batch record button label
+        const pendingRecordableCount = upcomingScoped.length + overdueScoped.length;
+        const batchBtn = document.getElementById('fixedRecordAllPendingBtn');
+        if (batchBtn) {
+          batchBtn.disabled = pendingRecordableCount === 0;
+          batchBtn.className = pendingRecordableCount === 0
+            ? 'px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 text-xs font-semibold whitespace-nowrap cursor-not-allowed'
+            : 'px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold transition whitespace-nowrap';
+          batchBtn.textContent = pendingRecordableCount > 0 ? `미기록 일괄 기록 (${pendingRecordableCount})` : '모두 기록 완료';
+        }
+
+        // Filter & sort list (overdue -> upcoming -> changed -> done -> paused, then by payment day asc)
+        const statusOrder = { overdue: 0, upcoming: 1, changed: 2, done: 3, paused: 4 };
+        const filtered = scoped
+          .filter(e => fixedStatusFilter === 'all' || e.status === fixedStatusFilter)
+          .sort((a, b) => {
+            const so = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9);
+            if (so !== 0) return so;
+            return (a.item.day || 25) - (b.item.day || 25);
+          });
+
+        const listEl = document.getElementById('fixedTrackerList');
+        if (!listEl) return;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 border border-slate-200/80 text-center space-y-2">
+              <div class="text-2xl">🔁</div>
+              <div class="text-sm font-bold text-slate-800">${scoped.length === 0 ? '등록된 고정지출이 없어요' : '해당 조건의 고정지출 항목이 없어요'}</div>
+              <p class="text-xs text-slate-500">${scoped.length === 0 ? '관리비·통신비·구독료·보험료 등을 추가하면 매월 출금 여부를 자동으로 추적해요.' : '다른 상태 필터나 모드 범위를 선택해 확인해 보세요.'}</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(ev => {
+          const f = ev.item;
+          const catMeta = getCategoryMeta(f.category);
+          const modeBadge = f.ledgerMode === 'salon'
+            ? '<span class="px-1.5 py-0.5 rounded-md bg-pink-50 text-pink-700 border border-pink-200/80 text-[10px] font-bold">✂️ 미용실</span>'
+            : '<span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold">🏠 가정</span>';
+
+          let statusBadgeHtml = '';
+          let cardBorderClass = 'border-slate-200/80 bg-white';
+          if (ev.status === 'done') {
+            statusBadgeHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold whitespace-nowrap">✓ 완료</span>';
+            cardBorderClass = 'border-emerald-200/80 bg-white';
+          } else if (ev.status === 'changed') {
+            const diffStr = ev.diff > 0 ? `+${formatKRW(ev.diff)}` : `-${formatKRW(Math.abs(ev.diff))}`;
+            statusBadgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold whitespace-nowrap num-tabular">⚠ 금액 변동 (${diffStr})</span>`;
+            cardBorderClass = 'border-amber-200 bg-amber-50/20';
+          } else if (ev.status === 'upcoming') {
+            statusBadgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-bold whitespace-nowrap num-tabular">🗓 예정 · ${escapeHtml(ev.dLabel)}</span>`;
+          } else if (ev.status === 'overdue') {
+            statusBadgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold whitespace-nowrap num-tabular">❗ 미확인/지연 · ${escapeHtml(ev.dLabel)}</span>`;
+            cardBorderClass = 'border-rose-200 bg-rose-50/20';
+          } else {
+            statusBadgeHtml = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[11px] font-bold whitespace-nowrap">⏸ 일시중지</span>';
+            cardBorderClass = 'border-slate-200/70 bg-slate-50/70 opacity-75';
+          }
+
+          const keywordsList = String(f.keywords || '').split(/[,，;\n]+/).map(s => s.trim()).filter(Boolean);
+          const keywordsHtml = keywordsList.length > 0
+            ? `<div class="flex flex-wrap items-center gap-1">
+                 <span class="text-[10px] text-slate-400">매칭 키워드:</span>
+                 ${keywordsList.slice(0, 5).map(k => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium">#${escapeHtml(k)}</span>`).join('')}
+                 ${keywordsList.length > 5 ? `<span class="text-[10px] text-slate-400">+${keywordsList.length - 5}</span>` : ''}
+               </div>`
+            : '';
+
+          const matchedInfoHtml = ev.matchedTx
+            ? `<div class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-1.5">
+                 <span class="truncate min-w-0">매칭됨: <strong class="text-slate-800">${escapeHtml(getDisplayTxTitle(ev.matchedTx))}</strong> (${escapeHtml(ev.matchedTx.date)})</span>
+                 <span class="font-bold num-tabular ${ev.status === 'changed' ? 'text-amber-700' : 'text-emerald-700'} shrink-0">실제 ${formatKRW(ev.actualAmount)}</span>
+               </div>`
+            : '';
+
+          const memoHtml = f.memo
+            ? `<div class="text-[11px] text-slate-500 break-words">📝 ${escapeHtml(f.memo)}</div>`
+            : '';
+
+          const primaryActionBtn = ev.matchedTx
+            ? `<button type="button" data-action="view-fixed-matched-tx" data-tx-id="${escapeHtml(ev.matchedTx.id)}" data-ledger-mode="${escapeHtml(f.ledgerMode)}" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold transition inline-flex items-center gap-1 whitespace-nowrap">
+                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                 <span>매칭 내역 보기</span>
+               </button>`
+            : (f.active
+                ? `<button type="button" data-action="record-fixed-tx" data-id="${escapeHtml(f.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition inline-flex items-center gap-1 whitespace-nowrap shadow-xs">
+                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+                     <span>원클릭 기록</span>
+                   </button>`
+                : '');
+
+          return `
+            <div class="rounded-2xl p-4 border ${cardBorderClass} shadow-xs space-y-2.5">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                  <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-lg shrink-0">${escapeHtml(catMeta.icon)}</div>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${statusBadgeHtml}
+                      ${modeBadge}
+                      <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${getMemberBadgeClass(f.member)}">${escapeHtml(getMemberLabel(f.member))}</span>
+                    </div>
+                    <div class="text-sm font-bold text-slate-900 break-words leading-snug">${escapeHtml(f.title)}</div>
+                    <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 num-tabular">
+                      <span>매월 ${f.day}일</span>
+                      <span>·</span>
+                      <span>${escapeHtml(f.category)}</span>
+                      <span>·</span>
+                      <span>${escapeHtml(f.payment)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[10px] text-slate-400">예상 금액</div>
+                  <div class="text-sm sm:text-base font-extrabold text-slate-900 num-tabular">${formatKRW(ev.expectedAmount)}</div>
+                </div>
+              </div>
+              ${matchedInfoHtml}
+              ${keywordsHtml}
+              ${memoHtml}
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  ${primaryActionBtn}
+                  <button type="button" data-action="toggle-fixed-active" data-id="${escapeHtml(f.id)}" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition inline-flex items-center gap-1 whitespace-nowrap ${f.active ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}" title="${f.active ? '일시중지' : '다시 활성화'}">
+                    ${f.active
+                      ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg><span>일시중지</span>'
+                      : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>다시 활성화</span>'}
+                  </button>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="edit-fixed-item" data-id="${escapeHtml(f.id)}" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition" aria-label="고정지출 수정" title="수정">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+                  </button>
+                  <button type="button" data-action="delete-fixed-item" data-id="${escapeHtml(f.id)}" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" aria-label="고정지출 삭제" title="삭제">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function populateFixedCategorySelect(mode = 'home', selectedCat = '') {
+        const sel = document.getElementById('fxCategory');
+        if (!sel) return;
+        const cats = getExpenseCategoriesForMode(mode);
+        sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
+        if (selectedCat && cats.some(c => c.id === selectedCat)) {
+          sel.value = selectedCat;
+        } else if (selectedCat) {
+          const opt = document.createElement('option');
+          opt.value = selectedCat;
+          opt.textContent = selectedCat;
+          sel.appendChild(opt);
+          sel.value = selectedCat;
+        } else if (cats.length > 0) {
+          sel.value = mode === 'salon' ? cats[0].id : (cats.some(c => c.id === '주거/통신') ? '주거/통신' : cats[0].id);
+        }
+      }
+
+      function openFixedModal(item = null) {
+        const modal = document.getElementById('fixedExpenseModal');
+        if (!modal) return;
+        const normalized = item ? normalizeFixedExpense(item) : null;
+        const defaultMode = normalized ? normalized.ledgerMode : (isSalonMode() ? 'salon' : 'home');
+
+        document.getElementById('fixedModalTitle').textContent = normalized ? '고정지출 항목 수정' : '고정지출 항목 추가';
+        document.getElementById('fxEditId').value = normalized ? normalized.id : '';
+        document.getElementById('fxTitle').value = normalized ? normalized.title : '';
+        document.getElementById('fxAmount').value = normalized ? String(normalized.amount) : '';
+        document.getElementById('fxDay').value = normalized ? String(normalized.day) : '25';
+        document.getElementById('fxLedgerMode').value = defaultMode;
+        populateFixedCategorySelect(defaultMode, normalized ? normalized.category : '');
+
+        const paySel = document.getElementById('fxPayment');
+        const payVal = normalized ? normalized.payment : '우리카드(루틴)';
+        if (paySel) {
+          const hasPay = Array.from(paySel.options).some(o => o.value === payVal);
+          if (!hasPay && payVal) {
+            const opt = document.createElement('option');
+            opt.value = payVal;
+            opt.textContent = payVal;
+            paySel.appendChild(opt);
+          }
+          paySel.value = payVal;
+        }
+
+        const memSel = document.getElementById('fxMember');
+        if (memSel && memSel.options.length >= 3) {
+          memSel.options[1].textContent = getMemberLabel('husband');
+          memSel.options[2].textContent = getMemberLabel('wife');
+          memSel.value = normalized ? normalized.member : 'shared';
+        }
+
+        document.getElementById('fxKeywords').value = normalized ? normalized.keywords : '';
+        document.getElementById('fxMemo').value = normalized ? normalized.memo : '';
+        document.getElementById('fxActive').checked = normalized ? Boolean(normalized.active) : true;
+
+        modal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('fxTitle')?.focus(), 50);
+      }
+
+      function closeFixedModal() {
+        document.getElementById('fixedExpenseModal')?.classList.add('hidden');
+      }
+
+      function recordFixedExpenseTransaction(fixedId) {
+        const raw = (state.fixedExpenses || []).find(x => x.id === fixedId);
+        if (!raw) return;
+        const item = normalizeFixedExpense(raw);
+        const daysInMonth = getDaysInYearMonth(state.currentMonth);
+        const dueDay = Math.min(item.day, daysInMonth);
+        const dateStr = `${state.currentMonth}-${String(dueDay).padStart(2, '0')}`;
+        const targetArr = getTransactionsArrayByLedgerMode(item.ledgerMode);
+        const newTx = {
+          id: 't' + Date.now() + '_fx_' + Math.random().toString(36).slice(2, 6),
+          date: dateStr,
+          type: 'expense',
+          amount: item.amount,
+          title: item.title,
+          category: item.category,
+          member: item.member,
+          payment: item.payment,
+          splitShared: item.member === 'shared',
+          memo: item.memo ? `고정지출 자동 기록 · ${item.memo}` : '고정지출 자동 기록',
+          fixedExpenseId: item.id,
+        };
+        targetArr.unshift(newTx);
+        saveState();
+        renderAll(true);
+        showUndoToast(`'${item.title}' (${formatKRW(item.amount)}) 지출로 기록했어요!`, () => {
+          const arr = getTransactionsArrayByLedgerMode(item.ledgerMode);
+          const idx = arr.findIndex(t => t.id === newTx.id);
+          if (idx >= 0) {
+            arr.splice(idx, 1);
+            saveState();
+            renderAll(true);
+            showToast(`'${item.title}' 기록을 되돌렸어요.`);
+          }
+        });
       }
 
       function escapeHtml(str) {
@@ -4353,19 +5174,20 @@ function doPost(e) {
         const monthExpense = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
         const totalBudget = getActiveTotalBudget();
 
-        const unbilledFixed = (state.fixedExpenses || []).filter(f =>
-          !monthTxs.some(t => t.title === f.title && t.amount === f.amount)
-        );
-        const unbilledFixedSum = unbilledFixed.reduce((s, f) => s + f.amount, 0);
+        const unbilledFixed = evaluateFixedExpensesForMonth(state.currentMonth)
+          .filter(ev => ev.item.ledgerMode === 'home' && ev.item.active && !ev.matchedTx);
+        const unbilledFixedSum = unbilledFixed.reduce((s, ev) => s + ev.expectedAmount, 0);
         const realAvailable = totalBudget - monthExpense - unbilledFixedSum;
         const dailyRecommended = realAvailable > 0 ? Math.floor(realAvailable / remainingDays) : 0;
 
         const nextFixedHtml = unbilledFixed.length === 0
           ? '<span class="text-xs text-emerald-600 font-semibold">이번 달 고정비가 모두 반영되었어요!</span>'
-          : unbilledFixed.slice(0, 3).map(f => {
-              const dLeft = f.day - refDay;
-              const dLabel = dLeft > 0 ? `D-${dLeft}` : dLeft === 0 ? '오늘' : `${Math.abs(dLeft)}일 지남`;
-              return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 text-[11px] font-medium">${escapeHtml(f.title)} ${formatKRW(f.amount)} (${dLabel})</span>`;
+          : unbilledFixed.slice(0, 3).map(ev => {
+              const f = ev.item;
+              const pillCls = ev.status === 'overdue'
+                ? 'bg-rose-50 text-rose-700 border-rose-200/80'
+                : 'bg-amber-50 text-amber-800 border-amber-200/70';
+              return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ${pillCls} border text-[11px] font-medium">${escapeHtml(f.title)} ${formatKRW(ev.expectedAmount)} (${escapeHtml(ev.dLabel)})</span>`;
             }).join(' ');
 
         el.innerHTML = `
@@ -4381,14 +5203,17 @@ function doPost(e) {
             <div class="w-12 h-12 rounded-2xl ai-soft-bg text-indigo-600 flex items-center justify-center shrink-0 text-2xl">💡</div>
           </div>
           <div class="lg:col-span-6 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between gap-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                 <i data-lucide="shield-alert" class="w-4 h-4 text-amber-500"></i>
                 <span>미결제 고정비 제외 '진짜 여유 예산'</span>
               </span>
-              <span class="text-sm sm:text-base font-bold ${realAvailable >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatKRW(realAvailable)}</span>
+              <span class="text-sm sm:text-base font-bold ${realAvailable >= 0 ? 'text-emerald-600' : 'text-rose-600'} num-tabular">${formatKRW(realAvailable)}</span>
             </div>
-            <div class="flex flex-wrap gap-1.5">${nextFixedHtml}</div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex flex-wrap gap-1.5">${nextFixedHtml}</div>
+              <button type="button" data-action="go-fixed-tab" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap ml-auto">고정지출 추적 →</button>
+            </div>
           </div>
         `;
       }
@@ -5446,13 +6271,15 @@ function doPost(e) {
       }
 
       let activeDetailTxId = '';
+      let activeDetailTxLedgerMode = '';
 
-      function openTxDetailModal(tx) {
+      function openTxDetailModal(tx, ledgerModeOverride = '') {
         const modal = document.getElementById('txDetailModal');
         const bodyEl = document.getElementById('txDetailBody');
         if (!modal || !bodyEl || !tx) return;
 
         activeDetailTxId = tx.id || '';
+        activeDetailTxLedgerMode = ledgerModeOverride || (isSalonMode() ? 'salon' : 'home');
         const meta = getCategoryMeta(tx.category);
         const isInc = tx.type === 'income';
         const rawTitle = String(tx.title || '').trim();
@@ -5554,6 +6381,7 @@ function doPost(e) {
 
       function closeTxDetailModal() {
         activeDetailTxId = '';
+        activeDetailTxLedgerMode = '';
         document.getElementById('txDetailModal')?.classList.add('hidden');
       }
 
@@ -5587,9 +6415,37 @@ function doPost(e) {
         document.querySelectorAll('[data-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeTab = btn.dataset.tab;
+            if (btn.dataset.tab === 'budget' && btn.classList.contains('nav-tab')) {
+              state.budgetSubTab = 'overview';
+            }
             saveState(true);
             renderAll(false);
             if (state.activeTab === 'dashboard') scheduleChartAndLabelRefresh();
+          });
+        });
+
+        // Budget Subtabs (예산·목표 / 고정지출)
+        document.querySelectorAll('[data-budget-subtab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeTab = 'budget';
+            state.budgetSubTab = btn.dataset.budgetSubtab === 'fixed' ? 'fixed' : 'overview';
+            saveState(true);
+            renderHeaderAndNav();
+            renderBudgetView();
+          });
+        });
+
+        // Fixed Expenses Status & Mode Filters
+        document.querySelectorAll('[data-fixed-status-filter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            fixedStatusFilter = btn.dataset.fixedStatusFilter || 'all';
+            renderFixedExpensesView();
+          });
+        });
+        document.querySelectorAll('[data-fixed-mode-filter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            fixedModeFilter = btn.dataset.fixedModeFilter || 'current';
+            renderFixedExpensesView();
           });
         });
 
@@ -5996,7 +6852,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           showToast(`"${keyword}" 자동 분류 규칙이 추가되었습니다.`, 'emerald');
         });
 
-        // Fixed Expenses Apply All
+        // Fixed Expenses (AI Hub quick add + Dedicated Modal CRUD + Batch Record)
         document.getElementById('fixedExpenseForm')?.addEventListener('submit', (e) => {
           e.preventDefault();
           const title = document.getElementById('fixedTitleInput').value.trim();
@@ -6006,7 +6862,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           const payment = document.getElementById('fixedPaymentInput').value || '우리카드(루틴)';
           if (!title || amount <= 0) return;
           if (!Array.isArray(state.fixedExpenses)) state.fixedExpenses = [];
-          state.fixedExpenses.push({
+          state.fixedExpenses.push(normalizeFixedExpense({
             id: 'f_' + Date.now(),
             title,
             amount,
@@ -6014,7 +6870,11 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             category,
             member: 'shared',
             payment,
-          });
+            ledgerMode: isSalonMode() ? 'salon' : 'home',
+            keywords: title,
+            memo: '',
+            active: true,
+          }));
           saveState();
           document.getElementById('fixedTitleInput').value = '';
           document.getElementById('fixedAmountInput').value = '';
@@ -6022,33 +6882,118 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           showToast(`매월 ${day}일 '${title}' (${formatKRW(amount)}) 고정비가 추가됐어요!`, 'emerald');
         });
 
-        document.getElementById('applyAllFixedBtn').addEventListener('click', () => {
-          const monthTxs = getMonthTransactions(true);
-          let added = 0;
-          state.fixedExpenses.forEach((f, idx) => {
-            if (!monthTxs.some(t => t.title === f.title && t.amount === f.amount)) {
-              state.transactions.unshift({
-                id: 't' + Date.now() + '_f' + idx,
-                date: `${state.currentMonth}-${String(f.day).padStart(2, '0')}`,
-                type: 'expense',
-                amount: f.amount,
-                title: f.title,
-                category: f.category,
-                member: f.member,
-                payment: f.payment,
-                splitShared: true,
-                memo: '고정비 자동 반영',
-              });
-              added++;
-            }
+        function batchRecordUnmatchedFixed(scopeMode = 'all') {
+          const allEvs = evaluateFixedExpensesForMonth(state.currentMonth);
+          const activeLedger = state.ledgerMode === 'salon' ? 'salon' : 'home';
+          const targets = allEvs.filter(ev => {
+            if (!ev.item.active || ev.matchedTx) return false;
+            if (scopeMode === 'all') return true;
+            if (scopeMode === 'home') return ev.item.ledgerMode === 'home';
+            if (scopeMode === 'salon') return ev.item.ledgerMode === 'salon';
+            return ev.item.ledgerMode === activeLedger;
           });
-          if (added === 0) {
-            showToast('이미 모든 고정비가 이번 달에 반영되어 있습니다.');
-          } else {
+          if (targets.length === 0) {
+            showToast('이미 모든 활성 고정지출이 이번 달에 기록되어 있습니다.');
+            return;
+          }
+          const createdRecords = [];
+          targets.forEach((ev, idx) => {
+            const f = ev.item;
+            const targetArr = getTransactionsArrayByLedgerMode(f.ledgerMode);
+            const newTx = {
+              id: 't' + Date.now() + '_fx' + idx + '_' + Math.random().toString(36).slice(2, 5),
+              date: ev.dueDateStr,
+              type: 'expense',
+              amount: f.amount,
+              title: f.title,
+              category: f.category,
+              member: f.member,
+              payment: f.payment,
+              splitShared: f.member === 'shared',
+              memo: f.memo ? `고정지출 자동 기록 · ${f.memo}` : '고정지출 자동 기록',
+              fixedExpenseId: f.id,
+            };
+            targetArr.unshift(newTx);
+            createdRecords.push({ id: newTx.id, mode: f.ledgerMode });
+          });
+          saveState();
+          renderAll(true);
+          showUndoToast(`고정지출 ${createdRecords.length}건이 이번 달 내역에 기록되었어요!`, () => {
+            createdRecords.forEach(rec => {
+              const arr = getTransactionsArrayByLedgerMode(rec.mode);
+              const ci = arr.findIndex(t => t.id === rec.id);
+              if (ci >= 0) arr.splice(ci, 1);
+            });
             saveState();
             renderAll(true);
-            showToast(`고정비 ${added}건이 이번 달에 자동 반영되었습니다!`, 'emerald');
+            showToast(`일괄 기록한 고정지출 ${createdRecords.length}건을 되돌렸어요.`);
+          });
+        }
+
+        document.getElementById('applyAllFixedBtn')?.addEventListener('click', () => {
+          batchRecordUnmatchedFixed('all');
+        });
+
+        document.getElementById('fixedRecordAllPendingBtn')?.addEventListener('click', () => {
+          batchRecordUnmatchedFixed(fixedModeFilter);
+        });
+
+        document.getElementById('openFixedModalBtn')?.addEventListener('click', () => openFixedModal(null));
+        document.getElementById('closeFixedModalBtn')?.addEventListener('click', closeFixedModal);
+        document.getElementById('cancelFixedModalBtn')?.addEventListener('click', closeFixedModal);
+        document.getElementById('fxLedgerMode')?.addEventListener('change', (e) => {
+          populateFixedCategorySelect(e.target.value === 'salon' ? 'salon' : 'home', '');
+        });
+
+        document.getElementById('fixedExpenseModalForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('fxEditId').value.trim();
+          const title = document.getElementById('fxTitle').value.trim();
+          const amount = Math.max(0, parseInt(document.getElementById('fxAmount').value, 10) || 0);
+          const day = Math.min(31, Math.max(1, parseInt(document.getElementById('fxDay').value, 10) || 25));
+          const ledgerMode = document.getElementById('fxLedgerMode').value === 'salon' ? 'salon' : 'home';
+          const category = document.getElementById('fxCategory').value || (ledgerMode === 'salon' ? '임대료/관리비' : '주거/통신');
+          const payment = document.getElementById('fxPayment').value || '우리카드(루틴)';
+          const member = document.getElementById('fxMember').value || 'shared';
+          const keywords = document.getElementById('fxKeywords').value.trim();
+          const memo = document.getElementById('fxMemo').value.trim();
+          const active = Boolean(document.getElementById('fxActive').checked);
+
+          if (!title || amount <= 0) {
+            showToast('항목명과 예상 금액을 올바르게 입력해 주세요.', 'rose');
+            return;
           }
+
+          if (!Array.isArray(state.fixedExpenses)) state.fixedExpenses = [];
+          const normalizedItem = normalizeFixedExpense({
+            id: editId || ('f_' + Date.now()),
+            title,
+            amount,
+            day,
+            ledgerMode,
+            category,
+            payment,
+            member,
+            keywords,
+            memo,
+            active,
+          });
+
+          if (editId) {
+            const idx = state.fixedExpenses.findIndex(f => f.id === editId);
+            if (idx >= 0) {
+              state.fixedExpenses[idx] = normalizedItem;
+            } else {
+              state.fixedExpenses.push(normalizedItem);
+            }
+          } else {
+            state.fixedExpenses.push(normalizedItem);
+          }
+
+          closeFixedModal();
+          saveState();
+          renderAll(false);
+          showToast(editId ? `'${title}' 고정지출을 수정했어요!` : `매월 ${day}일 '${title}' 고정지출을 추가했어요!`, 'emerald');
         });
 
         // Transaction Search, Filters & Sort
@@ -6299,6 +7244,51 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 }
               });
             });
+          } else if (action === 'go-fixed-tab') {
+            state.activeTab = 'budget';
+            state.budgetSubTab = 'fixed';
+            saveState(true);
+            renderAll(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (action === 'edit-fixed-item') {
+            const item = (state.fixedExpenses || []).find(f => f.id === id);
+            if (item) openFixedModal(item);
+          } else if (action === 'toggle-fixed-active') {
+            const idx = (state.fixedExpenses || []).findIndex(f => f.id === id);
+            if (idx < 0) return;
+            const cur = normalizeFixedExpense(state.fixedExpenses[idx], idx);
+            cur.active = !cur.active;
+            state.fixedExpenses[idx] = cur;
+            saveState();
+            renderAll(false);
+            showToast(cur.active ? `'${cur.title}' 자동 추적을 다시 활성화했어요.` : `'${cur.title}'을(를) 일시중지했어요.`, cur.active ? 'emerald' : 'slate');
+          } else if (action === 'delete-fixed-item') {
+            const idx = (state.fixedExpenses || []).findIndex(f => f.id === id);
+            if (idx < 0) return;
+            const removed = state.fixedExpenses[idx];
+            openConfirm('고정지출 삭제', `'${removed.title}' 고정지출 항목을 삭제할까요? (이미 기록된 거래 내역은 유지됩니다)`, () => {
+              state.fixedExpenses = (state.fixedExpenses || []).filter(f => f.id !== id);
+              saveState();
+              renderAll(false);
+              showUndoToast(`'${removed.title}' 고정지출을 삭제했어요.`, () => {
+                if (!Array.isArray(state.fixedExpenses)) state.fixedExpenses = [];
+                if (!state.fixedExpenses.some(f => f.id === removed.id)) {
+                  state.fixedExpenses.splice(Math.min(idx, state.fixedExpenses.length), 0, removed);
+                  saveState();
+                  renderAll(false);
+                  showToast('삭제한 고정지출을 복구했어요!', 'emerald');
+                }
+              });
+            });
+          } else if (action === 'record-fixed-tx') {
+            recordFixedExpenseTransaction(id);
+          } else if (action === 'view-fixed-matched-tx') {
+            const txId = btn.dataset.txId || '';
+            const mode = btn.dataset.ledgerMode === 'salon' ? 'salon' : 'home';
+            const tx = getTransactionsArrayByLedgerMode(mode).find(t => t.id === txId)
+              || getActiveTransactionsArray().find(t => t.id === txId);
+            if (tx) openTxDetailModal(tx, mode);
+            else showToast('매칭된 거래 내역을 찾을 수 없어요.', 'amber');
           } else if (action === 'delete-fixed') {
             state.fixedExpenses = (state.fixedExpenses || []).filter(f => f.id !== id);
             saveState();
@@ -6310,23 +7300,14 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             renderAll(false);
             showToast('자동 분류 규칙이 삭제되었습니다.');
           } else if (action === 'apply-fixed') {
-            const f = state.fixedExpenses.find(x => x.id === id);
-            if (!f) return;
-            state.transactions.unshift({
-              id: 't' + Date.now(),
-              date: `${state.currentMonth}-${String(f.day).padStart(2, '0')}`,
-              type: 'expense',
-              amount: f.amount,
-              title: f.title,
-              category: f.category,
-              member: f.member,
-              payment: f.payment,
-              splitShared: true,
-              memo: '고정비 자동 반영',
-            });
-            saveState();
-            renderAll(true);
-            showToast(`'${f.title}'이(가) 이번 달에 등록되었습니다.`, 'emerald');
+            const raw = (state.fixedExpenses || []).find(x => x.id === id);
+            if (!raw) return;
+            const norm = normalizeFixedExpense(raw);
+            if (!norm.active) {
+              showToast('일시중지된 고정지출입니다. 고정지출 탭에서 다시 활성화해 주세요.', 'amber');
+              return;
+            }
+            recordFixedExpenseTransaction(id);
           } else if (action === 'reco-amt') {
             const inp = document.getElementById('cardRecoAmountInput');
             if (inp) inp.value = String(btn.dataset.amt || 50000);
@@ -6550,9 +7531,16 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         document.getElementById('txDetailCloseBtn')?.addEventListener('click', closeTxDetailModal);
         document.getElementById('txDetailEditBtn')?.addEventListener('click', () => {
           const targetId = activeDetailTxId;
+          const targetMode = activeDetailTxLedgerMode;
           closeTxDetailModal();
           if (!targetId) return;
-          const tx = getActiveTransactionsArray().find(t => t.id === targetId);
+          if (targetMode && targetMode !== (isSalonMode() ? 'salon' : 'home')) {
+            state.ledgerMode = targetMode;
+            populateCategorySelects();
+            renderHeaderAndNav();
+          }
+          const tx = getTransactionsArrayByLedgerMode(targetMode || (isSalonMode() ? 'salon' : 'home')).find(t => t.id === targetId)
+            || getActiveTransactionsArray().find(t => t.id === targetId);
           if (tx) openTxModal(tx, tx.id);
         });
 
@@ -6967,13 +7955,14 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         }
 
         // Tap outside backdrop or press ESC to close any open modal smoothly
-        ['txModal', 'txDetailModal', 'goalModal', 'settingsModal', 'confirmModal'].forEach(mid => {
+        ['txModal', 'txDetailModal', 'fixedExpenseModal', 'goalModal', 'settingsModal', 'confirmModal'].forEach(mid => {
           const modalEl = document.getElementById(mid);
           if (!modalEl) return;
           modalEl.addEventListener('click', (e) => {
             if (e.target === modalEl) {
               if (mid === 'txModal') closeTxModal();
               else if (mid === 'txDetailModal') closeTxDetailModal();
+              else if (mid === 'fixedExpenseModal') closeFixedModal();
               else if (mid === 'confirmModal') closeConfirm();
               else if (mid === 'settingsModal') closeSettingsModal();
               else modalEl.classList.add('hidden');
@@ -6984,6 +7973,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           if (e.key !== 'Escape') return;
           if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirm();
           else if (!document.getElementById('txDetailModal')?.classList.contains('hidden')) closeTxDetailModal();
+          else if (!document.getElementById('fixedExpenseModal')?.classList.contains('hidden')) closeFixedModal();
           else if (!document.getElementById('txModal').classList.contains('hidden')) closeTxModal();
           else if (!document.getElementById('goalModal').classList.contains('hidden')) document.getElementById('goalModal').classList.add('hidden');
           else if (!document.getElementById('settingsModal').classList.contains('hidden')) closeSettingsModal();
@@ -7072,6 +8062,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               const keepKey = parsedKey || (state.geminiApiKey || '');
               const keepUrl = parsedUrl || (state.appsScriptUrl || '');
               state = { ...getDefaultState(), ...parsed, geminiApiKey: keepKey, appsScriptUrl: keepUrl };
+              state.fixedExpenses = normalizeFixedExpensesList(state.fixedExpenses);
+              if (!['overview', 'fixed'].includes(state.budgetSubTab)) state.budgetSubTab = 'overview';
               state.profile = {
                 husband: (state.profile && state.profile.husband) || '남편',
                 wife: (state.profile && state.profile.wife) || '아내',
@@ -7199,6 +8191,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               keys.forEach(k => {
                 if (p[k] !== undefined) state[k] = p[k];
               });
+              state.fixedExpenses = normalizeFixedExpensesList(state.fixedExpenses);
               state.profile = {
                 husband: (state.profile && state.profile.husband) || '남편',
                 wife: (state.profile && state.profile.wife) || '아내',
@@ -7284,6 +8277,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             const keepKey = decodedKey || (state.geminiApiKey || '');
             const keepUrl = decodedUrl || (state.appsScriptUrl || '');
             state = { ...getDefaultState(), ...decoded, geminiApiKey: keepKey, appsScriptUrl: keepUrl };
+            state.fixedExpenses = normalizeFixedExpensesList(state.fixedExpenses);
+            if (!['overview', 'fixed'].includes(state.budgetSubTab)) state.budgetSubTab = 'overview';
             state.profile = {
               husband: (state.profile && state.profile.husband) || '남편',
               wife: (state.profile && state.profile.wife) || '아내',
