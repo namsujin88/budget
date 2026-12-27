@@ -830,6 +830,7 @@
           <button type="button" data-quick-tag="shopping" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛒 쿠팡·마트</button>
           <button type="button" data-quick-tag="dining" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🍽️ 외식·카페</button>
           <button type="button" data-quick-tag="transport" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">⛽ 주유·교통</button>
+          <button id="toggleCleanShortcutTitleBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100" title="단축어 결제 문구(카드명·마스킹·할부 문구)를 숨기고 깔끔한 가맹점명만 표시">✨ 가맹점명 정리 ON</button>
           <button id="resetTxFiltersBtn" type="button" class="hidden ml-auto px-2.5 py-1 rounded-full text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition whitespace-nowrap shrink-0">필터 초기화</button>
         </div>
 
@@ -1022,6 +1023,16 @@
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1" for="txTitle">가맹점 / 내용</label>
           <input id="txTitle" type="text" required placeholder="예: 이마트 장보기, 스타벅스" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          <div id="txShortcutCleanBox" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-[11px] text-amber-950 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+                <input id="txAutoCleanTitleCheck" type="checkbox" class="rounded border-amber-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>깔끔한 가맹점명으로 정리: <strong id="txCleanedTitlePreview" class="text-indigo-700"></strong></span>
+              </label>
+              <button id="txApplyDetectedInstBtn" type="button" class="hidden px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold transition whitespace-nowrap"></button>
+            </div>
+            <div id="txShortcutCleanHint" class="text-[10px] text-amber-800/90 leading-relaxed"></div>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -1081,14 +1092,18 @@
         </div>
         <div id="txCardRecoHint" class="hidden px-3 py-2 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-[11px] text-indigo-900 flex items-center justify-between gap-2"></div>
         <div id="txInstallmentWrap">
-          <label class="block text-xs font-medium text-slate-600 mb-1" for="txInstallments">할부 분할 등록 (지출 시)</label>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="txInstallments">할부 분할 등록 · 수정 (지출 시)</label>
           <select id="txInstallments" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
             <option value="1">일시불 (이번 달 전액)</option>
             <option value="2">2개월 할부 (2달 자동 분할)</option>
             <option value="3">3개월 할부 (3달 자동 분할)</option>
+            <option value="4">4개월 할부 (4달 자동 분할)</option>
+            <option value="5">5개월 할부 (5달 자동 분할)</option>
             <option value="6">6개월 할부 (6달 자동 분할)</option>
+            <option value="10">10개월 할부 (10달 자동 분할)</option>
             <option value="12">12개월 할부 (12달 자동 분할)</option>
           </select>
+          <div id="txInstallmentPreview" class="hidden mt-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/70 border border-indigo-200/70 text-[11px] text-indigo-900 leading-relaxed num-tabular"></div>
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1" for="txMemo">메모 (선택)</label>
@@ -1397,6 +1412,7 @@
           lastSheetSyncAt: '',
           lastSheetSyncSummary: '',
           hasPendingSync: false,
+          cleanShortcutTitles: true,
           darkMode: false,
           privacyMode: false,
           selectedCalendarDate: todayStr,
@@ -3627,6 +3643,57 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         return { subCategory: detail, memo };
       }
 
+      function parseShortcutTitleDetails(rawTitle) {
+        const original = String(rawTitle || '').trim();
+        if (!original) {
+          return { original: '', cleaned: '', detectedMonths: 0, hasNoise: false };
+        }
+
+        // Detect installment months (e.g. '03개월', '3개월', '3개월 할부', '할부 03개월')
+        let detectedMonths = 0;
+        const instMatch = original.match(/(?:할부\s*)?0?(\d{1,2})\s*개월(?:\s*할부)?|할부\s*0?(\d{1,2})/);
+        if (instMatch) {
+          const m = parseInt(instMatch[1] || instMatch[2], 10) || 0;
+          if (m >= 2 && m <= 36) detectedMonths = m;
+        }
+
+        // Clean shortcut boilerplate (bracket headers, card prefixes, masked names like O*O, dates, amounts, 일시불/할부)
+        let cleaned = original
+          .replace(/\[[^\]]*\]/g, ' ')
+          .replace(/(?:KB\s*국민|삼성|현대|우리|신한|국민|롯데|하나|농협|NH|BC|카카오뱅크|토스뱅크|케이뱅크|기업|IBK)\s*(?:체크|신용|법인|가족)?\s*카드(?:\([^)]*\))?(?:\s*승인|\s*결제|\s*취소)?/gi, ' ')
+          .replace(/(?:^|[\s,(])([가-힣A-Za-z]\*[가-힣A-Za-z]?님?)(?=$|[\s,)])/g, ' ')
+          .replace(/\b20\d{2}[-./]\d{1,2}[-./]\d{1,2}\b/g, ' ')
+          .replace(/\b\d{1,2}[./월]\s*\d{1,2}일?\b/g, ' ')
+          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+          .replace(/누적\s*[\d,]+\s*원?/g, ' ')
+          .replace(/[\d,]+\s*원(?:\s*승인|\s*결제)?/g, ' ')
+          .replace(/(?:할부\s*)?0?\d{1,2}\s*개월(?:\s*할부)?/g, ' ')
+          .replace(/(?:일시불|할부|승인|결제|출금|체크승인|신용승인|해외승인|정상승인|취소승인)/g, ' ')
+          .replace(/\(\s*\d{3,4}\s*\)/g, ' ')
+          .replace(/\b\d{4}\*+\b/g, ' ')
+          .replace(/^[\s\-·•:/|,()]+|[\s\-·•:/|,()]+$/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        if (!cleaned) cleaned = original;
+        const hasNoise = cleaned !== original || detectedMonths >= 2;
+        return { original, cleaned, detectedMonths, hasNoise };
+      }
+
+      function stripInstallmentTagFromMemo(rawMemo) {
+        return String(rawMemo || '')
+          .replace(/\s*·?\s*\(?\s*할부(?:예정)?\s*\d{1,2}\s*개월(?:\s*\(\d+\/\d+회차\))?\s*\)?/g, '')
+          .replace(/\s*·\s*·\s*/g, ' · ')
+          .replace(/^[\s·]+|[\s·]+$/g, '')
+          .trim();
+      }
+
+      function formatInstallmentMemo(baseMemo, installments, idx) {
+        const cleanBase = stripInstallmentTagFromMemo(baseMemo);
+        const tag = `(할부예정 ${installments}개월(${idx + 1}/${installments}회차))`;
+        return cleanBase ? `${cleanBase} · ${tag}` : tag;
+      }
+
       function toggleTxOtherDetailField() {
         const wrap = document.getElementById('txOtherDetailWrap');
         const catSel = document.getElementById('txCategory');
@@ -3638,14 +3705,19 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const meta = getCategoryMeta(tx.category);
         const isInc = tx.type === 'income';
         const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(tx);
+        const scInfo = parseShortcutTitleDetails(tx.title);
+        const useCleanDisplay = state.cleanShortcutTitles !== false && scInfo.cleaned && scInfo.cleaned !== scInfo.original;
+        const displayTitle = useCleanDisplay ? scInfo.cleaned : (tx.title || '');
+        const canSuggestInst = !isInc && scInfo.detectedMonths >= 2 && !/할부/.test(tx.memo || '');
         return `
           <div class="py-3 flex items-center justify-between gap-3 group" data-tx-row="${tx.id}">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-lg shrink-0">${escapeHtml(meta.icon)}</div>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(tx.title)}</span>
+                  <span class="text-sm font-semibold text-slate-900 truncate" ${useCleanDisplay ? `title="원본: ${escapeHtml(tx.title)}"` : ''}>${escapeHtml(displayTitle)}</span>
                   <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${getMemberBadgeClass(tx.member)}">${escapeHtml(getMemberLabel(tx.member))}</span>
+                  ${canSuggestInst ? `<button type="button" data-action="edit-tx-installment" data-id="${tx.id}" data-months="${scInfo.detectedMonths}" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 text-[10px] font-bold transition whitespace-nowrap" title="탭하여 ${scInfo.detectedMonths}개월 할부 분할 및 가맹점명 정리 적용">✨ ${scInfo.detectedMonths}개월 할부 분할</button>` : ''}
                 </div>
                 <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
                   <span>${tx.date}</span>
@@ -3657,7 +3729,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
                   ${tx.category === '기타' && otherDetail ? `<span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[10px] font-semibold truncate max-w-[120px]">${escapeHtml(otherDetail)}</span>` : ''}
                   <span>·</span>
                   <span>${escapeHtml(tx.payment || '')}</span>
-                  ${cleanMemo ? `<span class="text-slate-400 truncate max-w-[160px]">(${escapeHtml(cleanMemo)})</span>` : ''}
+                  ${cleanMemo ? `<span class="text-slate-400 truncate max-w-[180px]" title="${escapeHtml(cleanMemo)}">(${escapeHtml(cleanMemo)})</span>` : ''}
                 </div>
               </div>
             </div>
@@ -3683,7 +3755,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
       function matchesQuickTag(tx, tag) {
         if (!tag || tag === 'all') return true;
         const hay = `${tx.title || ''} ${tx.memo || ''} ${tx.subCategory || ''} ${tx.category || ''} ${tx.payment || ''}`.toLowerCase();
-        if (tag === 'installment') return /할부/.test(hay);
+        if (tag === 'installment') return /할부|0?\d{1,2}\s*개월/.test(hay);
         if (tag === 'subscription') return /통신|kt|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|렌탈|유튜브|넷플릭스/.test(hay);
         if (tag === 'medical') return /병원|약국|의원|의료|치과|내과|소아과|신경외과/.test(hay);
         if (tag === 'insurance') return /보험|삼성화재|삼성생명|화재|생명/.test(hay);
@@ -3734,6 +3806,14 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             ? 'tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-indigo-600 text-white shadow-xs'
             : 'tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200';
         });
+        const cleanToggleBtn = document.getElementById('toggleCleanShortcutTitleBtn');
+        if (cleanToggleBtn) {
+          const on = state.cleanShortcutTitles !== false;
+          cleanToggleBtn.textContent = on ? '✨ 가맹점명 정리 ON' : '가맹점명 정리 OFF';
+          cleanToggleBtn.className = on
+            ? 'px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+            : 'px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200';
+        }
         const resetBtn = document.getElementById('resetTxFiltersBtn');
         if (resetBtn) {
           resetBtn.classList.toggle('hidden', !hasFilter);
@@ -3862,7 +3942,8 @@ function doPost(e) {
     var cat = /이마트|마트|식당|카페|스타벅스|배민/.test(txt) ? '식비'
       : /KT|통신|관리비|구독|렌탈/.test(txt) ? '주거/통신'
       : /주유|하이패스|버스|주차/.test(txt) ? '교통/차량'
-      : /학원|교육/.test(txt) ? '교육' : '기타';
+      : /학원|교육/.test(txt) ? '교육'
+      : /생활비|생활용품|생필품|다이소|올리브영|쿠팡|병원|약국|보험/.test(txt) ? '생활비' : '기타';
     if (sheet) {
       sheet.appendRow([dateStr, '지출', txt.slice(0, 40), cat, body.user || '남편', payment, amount, '단축어 자동등록']);
     }
@@ -5161,6 +5242,88 @@ function doPost(e) {
       // ========================
       // MODAL HELPERS
       // ========================
+      function setTxInstallmentsValue(months) {
+        const sel = document.getElementById('txInstallments');
+        if (!sel) return;
+        const m = Math.max(1, Math.min(36, parseInt(months, 10) || 1));
+        const valStr = String(m);
+        if (!Array.from(sel.options).some(o => o.value === valStr)) {
+          const opt = document.createElement('option');
+          opt.value = valStr;
+          opt.textContent = `${m}개월 할부 (${m}달 자동 분할)`;
+          sel.appendChild(opt);
+        }
+        sel.value = valStr;
+      }
+
+      function updateTxShortcutCleanUi({ preserveCheckbox = true, autoClean = false } = {}) {
+        const box = document.getElementById('txShortcutCleanBox');
+        const titleInput = document.getElementById('txTitle');
+        const previewEl = document.getElementById('txCleanedTitlePreview');
+        const checkEl = document.getElementById('txAutoCleanTitleCheck');
+        const applyInstBtn = document.getElementById('txApplyDetectedInstBtn');
+        const hintEl = document.getElementById('txShortcutCleanHint');
+        if (!box || !titleInput) return;
+
+        const info = parseShortcutTitleDetails(titleInput.value);
+        if (!info.hasNoise) {
+          box.classList.add('hidden');
+          if (checkEl && !preserveCheckbox) checkEl.checked = false;
+          return;
+        }
+
+        box.classList.remove('hidden');
+        if (previewEl) previewEl.textContent = info.cleaned;
+        if (checkEl && !preserveCheckbox) {
+          checkEl.checked = Boolean(autoClean || (info.cleaned !== info.original));
+        }
+
+        const alreadySplit = /\(\d+\/\d+회차\)/.test(document.getElementById('txMemo')?.value || '');
+        if (applyInstBtn) {
+          if (txFormType === 'expense' && info.detectedMonths >= 2 && !alreadySplit) {
+            applyInstBtn.classList.remove('hidden');
+            applyInstBtn.dataset.months = String(info.detectedMonths);
+            applyInstBtn.textContent = `✨ ${info.detectedMonths}개월 할부 적용`;
+          } else {
+            applyInstBtn.classList.add('hidden');
+          }
+        }
+
+        if (hintEl) {
+          const parts = [];
+          if (info.cleaned !== info.original) parts.push('카드명·마스킹·결제 문구를 정리해 깔끔한 가맹점명으로 저장할 수 있어요.');
+          if (txFormType === 'expense' && info.detectedMonths >= 2 && !alreadySplit) {
+            parts.push(`${info.detectedMonths}개월 할부 문구가 감지되었습니다.`);
+          }
+          hintEl.textContent = parts.join(' ');
+        }
+      }
+
+      function updateTxInstallmentPreview() {
+        const preview = document.getElementById('txInstallmentPreview');
+        const instSel = document.getElementById('txInstallments');
+        if (!preview || !instSel) return;
+        const n = parseInt(instSel.value, 10) || 1;
+        if (txFormType !== 'expense' || n <= 1) {
+          preview.classList.add('hidden');
+          preview.textContent = '';
+          return;
+        }
+        const totalAmt = Math.max(0, parseInt(document.getElementById('txAmount')?.value, 10) || 0);
+        const editId = document.getElementById('txEditId')?.value || '';
+        const rawMemo = (document.getElementById('txMemo')?.value || '').trim();
+        const hasShortcutMemo = rawMemo.includes('단축어 자동등록');
+        const perMonth = totalAmt > 0 ? Math.floor(totalAmt / n) : 0;
+        const firstAmt = totalAmt > 0 ? (perMonth + (totalAmt - perMonth * n)) : 0;
+        const amtText = totalAmt > 0
+          ? (firstAmt !== perMonth
+            ? `1회차 ${formatKRW(firstAmt, true)} + 이후 ${n - 1}개월 각 ${formatKRW(perMonth, true)}`
+            : `매월 ${formatKRW(perMonth, true)} × ${n}개월`)
+          : `입력 금액을 ${n}개월로 자동 분할`;
+        preview.classList.remove('hidden');
+        preview.textContent = `${editId ? '수정 시 ' : ''}${amtText} · 메모에 (할부예정 ${n}개월) 반영${hasShortcutMemo ? ' · 기존 단축어 자동등록 유지' : ''}`;
+      }
+
       function setTxFormType(type) {
         txFormType = type;
         document.querySelectorAll('.tx-type-toggle').forEach(btn => {
@@ -5173,9 +5336,11 @@ function doPost(e) {
         toggleTxOtherDetailField();
         const instWrap = document.getElementById('txInstallmentWrap');
         if (instWrap) instWrap.classList.toggle('hidden', type === 'income');
+        updateTxShortcutCleanUi({ preserveCheckbox: true });
+        updateTxInstallmentPreview();
       }
 
-      function openTxModal(prefill = null, editId = '') {
+      function openTxModal(prefill = null, editId = '', opts = {}) {
         document.getElementById('txEditId').value = editId;
         document.getElementById('txModalTitle').textContent = editId ? '거래 내역 수정' : '거래 내역 추가';
         const defaultDate = getDefaultDateForCurrentMonth();
@@ -5206,7 +5371,10 @@ function doPost(e) {
         const otherInput = document.getElementById('txOtherDetail');
         if (otherInput) otherInput.value = (data.category === '기타') ? otherDetail : '';
         document.getElementById('txMemo').value = cleanMemo;
+        setTxInstallmentsValue(opts && opts.suggestedMonths ? opts.suggestedMonths : 1);
         toggleTxOtherDetailField();
+        updateTxShortcutCleanUi({ preserveCheckbox: false, autoClean: Boolean(opts && opts.autoClean) });
+        updateTxInstallmentPreview();
         document.getElementById('txModal').classList.remove('hidden');
         updateTxModalCardRecoHint();
       }
@@ -5919,6 +6087,10 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           } else if (action === 'edit-tx') {
             const tx = getActiveTransactionsArray().find(t => t.id === id);
             if (tx) openTxModal(tx, tx.id);
+          } else if (action === 'edit-tx-installment') {
+            const tx = getActiveTransactionsArray().find(t => t.id === id);
+            const suggestedMonths = parseInt(btn.dataset.months, 10) || 1;
+            if (tx) openTxModal(tx, tx.id, { suggestedMonths, autoClean: true });
           } else if (action === 'delete-tx') {
             openConfirm('거래 내역 삭제', '선택한 거래 내역을 삭제할까요?', () => {
               const salonFlag = isSalonMode();
@@ -6176,6 +6348,15 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           showToast(`'${cat}' 월 예산이 ${formatKRW(val)}로 변경되었습니다.`);
         });
 
+        document.getElementById('toggleCleanShortcutTitleBtn')?.addEventListener('click', () => {
+          state.cleanShortcutTitles = state.cleanShortcutTitles === false ? true : false;
+          saveState(true);
+          renderAll(false);
+          showToast(state.cleanShortcutTitles
+            ? '단축어 가맹점명 자동 정리를 켰어요! (깔끔한 가맹점명만 표시)'
+            : '원본 가맹점명을 그대로 표시합니다.');
+        });
+
         // Add/Edit Tx Modal
         document.getElementById('openAddModalBtn').addEventListener('click', () => openTxModal());
         document.getElementById('mobileAddBtn').addEventListener('click', () => openTxModal());
@@ -6193,19 +6374,89 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           }
         });
 
+        document.getElementById('txTitle')?.addEventListener('input', () => {
+          updateTxShortcutCleanUi({ preserveCheckbox: true });
+        });
+        document.getElementById('txAmount')?.addEventListener('input', updateTxInstallmentPreview);
+        document.getElementById('txMemo')?.addEventListener('input', () => {
+          updateTxShortcutCleanUi({ preserveCheckbox: true });
+          updateTxInstallmentPreview();
+        });
+        document.getElementById('txInstallments')?.addEventListener('change', updateTxInstallmentPreview);
+        document.getElementById('txApplyDetectedInstBtn')?.addEventListener('click', (ev) => {
+          const months = parseInt(ev.currentTarget.dataset.months, 10) || 1;
+          if (months >= 2) {
+            setTxInstallmentsValue(months);
+            const cleanCheck = document.getElementById('txAutoCleanTitleCheck');
+            if (cleanCheck) cleanCheck.checked = true;
+            updateTxInstallmentPreview();
+            showToast(`${months}개월 할부 분할이 선택되었어요! 저장하기를 누르면 자동 분할됩니다.`, 'emerald');
+          }
+        });
+
         document.getElementById('txForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const editId = document.getElementById('txEditId').value;
           const totalAmt = Math.max(1, parseInt(document.getElementById('txAmount').value, 10) || 0);
           const baseDate = document.getElementById('txDate').value;
-          const title = document.getElementById('txTitle').value.trim();
+          const rawTitle = document.getElementById('txTitle').value.trim();
+          const cleanCheck = document.getElementById('txAutoCleanTitleCheck');
+          const cleanBox = document.getElementById('txShortcutCleanBox');
+          const scInfo = parseShortcutTitleDetails(rawTitle);
+          const title = (cleanCheck && cleanCheck.checked && cleanBox && !cleanBox.classList.contains('hidden') && scInfo.cleaned)
+            ? scInfo.cleaned
+            : rawTitle;
           const selectedCat = document.getElementById('txCategory').value;
           const otherDetailRaw = (document.getElementById('txOtherDetail')?.value || '').trim();
           const rawMemo = document.getElementById('txMemo').value.trim();
-          const { subCategory, memo: composedMemo } = composeMemoWithOtherDetail(selectedCat, otherDetailRaw, rawMemo);
-          const installments = (!editId && txFormType === 'expense') ? (parseInt(document.getElementById('txInstallments').value, 10) || 1) : 1;
+          const memberVal = document.getElementById('txMember').value;
+          const paymentVal = document.getElementById('txPayment').value;
+          const splitSharedVal = document.getElementById('txSplitShared').value === 'true';
+          const installments = (txFormType === 'expense') ? (parseInt(document.getElementById('txInstallments').value, 10) || 1) : 1;
 
-          if (editId) {
+          const buildInstallmentDate = (ymd, monthOffset) => {
+            if (monthOffset === 0) return ymd;
+            const [y, m, d] = ymd.split('-').map(Number);
+            const targetLastDay = new Date(y, (m - 1) + monthOffset + 1, 0).getDate();
+            const dt = new Date(y, (m - 1) + monthOffset, Math.min(targetLastDay, d || 1));
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+          };
+
+          if (editId && installments > 1) {
+            const perMonth = Math.floor(totalAmt / installments);
+            const firstDiff = totalAmt - (perMonth * installments);
+            const targetArr = getActiveTransactionsArray();
+            const existingIdx = targetArr.findIndex(t => t.id === editId);
+            const stamp = Date.now();
+            const splitItems = [];
+            for (let i = 0; i < installments; i++) {
+              const ds = buildInstallmentDate(baseDate, i);
+              const instBaseMemo = formatInstallmentMemo(rawMemo, installments, i);
+              const instComposed = composeMemoWithOtherDetail(selectedCat, otherDetailRaw, instBaseMemo);
+              splitItems.push({
+                id: i === 0 ? editId : ('t' + stamp + '_inst' + i),
+                date: ds,
+                type: 'expense',
+                amount: i === 0 ? (perMonth + firstDiff) : perMonth,
+                title,
+                category: selectedCat,
+                subCategory: instComposed.subCategory,
+                member: memberVal,
+                payment: paymentVal,
+                splitShared: splitSharedVal,
+                memo: instComposed.memo,
+              });
+            }
+            if (existingIdx >= 0) {
+              targetArr[existingIdx] = splitItems[0];
+            } else {
+              targetArr.unshift(splitItems[0]);
+            }
+            for (let i = 1; i < splitItems.length; i++) {
+              targetArr.unshift(splitItems[i]);
+            }
+          } else if (editId) {
+            const { subCategory, memo: composedMemo } = composeMemoWithOtherDetail(selectedCat, otherDetailRaw, rawMemo);
             const payload = {
               id: editId,
               date: baseDate,
@@ -6214,40 +6465,39 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               title,
               category: selectedCat,
               subCategory,
-              member: document.getElementById('txMember').value,
-              payment: document.getElementById('txPayment').value,
-              splitShared: document.getElementById('txSplitShared').value === 'true',
+              member: memberVal,
+              payment: paymentVal,
+              splitShared: splitSharedVal,
               memo: composedMemo,
             };
             const arr = getActiveTransactionsArray();
             const idx = arr.findIndex(t => t.id === editId);
             if (idx >= 0) arr[idx] = payload;
           } else if (installments > 1) {
-            const [y, m, d] = baseDate.split('-').map(Number);
             const perMonth = Math.floor(totalAmt / installments);
             const firstDiff = totalAmt - (perMonth * installments);
             const targetArr = getActiveTransactionsArray();
+            const stamp = Date.now();
             for (let i = 0; i < installments; i++) {
-              const dt = new Date(y, (m - 1) + i, Math.min(28, d || 1));
-              const ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-              const instTag = `할부${i > 0 ? '예정' : ''} ${installments}개월(${i + 1}/${installments}회차)`;
-              const instBaseMemo = rawMemo ? `${rawMemo} · ${instTag}` : instTag;
+              const ds = buildInstallmentDate(baseDate, i);
+              const instBaseMemo = formatInstallmentMemo(rawMemo, installments, i);
               const instComposed = composeMemoWithOtherDetail(selectedCat, otherDetailRaw, instBaseMemo);
               targetArr.unshift({
-                id: 't' + Date.now() + '_inst' + i,
+                id: 't' + stamp + '_inst' + i,
                 date: ds,
                 type: 'expense',
                 amount: i === 0 ? (perMonth + firstDiff) : perMonth,
                 title,
                 category: selectedCat,
                 subCategory: instComposed.subCategory,
-                member: document.getElementById('txMember').value,
-                payment: document.getElementById('txPayment').value,
-                splitShared: document.getElementById('txSplitShared').value === 'true',
+                member: memberVal,
+                payment: paymentVal,
+                splitShared: splitSharedVal,
                 memo: instComposed.memo,
               });
             }
           } else {
+            const { subCategory, memo: composedMemo } = composeMemoWithOtherDetail(selectedCat, otherDetailRaw, rawMemo);
             getActiveTransactionsArray().unshift({
               id: 't' + Date.now(),
               date: baseDate,
@@ -6256,18 +6506,27 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               title,
               category: selectedCat,
               subCategory,
-              member: document.getElementById('txMember').value,
-              payment: document.getElementById('txPayment').value,
-              splitShared: document.getElementById('txSplitShared').value === 'true',
+              member: memberVal,
+              payment: paymentVal,
+              splitShared: splitSharedVal,
               memo: composedMemo,
             });
           }
-          document.getElementById('txInstallments').value = '1';
+          setTxInstallmentsValue(1);
           if (document.getElementById('txOtherDetail')) document.getElementById('txOtherDetail').value = '';
           saveState();
           closeTxModal();
           renderAll(true);
-          showToast(editId ? '거래 내역이 수정되었습니다.' : installments > 1 ? `${installments}개월 할부 내역이 월별로 자동 분할 등록되었어요!` : '거래 내역이 추가되었습니다.', 'emerald');
+          showToast(
+            editId && installments > 1
+              ? `기존 내역을 ${installments}개월 할부로 자동 분할 수정했어요!`
+              : editId
+                ? '거래 내역이 수정되었습니다.'
+                : installments > 1
+                  ? `${installments}개월 할부 내역이 월별로 자동 분할 등록되었어요!`
+                  : '거래 내역이 추가되었습니다.',
+            'emerald'
+          );
         });
 
         // Goal Modal
