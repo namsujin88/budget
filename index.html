@@ -2466,8 +2466,10 @@
         const type = isSalonMode() ? (/매입|월세|임대|관리비|광고|세탁|비품|재료|약제|세금|공과금|인건비|지출|비용/.test(text) ? 'expense' : 'income') : (/수입|월급|급여|입금|판매|보너스|배당|환급/.test(text) ? 'income' : 'expense');
 
         let member = defaultMember;
-        if (new RegExp(`아내|와이프|${state.profile.wife}`).test(text)) member = 'wife';
-        else if (new RegExp(`남편|내\\s*카드|내가|${state.profile.husband}`).test(text)) member = 'husband';
+        const wifePattern = state.profile && state.profile.wife ? `|${escapeRegExp(state.profile.wife)}` : '';
+        const husbandPattern = state.profile && state.profile.husband ? `|${escapeRegExp(state.profile.husband)}` : '';
+        if (new RegExp(`아내|와이프${wifePattern}`).test(text)) member = 'wife';
+        else if (new RegExp(`남편|내\\s*카드|내가${husbandPattern}`).test(text)) member = 'husband';
         else if (/공동|같이|함께/.test(text)) member = 'shared';
 
         let payment = inferPaymentMethodDetailed(text);
@@ -2673,8 +2675,10 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
           : (/입금|급여|월급|환급|배당|이자|수입/.test(text) && !/출금|승인|결제/.test(text) ? 'income' : 'expense');
 
         let member = defaultMember || 'husband';
-        if (new RegExp(`아내|와이프|${state.profile.wife}`).test(text)) member = 'wife';
-        else if (new RegExp(`남편|${state.profile.husband}`).test(text)) member = 'husband';
+        const wifePattern = state.profile && state.profile.wife ? `|${escapeRegExp(state.profile.wife)}` : '';
+        const husbandPattern = state.profile && state.profile.husband ? `|${escapeRegExp(state.profile.husband)}` : '';
+        if (new RegExp(`아내|와이프${wifePattern}`).test(text)) member = 'wife';
+        else if (new RegExp(`남편${husbandPattern}`).test(text)) member = 'husband';
         else if (/공동/.test(text)) member = 'shared';
 
         const payment = inferPaymentMethodDetailed(text);
@@ -3140,18 +3144,18 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const filterSel = document.getElementById('txCategoryFilter');
         const currentFilter = filterSel.value;
         filterSel.innerHTML = '<option value="all">전체 카테고리</option>' +
-          expCats.map(c => `<option value="${c.id}">${c.icon} ${c.id}</option>`).join('') +
-          incCats.map(c => `<option value="${c.id}">${c.icon} ${c.id}</option>`).join('');
+          expCats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('') +
+          incCats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
         filterSel.value = currentFilter || 'all';
 
         const ruleSel = document.getElementById('ruleCategorySelect');
-        ruleSel.innerHTML = expCats.map(c => `<option value="${c.id}">${c.icon} ${c.id}</option>`).join('');
+        ruleSel.innerHTML = expCats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
       }
 
       function populateTxModalCategories(type, selected = '') {
         const list = type === 'income' ? getActiveIncomeCategories() : getActiveExpenseCategories();
         const sel = document.getElementById('txCategory');
-        sel.innerHTML = list.map(c => `<option value="${c.id}">${c.icon} ${c.id}</option>`).join('');
+        sel.innerHTML = list.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
         if (selected && list.some(c => c.id === selected)) {
           sel.value = selected;
         }
@@ -3754,7 +3758,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-slate-800">"${escapeHtml(r.keyword)}"</span>
                 <span class="text-slate-400">→</span>
-                <span class="font-medium text-indigo-700">${getCategoryMeta(r.category).icon} ${escapeHtml(r.category)}</span>
+                <span class="font-medium text-indigo-700">${escapeHtml(getCategoryMeta(r.category).icon)} ${escapeHtml(r.category)}</span>
                 <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${getMemberBadgeClass(r.member)}">${escapeHtml(getMemberLabel(r.member))}</span>
               </div>
               <button type="button" data-action="delete-rule" data-id="${r.id}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="규칙 삭제">
@@ -3919,7 +3923,7 @@ function doPost(e) {
             <div class="p-3.5 rounded-xl border border-slate-200/70 bg-slate-50/40 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <button type="button" data-action="drill-budget-cat" data-cat="${escapeHtml(cat.id)}" class="flex items-center gap-1.5 font-semibold text-sm text-slate-800 hover:text-indigo-600 transition text-left group" title="탭하여 '${escapeHtml(cat.id)}' 내역 보기">
-                  <span>${cat.icon}</span>
+                  <span>${escapeHtml(cat.icon)}</span>
                   <span class="group-hover:underline">${escapeHtml(cat.id)}</span>
                   <span class="text-xs text-slate-400 group-hover:text-indigo-500">→</span>
                 </button>
@@ -3964,7 +3968,7 @@ function doPost(e) {
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="text-sm font-bold text-slate-900">${g.emoji || '🎯'} ${escapeHtml(g.title)}</span>
+                      <span class="text-sm font-bold text-slate-900">${escapeHtml(g.emoji || '🎯')} ${escapeHtml(g.title)}</span>
                       ${achieved
                         ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold whitespace-nowrap">🎉 목표 달성 축하해요!</span>'
                         : `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[10px] font-semibold num-tabular whitespace-nowrap">남은 금액 ${formatKRW(remaining)}</span>`}
@@ -3998,7 +4002,12 @@ function doPost(e) {
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeRegExp(str) {
+        return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       }
 
       function applyTheme() {
@@ -4043,7 +4052,7 @@ function doPost(e) {
         }
         wrap.innerHTML = items.map(item => `
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
-            <span>${item.mode === 'salon' ? '✂️' : '🏠'} ${item.type === 'income' ? '수입' : '지출'} · ${item.icon} ${escapeHtml(item.id)}</span>
+            <span>${item.mode === 'salon' ? '✂️' : '🏠'} ${item.type === 'income' ? '수입' : '지출'} · ${escapeHtml(item.icon)} ${escapeHtml(item.id)}</span>
             <button type="button" data-action="delete-custom-cat" data-mode="${item.mode}" data-type="${item.type}" data-id="${escapeHtml(item.id)}" class="text-slate-400 hover:text-rose-600 font-bold" aria-label="카테고리 삭제">×</button>
           </span>
         `).join('');
@@ -4054,8 +4063,8 @@ function doPost(e) {
         if (!bar) return;
         const favs = isSalonMode() ? SALON_FAVORITES : (state.favorites || []);
         bar.innerHTML = favs.map(f => `
-          <button type="button" data-action="quick-fav" data-id="${f.id}" class="px-2.5 py-1 rounded-full bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200 transition font-medium">
-            ${f.emoji} ${escapeHtml(f.title)} ${formatKRW(f.amount)}
+          <button type="button" data-action="quick-fav" data-id="${escapeHtml(f.id)}" class="px-2.5 py-1 rounded-full bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200 transition font-medium">
+            ${escapeHtml(f.emoji)} ${escapeHtml(f.title)} ${formatKRW(f.amount)}
           </button>
         `).join('');
       }
@@ -6667,7 +6676,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             try {
               const p = JSON.parse(reader.result);
               if (!p || typeof p !== 'object') throw new Error('invalid');
-              const keys = ['profile', 'coupleDDay', 'settlementRatio', 'budgets', 'cardBenefits', 'customCategories', 'fixedExpenses', 'goals', 'favorites', 'rules', 'appsScriptUrl', 'darkMode', 'privacyMode'];
+              const keys = ['profile', 'coupleDDay', 'settlementRatio', 'budgets', 'cardBenefits', 'customCategories', 'fixedExpenses', 'goals', 'favorites', 'rules', 'darkMode', 'privacyMode'];
               keys.forEach(k => {
                 if (p[k] !== undefined) state[k] = p[k];
               });
@@ -6676,8 +6685,11 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 wife: (state.profile && state.profile.wife) || '아내',
               };
               if (!['5:5', '6:4', '7:3'].includes(state.settlementRatio)) state.settlementRatio = '5:5';
-              if (p.geminiApiKey && String(p.geminiApiKey).trim()) {
-                state.geminiApiKey = String(p.geminiApiKey).trim();
+              if (typeof p.appsScriptUrl === 'string' && p.appsScriptUrl.trim()) {
+                state.appsScriptUrl = p.appsScriptUrl.trim();
+              }
+              if (typeof p.geminiApiKey === 'string' && p.geminiApiKey.trim()) {
+                state.geminiApiKey = p.geminiApiKey.trim();
               }
               // Smart guard: if user selected a FULL backup JSON here, restore transactions too instead of silently ignoring them!
               let restoredTxCount = 0;
@@ -6692,7 +6704,23 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 restoredTxCount = state.transactions.length;
               }
               saveState();
+              const settingsModal = document.getElementById('settingsModal');
+              if (settingsModal && !settingsModal.classList.contains('hidden')) {
+                const apiInput = document.getElementById('geminiApiKeyInput');
+                const urlInput = document.getElementById('appsScriptUrlInput');
+                const hInput = document.getElementById('husbandNameInput');
+                const wInput = document.getElementById('wifeNameInput');
+                const dTitleInput = document.getElementById('ddayTitleInput');
+                const dDateInput = document.getElementById('ddayDateInput');
+                if (apiInput) apiInput.value = state.geminiApiKey || '';
+                if (urlInput) urlInput.value = state.appsScriptUrl || '';
+                if (hInput) hInput.value = state.profile.husband;
+                if (wInput) wInput.value = state.profile.wife;
+                if (dTitleInput && state.coupleDDay) dTitleInput.value = state.coupleDDay.title || '';
+                if (dDateInput && state.coupleDDay) dDateInput.value = state.coupleDDay.date || '';
+              }
               populateCategorySelects();
+              populatePaymentFilterSelect();
               renderAll(true);
               scheduleChartAndLabelRefresh();
               showToast(restoredTxCount > 0
@@ -6732,16 +6760,35 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           try {
             const decoded = JSON.parse(decodeURIComponent(escape(atob(code))));
             if (!Array.isArray(decoded.transactions)) throw new Error('invalid');
-            const keepKey = state.geminiApiKey;
-            state = { ...getDefaultState(), ...decoded, geminiApiKey: keepKey };
+            const decodedKey = typeof decoded.geminiApiKey === 'string' ? decoded.geminiApiKey.trim() : '';
+            const decodedUrl = typeof decoded.appsScriptUrl === 'string' ? decoded.appsScriptUrl.trim() : '';
+            const keepKey = decodedKey || (state.geminiApiKey || '');
+            const keepUrl = decodedUrl || (state.appsScriptUrl || '');
+            state = { ...getDefaultState(), ...decoded, geminiApiKey: keepKey, appsScriptUrl: keepUrl };
             state.profile = {
               husband: (state.profile && state.profile.husband) || '남편',
               wife: (state.profile && state.profile.wife) || '아내',
             };
             if (!['5:5', '6:4', '7:3'].includes(state.settlementRatio)) state.settlementRatio = '5:5';
+            if (state.transactions.length > 0 && !state.transactions.some(t => (t.date || '').startsWith(state.currentMonth))) {
+              const latestYm = state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean).sort().pop();
+              if (latestYm) state.currentMonth = latestYm;
+            }
             saveState();
             document.getElementById('pasteShareCodeInput').value = '';
+            const settingsModal = document.getElementById('settingsModal');
+            if (settingsModal && !settingsModal.classList.contains('hidden')) {
+              const apiInput = document.getElementById('geminiApiKeyInput');
+              const urlInput = document.getElementById('appsScriptUrlInput');
+              const hInput = document.getElementById('husbandNameInput');
+              const wInput = document.getElementById('wifeNameInput');
+              if (apiInput) apiInput.value = state.geminiApiKey || '';
+              if (urlInput) urlInput.value = state.appsScriptUrl || '';
+              if (hInput) hInput.value = state.profile.husband;
+              if (wInput) wInput.value = state.profile.wife;
+            }
             populateCategorySelects();
+            populatePaymentFilterSelect();
             renderAll(true);
             scheduleChartAndLabelRefresh();
             showToast('배우자의 가계부 데이터와 동기화되었습니다!', 'emerald');
