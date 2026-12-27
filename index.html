@@ -734,6 +734,7 @@
             <input id="fixedDayInput" type="number" inputmode="numeric" min="1" max="31" value="25" placeholder="매월 일" class="col-span-3 rounded-lg border border-emerald-200 bg-white px-2 py-1.5 text-xs num-tabular" />
             <select id="fixedCategoryInput" class="col-span-4 rounded-lg border border-emerald-200 bg-white px-2 py-1.5 text-xs">
               <option value="주거/통신">주거/통신</option>
+              <option value="생활비">생활비</option>
               <option value="교육">교육</option>
               <option value="교통/차량">교통/차량</option>
               <option value="식비">식비</option>
@@ -912,6 +913,7 @@
             <input id="cardRecoAmountInput" type="number" inputmode="numeric" min="0" step="1000" value="50000" placeholder="결제 예정 금액 (원)" class="sm:col-span-4 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs sm:text-sm num-tabular" />
             <select id="cardRecoCategorySelect" class="sm:col-span-3 rounded-xl border border-indigo-200 bg-white px-2.5 py-2 text-xs sm:text-sm">
               <option value="식비">🍽️ 식비</option>
+              <option value="생활비">🧺 생활비</option>
               <option value="주거/통신">🏠 주거/통신</option>
               <option value="교통/차량">🚗 교통/차량</option>
               <option value="교육">📚 교육</option>
@@ -1034,6 +1036,10 @@
               <option value="wife">아내</option>
             </select>
           </div>
+        </div>
+        <div id="txOtherDetailWrap" class="hidden">
+          <label class="block text-xs font-medium text-indigo-700 mb-1" for="txOtherDetail">기타 세부 내용 (직접 입력)</label>
+          <input id="txOtherDetail" type="text" maxlength="40" placeholder="예: 경조사, 병원비, 선물, 수리비..." class="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -1333,6 +1339,7 @@
 
       const EXPENSE_CATEGORIES = [
         { id: '식비', icon: '🍽️', color: '#6366f1' },
+        { id: '생활비', icon: '🧺', color: '#14b8a6' },
         { id: '주거/통신', icon: '🏠', color: '#0ea5e9' },
         { id: '교통/차량', icon: '🚗', color: '#f59e0b' },
         { id: '교육', icon: '📚', color: '#0284c7' },
@@ -1413,6 +1420,7 @@
           },
           budgets: {
             '식비': 1000000,
+            '생활비': 500000,
             '주거/통신': 500000,
             '교통/차량': 300000,
             '교육': 400000,
@@ -1493,7 +1501,7 @@
               '식비/장보기': '식비', '외식/카페': '식비',
               '주거/공과금': '주거/통신', '구독/통신': '주거/통신',
               '교통/주유': '교통/차량', '교육비': '교육', '문화/여행': '문화/여가',
-              '생활용품': '기타', '의료/건강': '기타', '쇼핑/미용': '기타',
+              '생활용품': '생활비', '의료/건강': '기타', '쇼핑/미용': '기타',
             };
             const legacyPayMap = {
               '공동 생활비 카드': '삼성카드', '남편 카드': '삼성카드', '아내 카드': '우리카드(루틴)', '계좌이체': '신한은행(급여통장)', '현금': '현금/계좌이체',
@@ -2436,6 +2444,7 @@
         if (/학원|교육|학습지|영어|교재|유치원|어린이집|수업|강의|서점/.test(text)) return '교육';
         if (/여행|호텔|항공|글램핑|영화|cgv|전시|공연|캠핑|수영|헬스|노래/.test(text.toLowerCase())) return '문화/여가';
         if (/적금|저축|예금|청약|펀드/.test(text)) return '저축';
+        if (/생활비|생활용품|생필품|다이소|올리브영|쿠팡|휴지|세제|샴푸|치약|칫솔|세탁소|미용실|이발|의류|병원|약국|치과|내과|소아과|한의원|보험/.test(text)) return '생활비';
         return '기타';
       }
 
@@ -2571,6 +2580,9 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         }
         if (/적금|저축|예금|청약|펀드/.test(hay.toLowerCase())) {
           return activeCats.includes('저축') ? '저축' : activeCats[0];
+        }
+        if (/생활비|생활용품|생필품|다이소|올리브영|쿠팡|휴지|세제|샴푸|치약|칫솔|세탁소|미용실|이발|의류|병원|약국|치과|내과|소아과|한의원|보험/.test(hay.toLowerCase())) {
+          return activeCats.includes('생활비') ? '생활비' : activeCats[0];
         }
         return activeCats.includes('기타') ? '기타' : activeCats[activeCats.length - 1];
       }
@@ -3598,13 +3610,38 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         }
       }
 
+      function parseOtherDetailFromTx(tx) {
+        const rawMemo = String((tx && tx.memo) || '').trim();
+        const match = rawMemo.match(/^\[기타:\s*([^\]]+)\]\s*(.*)$/);
+        const subFromField = String((tx && tx.subCategory) || '').trim();
+        if (match) {
+          return { detail: subFromField || match[1].trim(), cleanMemo: (match[2] || '').trim() };
+        }
+        return { detail: subFromField, cleanMemo: rawMemo };
+      }
+
+      function composeMemoWithOtherDetail(category, otherDetail, rawMemo) {
+        const cleanMemo = String(rawMemo || '').replace(/^\[기타:\s*[^\]]+\]\s*/, '').trim();
+        const detail = category === '기타' ? String(otherDetail || '').replace(/[\[\]]/g, '').trim() : '';
+        const memo = detail ? (cleanMemo ? `[기타: ${detail}] ${cleanMemo}` : `[기타: ${detail}]`) : cleanMemo;
+        return { subCategory: detail, memo };
+      }
+
+      function toggleTxOtherDetailField() {
+        const wrap = document.getElementById('txOtherDetailWrap');
+        const catSel = document.getElementById('txCategory');
+        if (!wrap || !catSel) return;
+        wrap.classList.toggle('hidden', catSel.value !== '기타');
+      }
+
       function renderTxRow(tx) {
         const meta = getCategoryMeta(tx.category);
         const isInc = tx.type === 'income';
+        const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(tx);
         return `
           <div class="py-3 flex items-center justify-between gap-3 group" data-tx-row="${tx.id}">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-lg shrink-0">${meta.icon}</div>
+              <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-lg shrink-0">${escapeHtml(meta.icon)}</div>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(tx.title)}</span>
@@ -3617,9 +3654,10 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
                     ${getCategories(tx.type).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === tx.category ? 'selected' : ''}>${escapeHtml(c.id)}</option>`).join('')}
                     ${getCategories(tx.type).some(c => c.id === tx.category) ? '' : `<option value="${escapeHtml(tx.category)}" selected>${escapeHtml(tx.category)}</option>`}
                   </select>
+                  ${tx.category === '기타' && otherDetail ? `<span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[10px] font-semibold truncate max-w-[120px]">${escapeHtml(otherDetail)}</span>` : ''}
                   <span>·</span>
                   <span>${escapeHtml(tx.payment || '')}</span>
-                  ${tx.memo ? `<span class="text-slate-400 truncate max-w-[160px]">(${escapeHtml(tx.memo)})</span>` : ''}
+                  ${cleanMemo ? `<span class="text-slate-400 truncate max-w-[160px]">(${escapeHtml(cleanMemo)})</span>` : ''}
                 </div>
               </div>
             </div>
@@ -3644,7 +3682,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
       function matchesQuickTag(tx, tag) {
         if (!tag || tag === 'all') return true;
-        const hay = `${tx.title || ''} ${tx.memo || ''} ${tx.category || ''} ${tx.payment || ''}`.toLowerCase();
+        const hay = `${tx.title || ''} ${tx.memo || ''} ${tx.subCategory || ''} ${tx.category || ''} ${tx.payment || ''}`.toLowerCase();
         if (tag === 'installment') return /할부/.test(hay);
         if (tag === 'subscription') return /통신|kt|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|렌탈|유튜브|넷플릭스/.test(hay);
         if (tag === 'medical') return /병원|약국|의원|의료|치과|내과|소아과|신경외과/.test(hay);
@@ -3672,6 +3710,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
           txs = txs.filter(t =>
             (t.title || '').toLowerCase().includes(query) ||
             (t.memo || '').toLowerCase().includes(query) ||
+            (t.subCategory || '').toLowerCase().includes(query) ||
             (t.payment || '').toLowerCase().includes(query) ||
             (t.category || '').toLowerCase().includes(query)
           );
@@ -4782,13 +4821,13 @@ function doPost(e) {
       // FEATURE 1: AI OPTIMAL CARD RECOMMENDER
       // ========================
       const CARD_TRAIT_MAP = {
-        '삼성카드': { keywords: ['쿠팡', '이마트', '트레이더스', '마트', '쇼핑', '편의점', '약국', '병원'], cats: ['식비', '기타'], perk: '마트·쿠팡·생활 다목적 적립/할인' },
+        '삼성카드': { keywords: ['쿠팡', '이마트', '트레이더스', '마트', '쇼핑', '편의점', '약국', '병원', '다이소'], cats: ['식비', '생활비', '기타'], perk: '마트·쿠팡·생활 다목적 적립/할인' },
         '현대카드(스타벅스)': { keywords: ['스타벅스', '스벅', '커피', '카페', '투썸', '메가', 'GS25', '이마트24', '코스트코'], cats: ['식비'], perk: '스타벅스·카페 별/혜택 특화' },
         '현대카드(하이패스)': { keywords: ['하이패스', '도로공사', '고속도로', '톨비', '통행료', '유료도로'], cats: ['교통/차량'], perk: '고속도로 하이패스 전용' },
         '우리카드(넥센타이어)': { keywords: ['넥센', '타이어', '정비', '주유', '세차'], cats: ['교통/차량'], perk: '넥센타이어 렌탈 제휴 할인' },
-        '우리카드(루틴)': { keywords: ['관리비', '아파트', 'KT', '통신', '코웨이', '렌탈', '멤버십', '구독', '와우', '네이버플러스'], cats: ['주거/통신'], perk: '정기결제·생활 루틴 할인' },
-        '신한카드': { keywords: ['주유', '방과후', '학교', '초등', '병원', '소아과', '약국', '통신'], cats: ['교통/차량', '교육', '주거/통신'], perk: '주유·교육·생활 복지할인' },
-        '국민카드': { keywords: ['보험', '학원', '교육', '학습지', '온라인쇼핑'], cats: ['교육', '기타'], perk: '교육·보험·생활 할인' },
+        '우리카드(루틴)': { keywords: ['관리비', '아파트', 'KT', '통신', '코웨이', '렌탈', '멤버십', '구독', '와우', '네이버플러스'], cats: ['주거/통신', '생활비'], perk: '정기결제·생활 루틴 할인' },
+        '신한카드': { keywords: ['주유', '방과후', '학교', '초등', '병원', '소아과', '약국', '통신'], cats: ['교통/차량', '교육', '주거/통신', '생활비'], perk: '주유·교육·생활 복지할인' },
+        '국민카드': { keywords: ['보험', '학원', '교육', '학습지', '온라인쇼핑'], cats: ['교육', '생활비', '기타'], perk: '교육·보험·생활 할인' },
       };
 
       function computeCardRecommendations(amount, category, keyword = '') {
@@ -5131,6 +5170,7 @@ function doPost(e) {
             : 'tx-type-toggle py-2 rounded-lg text-sm font-semibold transition text-slate-500';
         });
         populateTxModalCategories(type);
+        toggleTxOtherDetailField();
         const instWrap = document.getElementById('txInstallmentWrap');
         if (instWrap) instWrap.classList.toggle('hidden', type === 'income');
       }
@@ -5162,7 +5202,11 @@ function doPost(e) {
         const hasOpt = Array.from(paySel.options).some(o => o.value === desiredPay);
         paySel.value = hasOpt ? desiredPay : '삼성카드';
         document.getElementById('txSplitShared').value = String(data.splitShared !== false);
-        document.getElementById('txMemo').value = data.memo || '';
+        const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(data);
+        const otherInput = document.getElementById('txOtherDetail');
+        if (otherInput) otherInput.value = (data.category === '기타') ? otherDetail : '';
+        document.getElementById('txMemo').value = cleanMemo;
+        toggleTxOtherDetailField();
         document.getElementById('txModal').classList.remove('hidden');
         updateTxModalCardRecoHint();
       }
@@ -5732,6 +5776,11 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           if (!tx || tx.category === newCat) return;
           const prevCat = tx.category;
           tx.category = newCat;
+          if (newCat !== '기타') {
+            const { cleanMemo } = parseOtherDetailFromTx(tx);
+            tx.subCategory = '';
+            tx.memo = cleanMemo;
+          }
           saveState();
           renderAll(false);
           showToast(`'${tx.title}' 카테고리: ${prevCat} → ${newCat} 변경 완료!`, 'emerald');
@@ -6137,12 +6186,23 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           btn.addEventListener('click', () => setTxFormType(btn.dataset.txType));
         });
 
+        document.getElementById('txCategory')?.addEventListener('change', () => {
+          toggleTxOtherDetailField();
+          if (document.getElementById('txCategory').value === '기타') {
+            document.getElementById('txOtherDetail')?.focus();
+          }
+        });
+
         document.getElementById('txForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const editId = document.getElementById('txEditId').value;
           const totalAmt = Math.max(1, parseInt(document.getElementById('txAmount').value, 10) || 0);
           const baseDate = document.getElementById('txDate').value;
           const title = document.getElementById('txTitle').value.trim();
+          const selectedCat = document.getElementById('txCategory').value;
+          const otherDetailRaw = (document.getElementById('txOtherDetail')?.value || '').trim();
+          const rawMemo = document.getElementById('txMemo').value.trim();
+          const { subCategory, memo: composedMemo } = composeMemoWithOtherDetail(selectedCat, otherDetailRaw, rawMemo);
           const installments = (!editId && txFormType === 'expense') ? (parseInt(document.getElementById('txInstallments').value, 10) || 1) : 1;
 
           if (editId) {
@@ -6152,11 +6212,12 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               type: txFormType,
               amount: totalAmt,
               title,
-              category: document.getElementById('txCategory').value,
+              category: selectedCat,
+              subCategory,
               member: document.getElementById('txMember').value,
               payment: document.getElementById('txPayment').value,
               splitShared: document.getElementById('txSplitShared').value === 'true',
-              memo: document.getElementById('txMemo').value.trim(),
+              memo: composedMemo,
             };
             const arr = getActiveTransactionsArray();
             const idx = arr.findIndex(t => t.id === editId);
@@ -6166,22 +6227,24 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             const perMonth = Math.floor(totalAmt / installments);
             const firstDiff = totalAmt - (perMonth * installments);
             const targetArr = getActiveTransactionsArray();
-            const userMemo = document.getElementById('txMemo').value.trim();
             for (let i = 0; i < installments; i++) {
               const dt = new Date(y, (m - 1) + i, Math.min(28, d || 1));
               const ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
               const instTag = `할부${i > 0 ? '예정' : ''} ${installments}개월(${i + 1}/${installments}회차)`;
+              const instBaseMemo = rawMemo ? `${rawMemo} · ${instTag}` : instTag;
+              const instComposed = composeMemoWithOtherDetail(selectedCat, otherDetailRaw, instBaseMemo);
               targetArr.unshift({
                 id: 't' + Date.now() + '_inst' + i,
                 date: ds,
                 type: 'expense',
                 amount: i === 0 ? (perMonth + firstDiff) : perMonth,
                 title,
-                category: document.getElementById('txCategory').value,
+                category: selectedCat,
+                subCategory: instComposed.subCategory,
                 member: document.getElementById('txMember').value,
                 payment: document.getElementById('txPayment').value,
                 splitShared: document.getElementById('txSplitShared').value === 'true',
-                memo: userMemo ? `${userMemo} · ${instTag}` : instTag,
+                memo: instComposed.memo,
               });
             }
           } else {
@@ -6191,14 +6254,16 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               type: txFormType,
               amount: totalAmt,
               title,
-              category: document.getElementById('txCategory').value,
+              category: selectedCat,
+              subCategory,
               member: document.getElementById('txMember').value,
               payment: document.getElementById('txPayment').value,
               splitShared: document.getElementById('txSplitShared').value === 'true',
-              memo: document.getElementById('txMemo').value.trim(),
+              memo: composedMemo,
             });
           }
           document.getElementById('txInstallments').value = '1';
+          if (document.getElementById('txOtherDetail')) document.getElementById('txOtherDetail').value = '';
           saveState();
           closeTxModal();
           renderAll(true);
