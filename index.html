@@ -1117,6 +1117,27 @@
     </div>
   </div>
 
+  <!-- MODAL: Read-Only Transaction Detail (Bottom Sheet on Mobile) -->
+  <div id="txDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="txDetailModalTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 pb-6 sm:pb-5 shadow-xl space-y-4 animate-fade-up max-h-[88vh] overflow-y-auto">
+      <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto -mt-1 sm:hidden" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="txDetailModalTitle" class="text-base font-bold text-slate-900">거래 상세 보기</h3>
+        <button id="closeTxDetailModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition" aria-label="닫기">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="txDetailBody" class="space-y-3.5"></div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="txDetailCloseBtn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">닫기</button>
+        <button id="txDetailEditBtn" type="button" class="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition inline-flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+          <span>수정하기</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Add Goal -->
   <div id="goalModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-4 animate-fade-up">
@@ -3752,10 +3773,10 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         return `
           <div class="py-3 flex items-center justify-between gap-3 group" data-tx-row="${tx.id}">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-lg shrink-0">${escapeHtml(meta.icon)}</div>
+              <button type="button" data-action="view-tx-detail" data-id="${tx.id}" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-indigo-50 active:scale-95 flex items-center justify-center text-lg shrink-0 cursor-pointer transition" aria-label="거래 상세 보기" title="탭하여 거래 상세 보기">${escapeHtml(meta.icon)}</button>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-sm font-semibold text-slate-900 truncate" ${useCleanDisplay ? `title="원본: ${escapeHtml(tx.title)}"` : ''}>${escapeHtml(displayTitle)}</span>
+                  <button type="button" data-action="view-tx-detail" data-id="${tx.id}" class="text-sm font-semibold text-slate-900 hover:text-indigo-600 active:opacity-70 text-left truncate max-w-full cursor-pointer transition py-0.5 -my-0.5 rounded" title="${useCleanDisplay ? `원본: ${escapeHtml(tx.title)} · 탭하여 상세 보기` : '탭하여 상세 보기'}">${escapeHtml(displayTitle)}</button>
                   <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${getMemberBadgeClass(tx.member)}">${escapeHtml(getMemberLabel(tx.member))}</span>
                   ${canSuggestInst ? `<button type="button" data-action="edit-tx-installment" data-id="${tx.id}" data-months="${scInfo.detectedMonths}" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 text-[10px] font-bold transition whitespace-nowrap" title="탭하여 ${scInfo.detectedMonths}개월 할부 분할 및 가맹점명 정리 적용">✨ ${scInfo.detectedMonths}개월 할부 분할</button>` : ''}
                 </div>
@@ -5424,6 +5445,118 @@ function doPost(e) {
         document.getElementById('txModal').classList.add('hidden');
       }
 
+      let activeDetailTxId = '';
+
+      function openTxDetailModal(tx) {
+        const modal = document.getElementById('txDetailModal');
+        const bodyEl = document.getElementById('txDetailBody');
+        if (!modal || !bodyEl || !tx) return;
+
+        activeDetailTxId = tx.id || '';
+        const meta = getCategoryMeta(tx.category);
+        const isInc = tx.type === 'income';
+        const rawTitle = String(tx.title || '').trim();
+        const displayTitle = getDisplayTxTitle(tx) || rawTitle;
+        const hasDifferentOriginal = Boolean(rawTitle && displayTitle && rawTitle !== displayTitle);
+        const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(tx);
+        const scInfo = parseShortcutTitleDetails(tx.title);
+
+        // Extract installment info if present in memo or detected in shortcut title
+        let installmentInfoText = '';
+        const memoStr = String(tx.memo || '');
+        const roundMatch = memoStr.match(/(\d+)\s*\/\s*(\d+)\s*회차/);
+        const monthMatch = memoStr.match(/할부(?:예정)?\s*(\d{1,2})\s*개월/);
+        if (roundMatch) {
+          const curRound = Number(roundMatch[1]) || 1;
+          const totalRound = Number(roundMatch[2]) || curRound;
+          const remain = Math.max(0, totalRound - curRound);
+          installmentInfoText = `${totalRound}개월 할부 분할 · 현재 ${curRound}/${totalRound}회차 (${remain > 0 ? `${remain}회 남음` : '마지막 회차'})`;
+        } else if (monthMatch) {
+          installmentInfoText = `${monthMatch[1]}개월 할부 예정`;
+        } else if (/할부/.test(memoStr)) {
+          installmentInfoText = '할부 거래';
+        } else if (!isInc && scInfo.detectedMonths >= 2) {
+          installmentInfoText = `${scInfo.detectedMonths}개월 할부 문구 감지 (미분할 · 수정하기에서 분할 가능)`;
+        }
+
+        const splitLabel = tx.splitShared !== false ? '공동 생활비 정산 포함' : '개인 용돈/지출 (정산 제외)';
+        const typeBadgeHtml = isInc
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">수입</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">지출</span>';
+
+        const originalCollapsibleHtml = hasDifferentOriginal
+          ? `<details class="mt-2 rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 text-[11px] text-slate-600">
+               <summary class="cursor-pointer font-medium text-slate-500 select-none">원본 문구(정리 전) 보기</summary>
+               <div class="mt-1.5 pt-1.5 border-t border-slate-200/70 text-slate-700 break-words whitespace-pre-wrap leading-relaxed">${escapeHtml(rawTitle)}</div>
+             </details>`
+          : '';
+
+        const otherDetailHtml = (tx.category === '기타' && otherDetail)
+          ? `<div class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-xs font-semibold break-words whitespace-normal">세부 내용: ${escapeHtml(otherDetail)}</div>`
+          : '';
+
+        const installmentRowHtml = installmentInfoText
+          ? `<div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100">
+               <span class="text-xs text-slate-500 shrink-0">할부 정보</span>
+               <span class="text-xs font-semibold text-indigo-700 text-right break-words">${escapeHtml(installmentInfoText)}</span>
+             </div>`
+          : '';
+
+        bodyEl.innerHTML = `
+          <div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-2">
+            <div class="flex items-start gap-3">
+              <div class="w-11 h-11 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center text-xl shrink-0">${escapeHtml(meta.icon)}</div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">${typeBadgeHtml}</div>
+                <div class="text-base font-bold text-slate-900 break-words whitespace-normal leading-snug">${escapeHtml(displayTitle)}</div>
+              </div>
+            </div>
+            <div class="pt-1 flex items-baseline justify-between gap-2">
+              <span class="text-xs text-slate-500">금액</span>
+              <span class="text-xl font-extrabold num-tabular ${isInc ? 'text-emerald-600' : 'text-slate-900'}">${isInc ? '+' : '-'}${formatKRW(tx.amount)}</span>
+            </div>
+            ${originalCollapsibleHtml}
+          </div>
+          <div class="px-1">
+            <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
+              <span class="text-xs text-slate-500 shrink-0">날짜</span>
+              <span class="text-xs font-semibold text-slate-800 num-tabular">${escapeHtml(tx.date || '-')}</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
+              <span class="text-xs text-slate-500 shrink-0">사용자</span>
+              <span class="px-2 py-0.5 rounded-md border text-xs font-semibold ${getMemberBadgeClass(tx.member)}">${escapeHtml(getMemberLabel(tx.member))}</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
+              <span class="text-xs text-slate-500 shrink-0">결제수단</span>
+              <span class="text-xs font-semibold text-slate-800 text-right break-words">${escapeHtml(tx.payment || '-')}</span>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
+              <span class="text-xs text-slate-500 shrink-0">정산 포함</span>
+              <span class="text-xs font-semibold text-slate-800 text-right">${escapeHtml(splitLabel)}</span>
+            </div>
+            <div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100">
+              <span class="text-xs text-slate-500 shrink-0">카테고리</span>
+              <div class="text-right min-w-0">
+                <div class="text-xs font-semibold text-slate-800">${escapeHtml(meta.icon)} ${escapeHtml(tx.category || '-')}</div>
+                ${otherDetailHtml}
+              </div>
+            </div>
+            ${installmentRowHtml}
+            <div class="pt-2.5 space-y-1">
+              <div class="text-xs text-slate-500">메모</div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs leading-relaxed break-words whitespace-pre-wrap ${cleanMemo ? 'text-slate-700' : 'text-slate-400'}">${cleanMemo ? escapeHtml(cleanMemo) : '메모 없음'}</div>
+            </div>
+          </div>
+        `;
+
+        modal.classList.remove('hidden');
+      }
+
+      function closeTxDetailModal() {
+        activeDetailTxId = '';
+        document.getElementById('txDetailModal')?.classList.add('hidden');
+      }
+
       function shiftMonth(delta) {
         const [y, m] = state.currentMonth.split('-').map(Number);
         const d = new Date(y, m - 1 + delta, 1);
@@ -6106,7 +6239,14 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             drillDownToCategory(btn.dataset.cat);
           } else if (action === 'drill-payment') {
             drillDownToPayment(btn.dataset.payment);
+          } else if (action === 'inline-cat-change') {
+            e.stopPropagation();
+            return;
+          } else if (action === 'view-tx-detail') {
+            const tx = getActiveTransactionsArray().find(t => t.id === id);
+            if (tx) openTxDetailModal(tx);
           } else if (action === 'duplicate-tx') {
+            e.stopPropagation();
             const salonFlag = isSalonMode();
             const arr = salonFlag ? state.salonTransactions : state.transactions;
             const orig = arr.find(t => t.id === id);
@@ -6126,13 +6266,16 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               }
             });
           } else if (action === 'edit-tx') {
+            e.stopPropagation();
             const tx = getActiveTransactionsArray().find(t => t.id === id);
             if (tx) openTxModal(tx, tx.id);
           } else if (action === 'edit-tx-installment') {
+            e.stopPropagation();
             const tx = getActiveTransactionsArray().find(t => t.id === id);
             const suggestedMonths = parseInt(btn.dataset.months, 10) || 1;
             if (tx) openTxModal(tx, tx.id, { suggestedMonths, autoClean: true });
           } else if (action === 'delete-tx') {
+            e.stopPropagation();
             openConfirm('거래 내역 삭제', '선택한 거래 내역을 삭제할까요?', () => {
               const salonFlag = isSalonMode();
               const arr = salonFlag ? state.salonTransactions : state.transactions;
@@ -6403,6 +6546,15 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         document.getElementById('mobileAddBtn').addEventListener('click', () => openTxModal());
         document.getElementById('closeTxModalBtn').addEventListener('click', closeTxModal);
         document.getElementById('cancelTxModalBtn').addEventListener('click', closeTxModal);
+        document.getElementById('closeTxDetailModalBtn')?.addEventListener('click', closeTxDetailModal);
+        document.getElementById('txDetailCloseBtn')?.addEventListener('click', closeTxDetailModal);
+        document.getElementById('txDetailEditBtn')?.addEventListener('click', () => {
+          const targetId = activeDetailTxId;
+          closeTxDetailModal();
+          if (!targetId) return;
+          const tx = getActiveTransactionsArray().find(t => t.id === targetId);
+          if (tx) openTxModal(tx, tx.id);
+        });
 
         document.querySelectorAll('.tx-type-toggle').forEach(btn => {
           btn.addEventListener('click', () => setTxFormType(btn.dataset.txType));
@@ -6815,12 +6967,13 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         }
 
         // Tap outside backdrop or press ESC to close any open modal smoothly
-        ['txModal', 'goalModal', 'settingsModal', 'confirmModal'].forEach(mid => {
+        ['txModal', 'txDetailModal', 'goalModal', 'settingsModal', 'confirmModal'].forEach(mid => {
           const modalEl = document.getElementById(mid);
           if (!modalEl) return;
           modalEl.addEventListener('click', (e) => {
             if (e.target === modalEl) {
               if (mid === 'txModal') closeTxModal();
+              else if (mid === 'txDetailModal') closeTxDetailModal();
               else if (mid === 'confirmModal') closeConfirm();
               else if (mid === 'settingsModal') closeSettingsModal();
               else modalEl.classList.add('hidden');
@@ -6830,6 +6983,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         document.addEventListener('keydown', (e) => {
           if (e.key !== 'Escape') return;
           if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirm();
+          else if (!document.getElementById('txDetailModal')?.classList.contains('hidden')) closeTxDetailModal();
           else if (!document.getElementById('txModal').classList.contains('hidden')) closeTxModal();
           else if (!document.getElementById('goalModal').classList.contains('hidden')) document.getElementById('goalModal').classList.add('hidden');
           else if (!document.getElementById('settingsModal').classList.contains('hidden')) closeSettingsModal();
