@@ -18,24 +18,26 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                50: '#eef2ff',
+                100: '#e0e7ff',
+                500: '#6366f1',
+                600: '#4f46e5',
+                700: '#4338ca',
+              }
             }
           }
         }
-      }
-    };
+      };
+    }
   </script>
   <style>
     body {
@@ -85,10 +87,11 @@
       color: #f1f5f9 !important;
     }
     body.dark-mode .bg-slate-50,
+    body.dark-mode .bg-slate-50\/90,
+    body.dark-mode .bg-slate-50\/80,
     body.dark-mode .bg-slate-50\/70,
     body.dark-mode .bg-slate-50\/50,
     body.dark-mode .bg-slate-50\/40,
-    body.dark-mode .bg-slate-50\/80,
     body.dark-mode .bg-slate-100 {
       background-color: #1e293b !important;
     }
@@ -119,19 +122,35 @@
       border-color: #334155 !important;
     }
     body.dark-mode .bg-indigo-50,
-    body.dark-mode .bg-indigo-50\/70 {
+    body.dark-mode .bg-indigo-50\/80,
+    body.dark-mode .bg-indigo-50\/70,
+    body.dark-mode .bg-indigo-50\/60,
+    body.dark-mode .bg-indigo-50\/50,
+    body.dark-mode .bg-indigo-50\/40 {
       background-color: rgba(79, 70, 229, 0.16) !important;
     }
-    body.dark-mode .bg-emerald-50 {
+    body.dark-mode .bg-emerald-50,
+    body.dark-mode .bg-emerald-50\/80,
+    body.dark-mode .bg-emerald-50\/70,
+    body.dark-mode .bg-emerald-50\/60,
+    body.dark-mode .bg-emerald-50\/40 {
       background-color: rgba(16, 185, 129, 0.15) !important;
     }
-    body.dark-mode .bg-rose-50 {
+    body.dark-mode .bg-rose-50,
+    body.dark-mode .bg-rose-50\/80,
+    body.dark-mode .bg-rose-50\/70,
+    body.dark-mode .bg-rose-50\/20 {
       background-color: rgba(244, 63, 94, 0.15) !important;
     }
-    body.dark-mode .bg-amber-50 {
+    body.dark-mode .bg-amber-50,
+    body.dark-mode .bg-amber-50\/80,
+    body.dark-mode .bg-amber-50\/70,
+    body.dark-mode .bg-amber-50\/60,
+    body.dark-mode .bg-amber-50\/20 {
       background-color: rgba(245, 158, 11, 0.15) !important;
     }
-    body.dark-mode .bg-sky-50 {
+    body.dark-mode .bg-sky-50,
+    body.dark-mode .bg-sky-50\/70 {
       background-color: rgba(14, 165, 233, 0.15) !important;
     }
     .num-tabular {
@@ -188,7 +207,11 @@
     }
     body.dark-mode header .bg-slate-900,
     body.dark-mode .member-filter-btn.bg-slate-900,
-    body.dark-mode .app-mode-btn.bg-slate-900 {
+    body.dark-mode .app-mode-btn.bg-slate-900,
+    body.dark-mode .fixed-status-filter-btn.bg-slate-900,
+    body.dark-mode #openFixedModalBtn,
+    body.dark-mode #fixedExpenseModalForm button[type="submit"],
+    body.dark-mode #txForm button[type="submit"] {
       background-color: #4f46e5 !important;
       color: #ffffff !important;
     }
@@ -3607,7 +3630,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         wrap.innerHTML = lines.map((line, i) => `
           <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
             <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
-            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${line}</p>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(line)}</p>
           </div>
         `).join('');
       }
@@ -4002,20 +4025,21 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const displayTitle = getDisplayTxTitle(tx);
         const useCleanDisplay = displayTitle !== String(tx.title || '').trim();
         const canSuggestInst = !isInc && scInfo.detectedMonths >= 2 && !/할부/.test(tx.memo || '');
+        const safeId = escapeHtml(tx.id);
         return `
-          <div class="py-3 flex items-center justify-between gap-3 group" data-tx-row="${tx.id}">
+          <div class="py-3 flex items-center justify-between gap-3 group" data-tx-row="${safeId}">
             <div class="flex items-center gap-3 min-w-0">
-              <button type="button" data-action="view-tx-detail" data-id="${tx.id}" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-indigo-50 active:scale-95 flex items-center justify-center text-lg shrink-0 cursor-pointer transition" aria-label="거래 상세 보기" title="탭하여 거래 상세 보기">${escapeHtml(meta.icon)}</button>
+              <button type="button" data-action="view-tx-detail" data-id="${safeId}" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-indigo-50 active:scale-95 flex items-center justify-center text-lg shrink-0 cursor-pointer transition" aria-label="거래 상세 보기" title="탭하여 거래 상세 보기">${escapeHtml(meta.icon)}</button>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <button type="button" data-action="view-tx-detail" data-id="${tx.id}" class="text-sm font-semibold text-slate-900 hover:text-indigo-600 active:opacity-70 text-left truncate max-w-full cursor-pointer transition py-0.5 -my-0.5 rounded" title="${useCleanDisplay ? `원본: ${escapeHtml(tx.title)} · 탭하여 상세 보기` : '탭하여 상세 보기'}">${escapeHtml(displayTitle)}</button>
+                  <button type="button" data-action="view-tx-detail" data-id="${safeId}" class="text-sm font-semibold text-slate-900 hover:text-indigo-600 active:opacity-70 text-left truncate max-w-full cursor-pointer transition py-0.5 -my-0.5 rounded" title="${useCleanDisplay ? `원본: ${escapeHtml(tx.title)} · 탭하여 상세 보기` : '탭하여 상세 보기'}">${escapeHtml(displayTitle)}</button>
                   <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${getMemberBadgeClass(tx.member)}">${escapeHtml(getMemberLabel(tx.member))}</span>
-                  ${canSuggestInst ? `<button type="button" data-action="edit-tx-installment" data-id="${tx.id}" data-months="${scInfo.detectedMonths}" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 text-[10px] font-bold transition whitespace-nowrap" title="탭하여 ${scInfo.detectedMonths}개월 할부 분할 및 가맹점명 정리 적용">✨ ${scInfo.detectedMonths}개월 할부 분할</button>` : ''}
+                  ${canSuggestInst ? `<button type="button" data-action="edit-tx-installment" data-id="${safeId}" data-months="${scInfo.detectedMonths}" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 text-[10px] font-bold transition whitespace-nowrap" title="탭하여 ${scInfo.detectedMonths}개월 할부 분할 및 가맹점명 정리 적용">✨ ${scInfo.detectedMonths}개월 할부 분할</button>` : ''}
                 </div>
                 <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                  <span>${tx.date}</span>
+                  <span>${escapeHtml(tx.date)}</span>
                   <span>·</span>
-                  <select data-action="inline-cat-change" data-id="${tx.id}" aria-label="카테고리 빠른 변경" class="bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 rounded-md px-1.5 py-0.5 text-[11px] font-semibold border border-transparent hover:border-indigo-200 focus:outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer transition">
+                  <select data-action="inline-cat-change" data-id="${safeId}" aria-label="카테고리 빠른 변경" class="bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 rounded-md px-1.5 py-0.5 text-[11px] font-semibold border border-transparent hover:border-indigo-200 focus:outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer transition">
                     ${getCategories(tx.type).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === tx.category ? 'selected' : ''}>${escapeHtml(c.id)}</option>`).join('')}
                     ${getCategories(tx.type).some(c => c.id === tx.category) ? '' : `<option value="${escapeHtml(tx.category)}" selected>${escapeHtml(tx.category)}</option>`}
                   </select>
@@ -4031,13 +4055,13 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
                 ${isInc ? '+' : '-'}${formatKRW(tx.amount)}
               </span>
               <div class="flex items-center gap-0.5 sm:gap-1">
-                <button type="button" data-action="duplicate-tx" data-id="${tx.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition" aria-label="복제" title="원탭 복제">
+                <button type="button" data-action="duplicate-tx" data-id="${safeId}" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition" aria-label="복제" title="원탭 복제">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 </button>
-                <button type="button" data-action="edit-tx" data-id="${tx.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" aria-label="수정" title="수정">
+                <button type="button" data-action="edit-tx" data-id="${safeId}" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" aria-label="수정" title="수정">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
                 </button>
-                <button type="button" data-action="delete-tx" data-id="${tx.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" aria-label="삭제" title="삭제">
+                <button type="button" data-action="delete-tx" data-id="${safeId}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" aria-label="삭제" title="삭제">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                 </button>
               </div>
@@ -4174,7 +4198,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
                 <span class="font-medium text-indigo-700">${escapeHtml(getCategoryMeta(r.category).icon)} ${escapeHtml(r.category)}</span>
                 <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${getMemberBadgeClass(r.member)}">${escapeHtml(getMemberLabel(r.member))}</span>
               </div>
-              <button type="button" data-action="delete-rule" data-id="${r.id}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="규칙 삭제">
+              <button type="button" data-action="delete-rule" data-id="${escapeHtml(r.id)}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="규칙 삭제">
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
             </div>`).join('');
@@ -4224,7 +4248,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
       }
 
       function getAppsScriptShortcutSnippet() {
-        return `// 기존 Code.gs의 doPost(e)를 아래처럼 교체하거나 합쳐 주세요
+        return String.raw`// 기존 Code.gs의 doPost(e)를 아래처럼 교체하거나 합쳐 주세요
 function doPost(e) {
   var body = JSON.parse(e.postData.contents || '{}');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -4401,7 +4425,7 @@ function doPost(e) {
                     </div>
                     <div class="text-xs text-slate-500 mt-0.5 num-tabular">${formatKRW(current)} / ${formatKRW(target)} (${pct}%)</div>
                   </div>
-                  <button type="button" data-action="delete-goal" data-id="${g.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" aria-label="목표 삭제" title="목표 삭제">
+                  <button type="button" data-action="delete-goal" data-id="${escapeHtml(g.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" aria-label="목표 삭제" title="목표 삭제">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                   </button>
                 </div>
@@ -4409,14 +4433,14 @@ function doPost(e) {
                   <div class="h-full ${achieved ? 'bg-emerald-500' : 'ai-gradient'} rounded-full transition-all duration-300" style="width:${pct}%"></div>
                 </div>
                 <div class="grid grid-cols-4 gap-1.5 pt-0.5">
-                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="-100000" class="py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-semibold transition">-10만</button>
-                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="100000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+10만</button>
-                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="300000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+30만</button>
-                  <button type="button" data-action="add-goal-saving" data-id="${g.id}" data-amount="500000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+50만</button>
+                  <button type="button" data-action="add-goal-saving" data-id="${escapeHtml(g.id)}" data-amount="-100000" class="py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-semibold transition">-10만</button>
+                  <button type="button" data-action="add-goal-saving" data-id="${escapeHtml(g.id)}" data-amount="100000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+10만</button>
+                  <button type="button" data-action="add-goal-saving" data-id="${escapeHtml(g.id)}" data-amount="300000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+30만</button>
+                  <button type="button" data-action="add-goal-saving" data-id="${escapeHtml(g.id)}" data-amount="500000" class="py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold transition">+50만</button>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <input type="number" inputmode="numeric" step="10000" data-goal-custom-input="${g.id}" placeholder="직접 금액 입력 (원, 차감은 -)" class="goal-custom-input flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs num-tabular" />
-                  <button type="button" data-action="apply-goal-custom" data-id="${g.id}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">반영</button>
+                  <input type="number" inputmode="numeric" step="10000" data-goal-custom-input="${escapeHtml(g.id)}" placeholder="직접 금액 입력 (원, 차감은 -)" class="goal-custom-input flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs num-tabular" />
+                  <button type="button" data-action="apply-goal-custom" data-id="${escapeHtml(g.id)}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">반영</button>
                 </div>
               </div>`;
           }).join('');
@@ -5316,7 +5340,7 @@ function doPost(e) {
                   </div>
                   ${c.note ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(c.note)}</div>` : ''}
                 </div>
-                <button type="button" data-action="delete-card-benefit" data-id="${c.id}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="카드 삭제">
+                <button type="button" data-action="delete-card-benefit" data-id="${escapeHtml(c.id)}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="카드 삭제">
                   <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
               </div>
@@ -5361,14 +5385,14 @@ function doPost(e) {
                 </div>
                 <div class="text-xs font-semibold text-indigo-600 mt-0.5">${formatKRW(w.price)}</div>
               </div>
-              <button type="button" data-action="delete-wish" data-id="${w.id}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="고민함 삭제">
+              <button type="button" data-action="delete-wish" data-id="${escapeHtml(w.id)}" class="p-1 text-slate-400 hover:text-rose-600" aria-label="고민함 삭제">
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-action="vote-wish" data-vote="buy" data-id="${w.id}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-200 text-xs font-semibold text-slate-700 transition">👍 사자 (${w.buyVotes || 0})</button>
-              <button type="button" data-action="vote-wish" data-vote="hold" data-id="${w.id}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-amber-50 hover:border-amber-200 text-xs font-semibold text-slate-700 transition">⏳ 참자 (${w.holdVotes || 0})</button>
-              <button type="button" data-action="convert-wish" data-id="${w.id}" class="ml-auto px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">💳 지출로 전환</button>
+              <button type="button" data-action="vote-wish" data-vote="buy" data-id="${escapeHtml(w.id)}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-200 text-xs font-semibold text-slate-700 transition">👍 사자 (${w.buyVotes || 0})</button>
+              <button type="button" data-action="vote-wish" data-vote="hold" data-id="${escapeHtml(w.id)}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-amber-50 hover:border-amber-200 text-xs font-semibold text-slate-700 transition">⏳ 참자 (${w.holdVotes || 0})</button>
+              <button type="button" data-action="convert-wish" data-id="${escapeHtml(w.id)}" class="ml-auto px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">💳 지출로 전환</button>
             </div>
           </div>
         `).join('');
@@ -6773,9 +6797,9 @@ function doPost(e) {
         const showReceiptResult = (draft, modeText) => {
           receiptParsedDraft = draft;
           document.getElementById('receiptResultDetails').innerHTML = `
-            <div class="font-bold text-indigo-700 mb-1">${modeText}</div>
+            <div class="font-bold text-indigo-700 mb-1">${escapeHtml(modeText)}</div>
             <div><strong>가맹점:</strong> ${escapeHtml(draft.title)}</div>
-            <div><strong>금액:</strong> ${formatKRW(draft.amount)} (${draft.date})</div>
+            <div><strong>금액:</strong> ${formatKRW(draft.amount)} (${escapeHtml(draft.date)})</div>
             <div><strong>추천 분류:</strong> ${escapeHtml(draft.category)} · ${escapeHtml(getMemberLabel(draft.member))}</div>
           `;
           document.getElementById('receiptResultBox').classList.remove('hidden');
@@ -8337,6 +8361,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               const cur = parseInt(amtEl.value, 10) || 0;
               amtEl.value = String(cur + delta);
             }
+            updateTxInstallmentPreview();
+            updateTxModalCardRecoHint();
             amtEl.focus();
           });
         });
