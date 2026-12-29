@@ -478,7 +478,7 @@
               <button type="button" data-ai-q="이번 달 정산 얼마야?" class="ai-qa-chip px-2.5 py-1 rounded-full bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold transition">🤝 이번 달 정산</button>
             </div>
             <div class="flex gap-2">
-              <input id="aiAskInput" type="text" placeholder="AI에게 물어보세요 (예: 이번 달 식비 얼마나 남았어?)" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white" />
+              <input id="aiAskInput" type="text" placeholder="AI에게 물어보세요 (예: 이번 달 식비 얼마나 남았어?)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:bg-white" />
               <button id="aiAskBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">질문</button>
             </div>
             <div id="aiAskAnswer" class="hidden mt-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line animate-fade-up"></div>
@@ -1463,7 +1463,7 @@
           Google Apps Script 웹 앱 URL을 연결하면 남편과 아내가 각자 입력한 내역과 아이폰 단축어 자동 결제 문자가 하나의 구글 시트에 실시간으로 합쳐집니다.
         </p>
         <div class="flex gap-2">
-          <input id="appsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 bg-white rounded-xl border border-emerald-200 px-3 py-2 text-xs sm:text-sm" />
+          <input id="appsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 min-w-0 bg-white rounded-xl border border-emerald-200 px-3 py-2 text-xs sm:text-sm" />
           <button id="saveSheetUrlBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0">연결</button>
         </div>
         <div id="sheetSyncStatusBox" class="p-2.5 rounded-xl bg-white/90 border border-emerald-200/70 text-[11px] text-slate-600 space-y-1"></div>
@@ -1506,7 +1506,7 @@
           </button>
         </div>
         <div class="flex gap-2 mt-2">
-          <input id="pasteShareCodeInput" type="text" placeholder="배우자에게 받은 공유 코드 붙여넣기..." class="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs" />
+          <input id="pasteShareCodeInput" type="text" placeholder="배우자에게 받은 공유 코드 붙여넣기..." class="flex-1 min-w-0 rounded-xl border border-slate-200 px-3 py-1.5 text-xs" />
           <button id="applyShareCodeBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold shrink-0">동기화</button>
         </div>
       </div>
@@ -2792,6 +2792,47 @@
         };
       }
 
+      function normalizeAiTxDraft(raw, fallbackMember = 'shared', defaultMemo = 'AI 자동 분석') {
+        const src = (raw && typeof raw === 'object') ? raw : {};
+        const type = src.type === 'income' ? 'income' : 'expense';
+        const rawAmt = typeof src.amount === 'string'
+          ? src.amount.replace(/,/g, '').replace(/[^\d.-]/g, '')
+          : src.amount;
+        const amount = Math.max(0, Math.round(Number(rawAmt) || 0));
+
+        let dateStr = String(src.date || '').trim().replace(/[./]/g, '-');
+        const ymdMatch = dateStr.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (ymdMatch) {
+          const mm = String(Math.min(12, Math.max(1, parseInt(ymdMatch[2], 10)))).padStart(2, '0');
+          const dd = String(Math.min(31, Math.max(1, parseInt(ymdMatch[3], 10)))).padStart(2, '0');
+          dateStr = `${ymdMatch[1]}-${mm}-${dd}`;
+        } else {
+          dateStr = getDefaultDateForCurrentMonth();
+        }
+
+        const title = String(src.title || '').trim().slice(0, 40) || (type === 'income' ? '기타 수입' : '카드 결제');
+        const category = mapToActiveCategory(src.category, title, type);
+        const member = ['husband', 'wife', 'shared'].includes(src.member) ? src.member : fallbackMember;
+
+        const rawPay = String(src.payment || '').trim();
+        const mappedPay = LEGACY_PAY_MAP[rawPay] || rawPay;
+        const payment = KNOWN_PAYMENT_METHODS.includes(mappedPay)
+          ? mappedPay
+          : inferPaymentMethodDetailed(mappedPay || title);
+
+        return {
+          date: dateStr,
+          type,
+          amount,
+          title,
+          category,
+          member,
+          payment,
+          splitShared: src.splitShared !== false,
+          memo: String(src.memo || defaultMemo).trim(),
+        };
+      }
+
       async function parseQuickAi(text) {
         if (state.geminiApiKey) {
           try {
@@ -2804,8 +2845,9 @@
 JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title":"가맹점 또는 요약","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true|false,"memo":""}`;
             const raw = await callGeminiAPI(prompt);
             const parsed = extractJsonFromText(raw);
-            if (parsed && parsed.amount) {
-              return { data: parsed, source: 'Gemini 3.8 Flash 분석 완료' };
+            const normalized = normalizeAiTxDraft(parsed, 'shared', 'AI 자동 분석');
+            if (parsed && normalized.amount > 0) {
+              return { data: normalized, source: 'Gemini 3.8 Flash 분석 완료' };
             }
           } catch (e) {
             const codeLabel = e && e.status ? `HTTP ${e.status}` : '오류';
@@ -3445,7 +3487,13 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const list = type === 'income' ? getActiveIncomeCategories() : getActiveExpenseCategories();
         const sel = document.getElementById('txCategory');
         sel.innerHTML = list.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
-        if (selected && list.some(c => c.id === selected)) {
+        if (selected) {
+          if (!list.some(c => c.id === selected)) {
+            const opt = document.createElement('option');
+            opt.value = selected;
+            opt.textContent = `${getCategoryMeta(selected).icon} ${selected}`;
+            sel.appendChild(opt);
+          }
           sel.value = selected;
         }
       }
@@ -5103,7 +5151,7 @@ function doPost(e) {
         const wName = getMemberLabel('wife');
         const dday = state.coupleDDay || { title: '우리 부부 여행', date: '2026-12-31' };
         const today = getLocalTodayDate();
-        const target = new Date((dday.date || '2026-12-31') + 'T00:00:00');
+        const target = parseLocalDateOnly(dday.date) || new Date(2026, 11, 31);
         const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
         const ddayLabel = diffDays > 0 ? `D-${diffDays}` : diffDays === 0 ? 'D-Day!' : `D+${Math.abs(diffDays)}`;
 
@@ -5655,7 +5703,7 @@ function doPost(e) {
               return `
                 <div class="space-y-1">
                   <div class="flex items-center justify-between text-xs num-tabular">
-                    <span class="font-semibold ${isCur ? 'text-indigo-700' : 'text-slate-700'}">${ym} ${isCur ? '(이번 달)' : ''} · ${row.count}건</span>
+                    <span class="font-semibold ${isCur ? 'text-indigo-700' : 'text-slate-700'}">${escapeHtml(ym)} ${isCur ? '(이번 달)' : ''} · ${row.count}건</span>
                     <span class="font-bold text-slate-900">${formatKRW(row.sum)}</span>
                   </div>
                   <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -6274,9 +6322,17 @@ function doPost(e) {
         populateTxModalCategories(data.type || 'expense', data.category);
         document.getElementById('txMember').value = data.member || 'husband';
         const paySel = document.getElementById('txPayment');
-        const desiredPay = data.payment || '삼성카드';
+        Array.from(paySel.querySelectorAll('option[data-temp-payment="true"]')).forEach(o => o.remove());
+        const desiredPay = String(data.payment || '삼성카드').trim() || '삼성카드';
         const hasOpt = Array.from(paySel.options).some(o => o.value === desiredPay);
-        paySel.value = hasOpt ? desiredPay : '삼성카드';
+        if (!hasOpt) {
+          const opt = document.createElement('option');
+          opt.value = desiredPay;
+          opt.textContent = desiredPay;
+          opt.dataset.tempPayment = 'true';
+          paySel.appendChild(opt);
+        }
+        paySel.value = desiredPay;
         document.getElementById('txSplitShared').value = String(data.splitShared !== false);
         const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(data);
         const otherInput = document.getElementById('txOtherDetail');
@@ -6519,7 +6575,7 @@ function doPost(e) {
           quickAiDraft = result.data;
           document.getElementById('quickAiSourceLabel').textContent = result.source;
           document.getElementById('quickAiPreviewBody').innerHTML = `
-            <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">날짜</div><div class="font-semibold text-slate-800">${quickAiDraft.date}</div></div>
+            <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">날짜</div><div class="font-semibold text-slate-800">${escapeHtml(quickAiDraft.date)}</div></div>
             <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">내용</div><div class="font-semibold text-slate-800 truncate">${escapeHtml(quickAiDraft.title)}</div></div>
             <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">금액</div><div class="font-bold ${quickAiDraft.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${formatKRW(quickAiDraft.amount)}</div></div>
             <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">카테고리</div><div class="font-semibold text-indigo-700">${escapeHtml(quickAiDraft.category)}</div></div>
@@ -6633,7 +6689,7 @@ function doPost(e) {
                       ${instBadge}
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                      <input type="date" data-sms-field="date" data-sms-idx="${idx}" value="${item.date}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" />
+                      <input type="date" data-sms-field="date" data-sms-idx="${idx}" value="${escapeHtml(item.date)}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" />
                       <select data-sms-field="payment" data-sms-idx="${idx}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">${payOpts}</select>
                       <select data-sms-field="category" data-sms-idx="${idx}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">${catOpts}</select>
                       <select data-sms-field="member" data-sms-idx="${idx}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">
@@ -6814,11 +6870,13 @@ function doPost(e) {
             try {
               const prompt = `이 영수증 이미지에서 날짜, 총 결제금액, 가맹점명, 카테고리를 JSON으로 추출하세요.
 가능한 카테고리: ${getActiveExpenseCategories().map(c => c.id).join(', ')}
-JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가맹점명","category":"카테고리","member":"shared","payment":"공동 생활비 카드","splitShared":true,"memo":"영수증 AI 스캔"}`;
+가능한 결제수단: ${KNOWN_PAYMENT_METHODS.join(', ')}
+JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가맹점명","category":"카테고리","member":"shared","payment":"삼성카드","splitShared":true,"memo":"영수증 AI 스캔"}`;
               const raw = await callGeminiAPI(prompt, receiptImageBase64, receiptImageMime);
               const parsed = extractJsonFromText(raw);
-              if (parsed && parsed.amount) {
-                showReceiptResult(parsed, '✨ Gemini Vision 영수증 인식 완료');
+              const normalized = normalizeAiTxDraft(parsed, 'shared', '영수증 AI 스캔');
+              if (parsed && normalized.amount > 0) {
+                showReceiptResult(normalized, '✨ Gemini Vision 영수증 인식 완료');
                 return;
               }
             } catch (e) {
@@ -7662,7 +7720,11 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             }
           } else if (editId) {
             const { subCategory, memo: composedMemo } = composeMemoWithOtherDetail(selectedCat, otherDetailRaw, rawMemo);
+            const arr = getActiveTransactionsArray();
+            const idx = arr.findIndex(t => t.id === editId);
+            const existing = idx >= 0 ? arr[idx] : null;
             const payload = {
+              ...(existing || {}),
               id: editId,
               date: baseDate,
               type: txFormType,
@@ -7675,8 +7737,6 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               splitShared: splitSharedVal,
               memo: composedMemo,
             };
-            const arr = getActiveTransactionsArray();
-            const idx = arr.findIndex(t => t.id === editId);
             if (idx >= 0) arr[idx] = payload;
           } else if (installments > 1) {
             const perMonth = Math.floor(totalAmt / installments);
