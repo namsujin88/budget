@@ -506,6 +506,7 @@
           <div class="relative h-64" style="height:256px;min-height:256px;">
             <canvas id="categoryChart"></canvas>
           </div>
+          <div id="categoryTop3List" class="mt-4 pt-3.5 border-t border-slate-100 space-y-2"></div>
         </div>
         <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
           <h2 id="weeklyChartTitle" class="text-base font-bold text-slate-900 mb-3">주차별 지출 추이 (남편 · 아내 · 공동)</h2>
@@ -828,6 +829,7 @@
           <h3 id="selectedDayTitle" class="text-sm font-bold text-slate-900">날짜를 선택해 주세요</h3>
           <button id="addTxOnSelectedDayBtn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">+ 이 날짜에 추가</button>
         </div>
+        <div id="selectedDayFixedBox" class="hidden space-y-2"></div>
         <div id="selectedDayTxList" class="divide-y divide-slate-100"></div>
       </div>
     </section>
@@ -3876,14 +3878,93 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         } catch (err) { console.error('[sixMonthTrendChart]', err); }
       }
 
+      function renderCategoryTop3(txs) {
+        const wrap = document.getElementById('categoryTop3List');
+        if (!wrap) return;
+
+        const expenseTxs = (txs || []).filter(t => t && t.type === 'expense');
+        const byCat = {};
+        let totalExp = 0;
+        expenseTxs.forEach(t => {
+          const cat = t.category || '기타';
+          const amt = Number(t.amount) || 0;
+          byCat[cat] = (byCat[cat] || 0) + amt;
+          totalExp += amt;
+        });
+
+        const top3 = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        if (top3.length === 0) {
+          wrap.innerHTML = '<div class="text-xs text-slate-400 text-center py-1.5">이번 달 지출 내역이 등록되면 TOP 3 카테고리가 자동으로 집계됩니다.</div>';
+          return;
+        }
+
+        const prevYm = getPrevMonthKey(state.currentMonth);
+        const prevByCat = {};
+        getActiveTransactionsArray()
+          .filter(t => t && t.type === 'expense' && String(t.date || '').startsWith(prevYm))
+          .filter(t => isSalonMode() || state.memberFilter === 'all' || t.member === state.memberFilter)
+          .forEach(t => {
+            const cat = t.category || '기타';
+            prevByCat[cat] = (prevByCat[cat] || 0) + (Number(t.amount) || 0);
+          });
+
+        const rankMedals = ['1위', '2위', '3위'];
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+            <span>이번 달 지출 TOP ${top3.length}</span>
+            <span>전월 대비 · 탭하여 내역 보기</span>
+          </div>
+          <div class="space-y-2">
+            ${top3.map(([cat, amt], idx) => {
+              const meta = getCategoryMeta(cat);
+              const sharePct = totalExp > 0 ? Math.round((amt / totalExp) * 100) : 0;
+              const prevAmt = prevByCat[cat] || 0;
+              let momBadgeHtml = '';
+              if (prevAmt > 0) {
+                const diff = amt - prevAmt;
+                const momPct = Math.round((diff / prevAmt) * 100);
+                if (diff > 0) {
+                  momBadgeHtml = `<span class="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold num-tabular whitespace-nowrap">▲ +${momPct}%</span>`;
+                } else if (diff < 0) {
+                  momBadgeHtml = `<span class="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold num-tabular whitespace-nowrap">▼ ${momPct}%</span>`;
+                } else {
+                  momBadgeHtml = '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold whitespace-nowrap">전월 동일</span>';
+                }
+              } else {
+                momBadgeHtml = '<span class="px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold whitespace-nowrap">신규</span>';
+              }
+              return `
+                <button type="button" data-action="drill-budget-cat" data-cat="${escapeHtml(cat)}" class="w-full text-left p-2.5 rounded-xl bg-slate-50/80 hover:bg-indigo-50/60 border border-slate-200/70 transition space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-bold shrink-0">${rankMedals[idx] || `${idx + 1}위`}</span>
+                      <span class="text-sm shrink-0">${escapeHtml(meta.icon)}</span>
+                      <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(cat)}</span>
+                      <span class="text-[11px] text-slate-400 num-tabular shrink-0">${sharePct}%</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${momBadgeHtml}
+                      <span class="text-xs font-extrabold text-slate-900 num-tabular">${formatKRW(amt)}</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${Math.max(4, Math.min(100, sharePct))}%;background-color:${escapeHtml(meta.color || '#6366f1')}"></div>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
       function renderCharts(txs) {
         const isDark = Boolean(state.darkMode);
         const textColor = isDark ? '#cbd5e1' : '#475569';
         const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.06)';
         const borderColor = isDark ? '#111827' : '#ffffff';
 
-        // Always update 6-month chips & summary even if Chart.js hasn't loaded yet
+        // Always update 6-month chips & Category TOP 3 even if Chart.js hasn't loaded yet
         renderSixMonthTrend(isDark, textColor, gridColor);
+        renderCategoryTop3(txs);
 
         if (typeof window.Chart === 'undefined') {
           ['categoryChart', 'weeklyChart', 'sixMonthTrendChart'].forEach(cid => {
@@ -5531,6 +5612,16 @@ function doPost(e) {
           }
         });
 
+        const activeLedger = isSalonMode() ? 'salon' : 'home';
+        const pendingFixedList = evaluateFixedExpensesForMonth(state.currentMonth)
+          .filter(ev => ev.item.ledgerMode === activeLedger && ev.item.active && !ev.matchedTx);
+        const pendingFixedByDate = {};
+        pendingFixedList.forEach(ev => {
+          if (!pendingFixedByDate[ev.dueDateStr]) pendingFixedByDate[ev.dueDateStr] = [];
+          pendingFixedByDate[ev.dueDateStr].push(ev);
+        });
+        const pendingFixedTotal = pendingFixedList.reduce((s, ev) => s + ev.expectedAmount, 0);
+
         let noSpendCount = 0;
         let elapsedCount = 0;
         let maxDay = null;
@@ -5558,6 +5649,7 @@ function doPost(e) {
           ${monthIncTotal > 0 ? `<span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-semibold num-tabular">수입 +${formatKRW(monthIncTotal)}</span>` : ''}
           <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium num-tabular">일 평균 ${formatKRW(avgDaily)}</span>
           ${maxDay ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-medium num-tabular">최고 ${m}/${maxDay} (${formatKRW(maxAmt)})</span>` : ''}
+          ${pendingFixedList.length > 0 ? `<button type="button" data-action="go-fixed-tab" class="px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 font-semibold num-tabular transition">🔁 미기록 고정비 ${pendingFixedList.length}건 (${formatKRW(pendingFixedTotal)})</button>` : ''}
         `;
 
         if (!state.selectedCalendarDate || !state.selectedCalendarDate.startsWith(state.currentMonth)) {
@@ -5581,6 +5673,7 @@ function doPost(e) {
           const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const expAmt = dailyExpense[ds] || 0;
           const incAmt = dailyIncome[ds] || 0;
+          const dayFixed = pendingFixedByDate[ds] || [];
           const isToday = ds === todayStr;
           const isFuture = ds > todayStr;
           const isSelected = state.selectedCalendarDate === ds;
@@ -5602,8 +5695,16 @@ function doPost(e) {
             badgesHtml += `<span class="block text-[9px] sm:text-[10px] font-semibold px-1 py-0.5 rounded truncate w-full text-center ${expClass} num-tabular">-${compactAmt(expAmt)}</span>`;
           } else if (!isFuture) {
             badgesHtml += `<span class="block text-[9px] sm:text-[10px] font-semibold px-1 py-0.5 rounded truncate w-full text-center text-emerald-600 bg-emerald-50/80">🌿 무지출</span>`;
-          } else if (incAmt === 0) {
+          } else if (incAmt === 0 && dayFixed.length === 0) {
             badgesHtml += `<span class="block text-[9px] sm:text-[10px] font-medium px-1 py-0.5 rounded truncate w-full text-center text-slate-300">-</span>`;
+          }
+          if (dayFixed.length > 0) {
+            const fixedSum = dayFixed.reduce((s, ev) => s + ev.expectedAmount, 0);
+            const hasOverdue = dayFixed.some(ev => ev.status === 'overdue');
+            const fixedCls = hasOverdue
+              ? 'text-amber-800 bg-amber-50 border border-amber-200/80'
+              : 'text-indigo-700 bg-indigo-50/90 border border-indigo-200/70';
+            badgesHtml += `<span class="block text-[9px] sm:text-[10px] font-semibold px-1 py-0.5 rounded truncate w-full text-center ${fixedCls} num-tabular" title="${escapeHtml(dayFixed.map(e => e.item.title).join(', '))}">🔁 ${compactAmt(fixedSum)}</span>`;
           }
 
           cellsHtml += `
@@ -5620,12 +5721,53 @@ function doPost(e) {
 
         const selDate = state.selectedCalendarDate;
         const dayTxs = monthTxs.filter(t => t.date === selDate);
+        const selPendingFixed = pendingFixedByDate[selDate] || [];
         document.getElementById('selectedDayTitle').textContent = `${selDate}${selDate === todayStr ? ' (오늘)' : ''} 거래 내역 (${dayTxs.length}건)`;
+
+        const dayFixedBox = document.getElementById('selectedDayFixedBox');
+        if (dayFixedBox) {
+          if (selPendingFixed.length === 0) {
+            dayFixedBox.classList.add('hidden');
+            dayFixedBox.innerHTML = '';
+          } else {
+            dayFixedBox.classList.remove('hidden');
+            dayFixedBox.innerHTML = `
+              <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-indigo-900">🔁 이날 예정된 미기록 고정지출 (${selPendingFixed.length}건)</span>
+                  <button type="button" data-action="go-fixed-tab" class="text-[11px] font-semibold text-indigo-700 hover:underline whitespace-nowrap">전체 관리 →</button>
+                </div>
+                <div class="space-y-1.5">
+                  ${selPendingFixed.map(ev => {
+                    const f = ev.item;
+                    const statusCls = ev.status === 'overdue'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-sky-50 text-sky-700 border-sky-200';
+                    return `
+                      <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(f.title)}</span>
+                            <span class="px-1.5 py-0.5 rounded-full border text-[10px] font-bold num-tabular whitespace-nowrap ${statusCls}">${escapeHtml(ev.dLabel)}</span>
+                          </div>
+                          <div class="text-[11px] text-slate-500 mt-0.5 num-tabular">${escapeHtml(f.category)} · ${escapeHtml(f.payment)} · <strong class="text-slate-800">${formatKRW(ev.expectedAmount)}</strong></div>
+                        </div>
+                        <button type="button" data-action="record-fixed-tx" data-id="${escapeHtml(f.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 whitespace-nowrap transition">원클릭 기록</button>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }
+        }
+
         const dayListEl = document.getElementById('selectedDayTxList');
         if (dayTxs.length === 0) {
-          dayListEl.innerHTML = selDate > todayStr
-            ? '<div class="py-6 text-center text-xs text-slate-400">📅 아직 도래하지 않은 미래 날짜예요.</div>'
-            : '<div class="py-6 text-center text-xs text-slate-400">🌿 이날은 지출이 없는 무지출 데이예요!</div>';
+          dayListEl.innerHTML = selPendingFixed.length > 0
+            ? '<div class="py-4 text-center text-xs text-slate-400">아직 실제 기록된 거래는 없어요. 위 고정지출을 원클릭으로 기록할 수 있어요.</div>'
+            : selDate > todayStr
+              ? '<div class="py-6 text-center text-xs text-slate-400">📅 아직 도래하지 않은 미래 날짜예요.</div>'
+              : '<div class="py-6 text-center text-xs text-slate-400">🌿 이날은 지출이 없는 무지출 데이예요!</div>';
         } else {
           dayListEl.innerHTML = dayTxs.map(renderTxRow).join('');
         }
