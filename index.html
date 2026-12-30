@@ -121,8 +121,13 @@
       color: #94a3b8 !important;
     }
     body.dark-mode .text-indigo-950,
-    body.dark-mode .text-indigo-900 {
+    body.dark-mode .text-indigo-900,
+    body.dark-mode .text-indigo-800 {
       color: #c7d2fe !important;
+    }
+    body.dark-mode #clearTxSearchBtn {
+      background-color: #334155 !important;
+      color: #e2e8f0 !important;
     }
     body.dark-mode input,
     body.dark-mode select,
@@ -132,6 +137,7 @@
       border-color: #334155 !important;
     }
     body.dark-mode .bg-indigo-50,
+    body.dark-mode .bg-indigo-50\/90,
     body.dark-mode .bg-indigo-50\/80,
     body.dark-mode .bg-indigo-50\/70,
     body.dark-mode .bg-indigo-50\/60,
@@ -838,9 +844,10 @@
     <section id="view-transactions" class="tab-view hidden space-y-4 animate-fade-up">
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="relative flex-1">
+          <div class="relative flex-1 min-w-0">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="txSearchInput" type="text" placeholder="가맹점, 메모, 결제수단 검색..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            <input id="txSearchInput" type="text" placeholder="가맹점, 메모, 결제수단 검색..." class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            <button id="clearTxSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-xs font-bold transition" aria-label="검색어 지우기" title="검색어 지우기">×</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="txTypeFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-white font-medium">
@@ -868,6 +875,7 @@
 
         <!-- Smart Quick-Tag Filter Chips -->
         <div id="txQuickTagBar" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+          <button id="toggleTxAllMonthsBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200" title="이번 달뿐 아니라 모든 월의 거래 내역을 한꺼번에 검색·조회합니다">📅 이번 달</button>
           <button type="button" data-quick-tag="all" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-900 text-white">전체</button>
           <button type="button" data-quick-tag="installment" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">💳 할부</button>
           <button type="button" data-quick-tag="subscription" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🔁 구독·통신</button>
@@ -1109,6 +1117,13 @@
       </div>
       <form id="txForm" class="space-y-3.5">
         <input type="hidden" id="txEditId" value="" />
+        <div id="txQuickRepeatWrap" class="hidden w-full min-w-0 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] gap-2">
+            <span class="font-semibold text-indigo-700">⚡ 자주 · 최근 내역 원탭 채우기</span>
+            <span class="text-slate-400 shrink-0">탭하면 자동 입력돼요</span>
+          </div>
+          <div id="txQuickRepeatChips" class="w-full min-w-0 flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5"></div>
+        </div>
         <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
           <button type="button" data-tx-type="expense" class="tx-type-toggle py-2 rounded-lg text-sm font-semibold transition">지출</button>
           <button type="button" data-tx-type="income" class="tx-type-toggle py-2 rounded-lg text-sm font-semibold transition">수입</button>
@@ -1239,9 +1254,12 @@
         </button>
       </div>
       <div id="txDetailBody" class="space-y-3.5"></div>
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <button id="txDetailCloseBtn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">닫기</button>
-        <button id="txDetailEditBtn" type="button" class="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition inline-flex items-center justify-center gap-1.5">
+      <div class="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="txDetailCloseBtn" type="button" class="px-3.5 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition whitespace-nowrap">닫기</button>
+        <button id="txDetailRepeatBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs sm:text-sm font-semibold transition inline-flex items-center justify-center gap-1 whitespace-nowrap">
+          <span>🔁 오늘 재입력</span>
+        </button>
+        <button id="txDetailEditBtn" type="button" class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
           <span>수정하기</span>
         </button>
@@ -3478,6 +3496,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         if (typeEl) typeEl.value = 'expense';
         if (payEl) payEl.value = 'all';
         activeTxQuickTag = 'all';
+        txAllMonthsScope = false;
         if (catEl) {
           if (!Array.from(catEl.options).some(o => o.value === categoryName)) {
             const opt = document.createElement('option');
@@ -3506,6 +3525,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         if (typeEl) typeEl.value = 'expense';
         if (catEl) catEl.value = 'all';
         activeTxQuickTag = 'all';
+        txAllMonthsScope = false;
         if (payEl) {
           const exact = Array.from(payEl.options).some(o => o.value === paymentName);
           if (exact) {
@@ -3568,6 +3588,9 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
       }
 
       let activeTxQuickTag = 'all';
+      let txAllMonthsScope = false;
+      let lastFrequentQuickEntries = [];
+      let lastModalQuickEntries = [];
 
       function populatePaymentFilterSelect() {
         const sel = document.getElementById('txPaymentFilter');
@@ -4278,21 +4301,14 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         return true;
       }
 
-      function getFilteredTransactionsForView() {
-        const query = (document.getElementById('txSearchInput')?.value || '').trim().toLowerCase();
-        const typeFilter = document.getElementById('txTypeFilter')?.value || 'all';
-        const catFilter = document.getElementById('txCategoryFilter')?.value || 'all';
-        const paymentEl = document.getElementById('txPaymentFilter');
-        const payFilter = paymentEl ? paymentEl.value : 'all';
-        const sortOrder = document.getElementById('txSortOrder')?.value || 'newest';
-
-        let txs = getMonthTransactions(false);
-        if (typeFilter !== 'all') txs = txs.filter(t => t.type === typeFilter);
-        if (catFilter !== 'all') txs = txs.filter(t => t.category === catFilter);
-        if (payFilter !== 'all') txs = txs.filter(t => (t.payment || '') === payFilter);
-        if (activeTxQuickTag !== 'all') txs = txs.filter(t => matchesQuickTag(t, activeTxQuickTag));
+      function applyTxViewFilters(list, { query, typeFilter, catFilter, payFilter }) {
+        let out = list;
+        if (typeFilter !== 'all') out = out.filter(t => t.type === typeFilter);
+        if (catFilter !== 'all') out = out.filter(t => t.category === catFilter);
+        if (payFilter !== 'all') out = out.filter(t => (t.payment || '') === payFilter);
+        if (activeTxQuickTag !== 'all') out = out.filter(t => matchesQuickTag(t, activeTxQuickTag));
         if (query) {
-          txs = txs.filter(t =>
+          out = out.filter(t =>
             (t.title || '').toLowerCase().includes(query) ||
             getDisplayTxTitle(t).toLowerCase().includes(query) ||
             (t.memo || '').toLowerCase().includes(query) ||
@@ -4301,18 +4317,59 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             (t.category || '').toLowerCase().includes(query)
           );
         }
+        return out;
+      }
+
+      function getFilteredTransactionsForView() {
+        const query = (document.getElementById('txSearchInput')?.value || '').trim().toLowerCase();
+        const typeFilter = document.getElementById('txTypeFilter')?.value || 'all';
+        const catFilter = document.getElementById('txCategoryFilter')?.value || 'all';
+        const paymentEl = document.getElementById('txPaymentFilter');
+        const payFilter = paymentEl ? paymentEl.value : 'all';
+        const sortOrder = document.getElementById('txSortOrder')?.value || 'newest';
+
+        const filterOpts = { query, typeFilter, catFilter, payFilter };
+        const allMemberTxs = getActiveTransactionsArray()
+          .filter(t => isSalonMode() || state.memberFilter === 'all' || t.member === state.memberFilter)
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        const baseTxs = txAllMonthsScope
+          ? allMemberTxs
+          : allMemberTxs.filter(t => t.date && t.date.startsWith(state.currentMonth));
+
+        let txs = applyTxViewFilters(baseTxs, filterOpts);
         if (sortOrder === 'amount_desc') {
           txs = [...txs].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0) || (b.date || '').localeCompare(a.date || ''));
         } else if (sortOrder === 'amount_asc') {
           txs = [...txs].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0) || (b.date || '').localeCompare(a.date || ''));
         }
-        const hasFilter = Boolean(query || typeFilter !== 'all' || catFilter !== 'all' || payFilter !== 'all' || activeTxQuickTag !== 'all' || sortOrder !== 'newest');
-        return { txs, hasFilter, query, typeFilter, catFilter, payFilter, sortOrder };
+
+        let otherMonthMatchCount = 0;
+        if (!txAllMonthsScope && txs.length === 0 && (query || activeTxQuickTag !== 'all' || catFilter !== 'all' || payFilter !== 'all')) {
+          const otherBase = allMemberTxs.filter(t => !(t.date && t.date.startsWith(state.currentMonth)));
+          otherMonthMatchCount = applyTxViewFilters(otherBase, filterOpts).length;
+        }
+
+        const hasFilter = Boolean(txAllMonthsScope || query || typeFilter !== 'all' || catFilter !== 'all' || payFilter !== 'all' || activeTxQuickTag !== 'all' || sortOrder !== 'newest');
+        return { txs, hasFilter, query, typeFilter, catFilter, payFilter, sortOrder, otherMonthMatchCount };
       }
 
       function renderTransactionsView() {
         populatePaymentFilterSelect();
-        const { txs, hasFilter, sortOrder } = getFilteredTransactionsForView();
+        const { txs, hasFilter, query, sortOrder, otherMonthMatchCount } = getFilteredTransactionsForView();
+
+        const clearSearchBtn = document.getElementById('clearTxSearchBtn');
+        if (clearSearchBtn) {
+          clearSearchBtn.classList.toggle('hidden', !query);
+        }
+
+        const allMonthsBtn = document.getElementById('toggleTxAllMonthsBtn');
+        if (allMonthsBtn) {
+          allMonthsBtn.textContent = txAllMonthsScope ? '📅 전체 기간 ON' : '📅 이번 달';
+          allMonthsBtn.className = txAllMonthsScope
+            ? 'px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-indigo-600 text-white border border-indigo-600 shadow-xs'
+            : 'px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200';
+        }
 
         document.querySelectorAll('.tx-quick-tag-btn').forEach(btn => {
           const active = btn.dataset.quickTag === activeTxQuickTag;
@@ -4335,9 +4392,10 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
         const incSum = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
         const expSum = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        const scopeBadge = txAllMonthsScope ? '<span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold mr-1.5">전체 기간</span>' : '';
         const sortLabel = sortOrder === 'amount_desc' ? ' · 금액 높은순' : sortOrder === 'amount_asc' ? ' · 금액 낮은순' : '';
         document.getElementById('txSummaryStrip').innerHTML = `
-          <span>총 <strong>${txs.length}건</strong> 조회됨<span class="text-indigo-600 font-semibold">${sortLabel}</span></span>
+          <span>${scopeBadge}총 <strong>${txs.length}건</strong> 조회됨<span class="text-indigo-600 font-semibold">${sortLabel}</span></span>
           <div class="flex items-center gap-3 num-tabular">
             <span class="text-emerald-600 font-semibold">수입 +${formatKRW(incSum)}</span>
             <span class="text-rose-600 font-semibold">지출 -${formatKRW(expSum)}</span>
@@ -4345,7 +4403,16 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
         const listEl = document.getElementById('transactionsList');
         if (txs.length === 0) {
-          listEl.innerHTML = '<div class="py-12 text-center text-sm text-slate-400">조건에 맞는 거래 내역이 없습니다.</div>';
+          if (!txAllMonthsScope && otherMonthMatchCount > 0) {
+            listEl.innerHTML = `
+              <div class="py-10 px-4 text-center space-y-2.5">
+                <div class="text-sm text-slate-500">이번 달(${escapeHtml(state.currentMonth)})에는 일치하는 내역이 없어요.</div>
+                <div class="text-xs font-semibold text-indigo-700">다른 달에서 총 <strong>${otherMonthMatchCount}건</strong>의 내역을 찾았어요!</div>
+                <button type="button" data-action="enable-tx-all-months" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs">📅 전체 기간에서 보기</button>
+              </div>`;
+          } else {
+            listEl.innerHTML = '<div class="py-12 text-center text-sm text-slate-400">조건에 맞는 거래 내역이 없습니다.</div>';
+          }
         } else if (sortOrder !== 'newest') {
           listEl.innerHTML = `<div class="divide-y divide-slate-100">${txs.map(renderTxRow).join('')}</div>`;
         } else {
@@ -4361,7 +4428,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
               const [yy, mm, dd] = dateKey.split('-').map(Number);
               const wd = dayNames[new Date(yy, mm - 1, dd).getDay()];
-              dateLabel = `${mm}월 ${dd}일 (${wd})`;
+              dateLabel = txAllMonthsScope ? `${String(yy).slice(2)}.${mm}월 ${dd}일 (${wd})` : `${mm}월 ${dd}일 (${wd})`;
             }
             const dayExp = items.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
             const dayInc = items.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
@@ -5281,15 +5348,97 @@ function doPost(e) {
         `).join('');
       }
 
+      function getFrequentQuickEntries({ minCount = 2, includeRecentFallback = false, limit = 6 } = {}) {
+        const txs = getActiveTransactionsArray();
+        const groups = new Map();
+        txs.forEach(t => {
+          if (!t || typeof t !== 'object') return;
+          const amt = Number(t.amount) || 0;
+          if (amt <= 0) return;
+          const rawMemo = String(t.memo || '');
+          if (t.fixedExpenseId || rawMemo.startsWith('고정지출 자동 기록')) return;
+          if (/\(\d+\s*\/\s*\d+\s*회차\)/.test(rawMemo)) return;
+          const cleaned = (parseShortcutTitleDetails(t.title).cleaned || String(t.title || '').trim()).trim();
+          if (!cleaned) return;
+          const type = t.type === 'income' ? 'income' : 'expense';
+          const key = `${type}|${cleaned.toLowerCase()}`;
+          const dateStr = String(t.date || '');
+          const parsedOther = parseOtherDetailFromTx(t);
+          const cleanMemo = stripInstallmentTagFromMemo(parsedOther.cleanMemo || '');
+          const existing = groups.get(key);
+          if (!existing) {
+            groups.set(key, {
+              type,
+              title: cleaned,
+              amount: amt,
+              category: t.category || (type === 'income' ? getActiveIncomeCategories()[0]?.id : getActiveExpenseCategories()[0]?.id) || '기타',
+              subCategory: (t.category === '기타') ? (parsedOther.detail || '') : '',
+              member: ['shared', 'husband', 'wife'].includes(t.member) ? t.member : 'shared',
+              payment: t.payment || '삼성카드',
+              splitShared: t.splitShared !== false,
+              memo: cleanMemo,
+              count: 1,
+              latestDate: dateStr,
+            });
+          } else {
+            existing.count += 1;
+            if (dateStr > existing.latestDate) {
+              existing.latestDate = dateStr;
+              existing.amount = amt;
+              existing.category = t.category || existing.category;
+              existing.subCategory = (t.category === '기타') ? (parsedOther.detail || '') : '';
+              existing.member = ['shared', 'husband', 'wife'].includes(t.member) ? t.member : existing.member;
+              existing.payment = t.payment || existing.payment;
+              existing.splitShared = t.splitShared !== false;
+              existing.memo = cleanMemo;
+            }
+          }
+        });
+
+        const all = Array.from(groups.values());
+        const repeated = all
+          .filter(x => x.count >= minCount)
+          .sort((a, b) => b.count - a.count || b.latestDate.localeCompare(a.latestDate));
+
+        if (!includeRecentFallback) {
+          return repeated.slice(0, limit);
+        }
+
+        const recentSingles = all
+          .filter(x => x.count < minCount)
+          .sort((a, b) => b.latestDate.localeCompare(a.latestDate));
+
+        return [...repeated, ...recentSingles].slice(0, limit);
+      }
+
       function renderFavoritesBar() {
         const bar = document.getElementById('quickFavoritesBar');
         if (!bar) return;
         const favs = isSalonMode() ? SALON_FAVORITES : (state.favorites || []);
-        bar.innerHTML = favs.map(f => `
+        const favTitleSet = new Set(favs.map(f => String(f.title || '').trim().toLowerCase()));
+        const frequentEntries = getFrequentQuickEntries({ minCount: 2, includeRecentFallback: false, limit: 8 })
+          .filter(e => !favTitleSet.has(e.title.toLowerCase()))
+          .slice(0, 4);
+        lastFrequentQuickEntries = frequentEntries;
+
+        const favHtml = favs.map(f => `
           <button type="button" data-action="quick-fav" data-id="${escapeHtml(f.id)}" class="px-2.5 py-1 rounded-full bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200 transition font-medium">
             ${escapeHtml(f.emoji)} ${escapeHtml(f.title)} ${formatKRW(f.amount)}
           </button>
         `).join('');
+
+        const freqHtml = frequentEntries.map((e, idx) => {
+          const meta = getCategoryMeta(e.category);
+          return `
+            <button type="button" data-action="quick-frequent-tx" data-idx="${idx}" class="px-2.5 py-1 rounded-full bg-indigo-50/90 hover:bg-indigo-100 text-indigo-800 border border-indigo-200/80 transition font-medium inline-flex items-center gap-1" title="최근 자주 쓴 내역 · 탭하면 바로 기록돼요">
+              <span>${escapeHtml(meta.icon)}</span>
+              <span>${escapeHtml(e.title)}</span>
+              <span class="num-tabular font-bold">${formatKRW(e.amount)}</span>
+              <span class="px-1 rounded bg-white/80 text-[10px] text-indigo-600 font-bold">${e.count}회</span>
+            </button>`;
+        }).join('');
+
+        bar.innerHTML = favHtml + freqHtml;
       }
 
       function renderCoupleHero() {
@@ -6508,9 +6657,75 @@ function doPost(e) {
         updateTxInstallmentPreview();
       }
 
+      function renderTxModalQuickRepeats(show) {
+        const wrap = document.getElementById('txQuickRepeatWrap');
+        const chipsEl = document.getElementById('txQuickRepeatChips');
+        if (!wrap || !chipsEl) return;
+        if (!show) {
+          wrap.classList.add('hidden');
+          chipsEl.innerHTML = '';
+          lastModalQuickEntries = [];
+          return;
+        }
+        const entries = getFrequentQuickEntries({ minCount: 2, includeRecentFallback: true, limit: 6 });
+        if (entries.length === 0) {
+          wrap.classList.add('hidden');
+          chipsEl.innerHTML = '';
+          lastModalQuickEntries = [];
+          return;
+        }
+        lastModalQuickEntries = entries;
+        wrap.classList.remove('hidden');
+        chipsEl.innerHTML = entries.map((e, idx) => {
+          const meta = getCategoryMeta(e.category);
+          const countBadge = e.count >= 2 ? `<span class="text-[10px] font-bold text-indigo-600">${e.count}회</span>` : '';
+          return `
+            <button type="button" data-action="modal-quick-fill" data-idx="${idx}" class="px-2.5 py-1 rounded-full bg-indigo-50/80 hover:bg-indigo-100 text-slate-800 border border-indigo-200/80 text-[11px] font-medium transition whitespace-nowrap shrink-0 inline-flex items-center gap-1">
+              <span>${escapeHtml(meta.icon)}</span>
+              <span>${escapeHtml(e.title)}</span>
+              <span class="font-bold text-indigo-700 num-tabular">${formatKRW(e.amount)}</span>
+              ${countBadge}
+            </button>`;
+        }).join('');
+      }
+
+      function applyModalQuickRepeat(idx) {
+        const entry = lastModalQuickEntries[idx];
+        if (!entry) return;
+        setTxFormType(entry.type || 'expense');
+        document.getElementById('txAmount').value = entry.amount || '';
+        document.getElementById('txTitle').value = entry.title || '';
+        populateTxModalCategories(entry.type || 'expense', entry.category);
+        document.getElementById('txMember').value = entry.member || 'shared';
+        const paySel = document.getElementById('txPayment');
+        Array.from(paySel.querySelectorAll('option[data-temp-payment="true"]')).forEach(o => o.remove());
+        const desiredPay = String(entry.payment || '삼성카드').trim() || '삼성카드';
+        if (!Array.from(paySel.options).some(o => o.value === desiredPay)) {
+          const opt = document.createElement('option');
+          opt.value = desiredPay;
+          opt.textContent = desiredPay;
+          opt.dataset.tempPayment = 'true';
+          paySel.appendChild(opt);
+        }
+        paySel.value = desiredPay;
+        document.getElementById('txSplitShared').value = String(entry.splitShared !== false);
+        const otherInput = document.getElementById('txOtherDetail');
+        if (otherInput) otherInput.value = (entry.category === '기타') ? (entry.subCategory || '') : '';
+        document.getElementById('txMemo').value = entry.memo || '';
+        setTxInstallmentsValue(1);
+        toggleTxOtherDetailField();
+        updateTxShortcutCleanUi({ preserveCheckbox: false, autoClean: false });
+        updateTxInstallmentPreview();
+        updateTxModalCardRecoHint();
+        const amtEl = document.getElementById('txAmount');
+        if (amtEl) { amtEl.focus(); amtEl.select?.(); }
+        showToast(`'${entry.title}' 내역을 불러왔어요. 금액·날짜만 확인 후 저장하세요!`, 'indigo');
+      }
+
       function openTxModal(prefill = null, editId = '', opts = {}) {
         document.getElementById('txEditId').value = editId;
         document.getElementById('txModalTitle').textContent = editId ? '거래 내역 수정' : '거래 내역 추가';
+        renderTxModalQuickRepeats(!editId && !(prefill && prefill.title));
         const defaultDate = getDefaultDateForCurrentMonth();
         const defaultCat = isSalonMode() ? '커트/드라이' : '식비';
         const data = prefill || {
@@ -7289,6 +7504,19 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
 
         // Transaction Search, Filters & Sort
         document.getElementById('txSearchInput').addEventListener('input', renderTransactionsView);
+        document.getElementById('clearTxSearchBtn')?.addEventListener('click', () => {
+          const inp = document.getElementById('txSearchInput');
+          if (inp) {
+            inp.value = '';
+            renderTransactionsView();
+            inp.focus();
+          }
+        });
+        document.getElementById('toggleTxAllMonthsBtn')?.addEventListener('click', () => {
+          txAllMonthsScope = !txAllMonthsScope;
+          renderTransactionsView();
+          showToast(txAllMonthsScope ? '📅 전체 기간의 거래 내역을 조회합니다.' : `📅 ${state.currentMonth} 월 거래 내역만 표시합니다.`);
+        });
         document.getElementById('txTypeFilter').addEventListener('change', renderTransactionsView);
         document.getElementById('txCategoryFilter').addEventListener('change', renderTransactionsView);
         const payFilterEl = document.getElementById('txPaymentFilter');
@@ -7310,11 +7538,12 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             if (payFilterEl) payFilterEl.value = 'all';
             if (sortOrderEl) sortOrderEl.value = 'newest';
             activeTxQuickTag = 'all';
+            txAllMonthsScope = false;
             renderTransactionsView();
           });
         }
 
-        // Export CSV (respects active search/category/payment/quick-tag filters)
+        // Export CSV (respects active search/category/payment/quick-tag/scope filters)
         document.getElementById('exportCsvBtn').addEventListener('click', () => {
           const { txs, hasFilter } = getFilteredTransactionsForView();
           if (txs.length === 0) {
@@ -7337,7 +7566,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `${isSalonMode() ? '미용실_장부' : '부부가계부'}_${state.currentMonth}${hasFilter ? '_필터' : ''}.csv`;
+          a.download = `${isSalonMode() ? '미용실_장부' : '부부가계부'}_${txAllMonthsScope ? '전체기간' : state.currentMonth}${hasFilter ? '_필터' : ''}.csv`;
           a.click();
           URL.revokeObjectURL(url);
           showToast(hasFilter ? `필터 적용된 ${txs.length}건을 CSV로 내보냈어요!` : `이번 달 전체 ${txs.length}건을 CSV로 내보냈어요!`, 'emerald');
@@ -7664,10 +7893,11 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             }
             applyGoalDelta(id, val);
           } else if (action === 'quick-fav') {
-            const pool = isSalonMode() ? SALON_FAVORITES : (state.favorites || []);
+            const salonFlag = isSalonMode();
+            const pool = salonFlag ? SALON_FAVORITES : (state.favorites || []);
             const fav = pool.find(x => x.id === id);
             if (!fav) return;
-            getActiveTransactionsArray().unshift({
+            const newTx = {
               id: 't' + Date.now(),
               date: getDefaultDateForCurrentMonth(),
               type: fav.type || 'expense',
@@ -7676,12 +7906,65 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               category: fav.category,
               member: fav.member,
               payment: fav.payment,
-              splitShared: !isSalonMode(),
-              memo: isSalonMode() ? '미용실 원터치 기록' : '원터치 즐겨찾기',
-            });
+              splitShared: !salonFlag,
+              memo: salonFlag ? '미용실 원터치 기록' : '원터치 즐겨찾기',
+            };
+            const arr = salonFlag ? state.salonTransactions : state.transactions;
+            arr.unshift(newTx);
             saveState();
             renderAll(true);
-            showToast(`${fav.emoji} '${fav.title}' (${formatKRW(fav.amount)}) 바로 기록됐어요!`, 'emerald');
+            showUndoToast(`${fav.emoji} '${fav.title}' (${formatKRW(fav.amount)}) 바로 기록됐어요!`, () => {
+              const targetArr = salonFlag ? state.salonTransactions : state.transactions;
+              const ci = targetArr.findIndex(t => t.id === newTx.id);
+              if (ci >= 0) {
+                targetArr.splice(ci, 1);
+                saveState();
+                renderAll(true);
+                showToast(`'${fav.title}' 기록을 되돌렸어요.`);
+              }
+            });
+          } else if (action === 'quick-frequent-tx') {
+            const idx = parseInt(btn.dataset.idx, 10);
+            const entry = !Number.isNaN(idx) ? lastFrequentQuickEntries[idx] : null;
+            if (!entry) return;
+            const salonFlag = isSalonMode();
+            const baseMemo = entry.memo || '자주 쓰는 내역 원터치 기록';
+            const composed = composeMemoWithOtherDetail(entry.category, entry.subCategory || '', baseMemo);
+            const newTx = {
+              id: 't' + Date.now(),
+              date: getDefaultDateForCurrentMonth(),
+              type: entry.type || 'expense',
+              amount: entry.amount,
+              title: entry.title,
+              category: entry.category,
+              subCategory: composed.subCategory,
+              member: entry.member || 'shared',
+              payment: entry.payment || '삼성카드',
+              splitShared: entry.splitShared !== false,
+              memo: composed.memo,
+            };
+            const arr = salonFlag ? state.salonTransactions : state.transactions;
+            arr.unshift(newTx);
+            saveState();
+            renderAll(true);
+            const meta = getCategoryMeta(entry.category);
+            showUndoToast(`${meta.icon} '${entry.title}' (${formatKRW(entry.amount)}) 바로 기록됐어요!`, () => {
+              const targetArr = salonFlag ? state.salonTransactions : state.transactions;
+              const ci = targetArr.findIndex(t => t.id === newTx.id);
+              if (ci >= 0) {
+                targetArr.splice(ci, 1);
+                saveState();
+                renderAll(true);
+                showToast(`'${entry.title}' 기록을 되돌렸어요.`);
+              }
+            });
+          } else if (action === 'modal-quick-fill') {
+            const idx = parseInt(btn.dataset.idx, 10);
+            if (!Number.isNaN(idx)) applyModalQuickRepeat(idx);
+          } else if (action === 'enable-tx-all-months') {
+            txAllMonthsScope = true;
+            renderTransactionsView();
+            showToast('📅 전체 기간의 거래 내역을 표시합니다.');
           } else if (action === 'salon-ratio') {
             const inp = document.getElementById('salonTransferAmountInput');
             if (inp) inp.value = String(Math.max(0, Number(btn.dataset.amt) || 0));
@@ -7820,6 +8103,33 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         document.getElementById('cancelTxModalBtn').addEventListener('click', closeTxModal);
         document.getElementById('closeTxDetailModalBtn')?.addEventListener('click', closeTxDetailModal);
         document.getElementById('txDetailCloseBtn')?.addEventListener('click', closeTxDetailModal);
+        document.getElementById('txDetailRepeatBtn')?.addEventListener('click', () => {
+          const targetId = activeDetailTxId;
+          const targetMode = activeDetailTxLedgerMode;
+          closeTxDetailModal();
+          if (!targetId) return;
+          if (targetMode && targetMode !== (isSalonMode() ? 'salon' : 'home')) {
+            state.ledgerMode = targetMode;
+            populateCategorySelects();
+            renderHeaderAndNav();
+          }
+          const tx = getTransactionsArrayByLedgerMode(targetMode || (isSalonMode() ? 'salon' : 'home')).find(t => t.id === targetId)
+            || getActiveTransactionsArray().find(t => t.id === targetId);
+          if (!tx) return;
+          const cleanedTitle = (parseShortcutTitleDetails(tx.title).cleaned || String(tx.title || '').trim()).trim();
+          const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(tx);
+          const strippedMemo = stripInstallmentTagFromMemo(cleanMemo);
+          const composed = composeMemoWithOtherDetail(tx.category, otherDetail, strippedMemo);
+          openTxModal({
+            ...tx,
+            id: '',
+            date: getLocalTodayStr(),
+            title: cleanedTitle,
+            subCategory: composed.subCategory,
+            memo: composed.memo,
+          }, '');
+          showToast(`'${cleanedTitle}' 내역을 오늘 날짜(${getLocalTodayStr()})로 불러왔어요!`, 'indigo');
+        });
         document.getElementById('txDetailEditBtn')?.addEventListener('click', () => {
           const targetId = activeDetailTxId;
           const targetMode = activeDetailTxLedgerMode;
