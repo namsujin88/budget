@@ -82,9 +82,15 @@
       background-color: rgba(15, 23, 42, 0.92) !important;
       border-color: #1e293b !important;
     }
-    body.dark-mode .bg-white {
+    body.dark-mode .bg-white,
+    body.dark-mode .bg-white\/90,
+    body.dark-mode .bg-white\/80 {
       background-color: #111827 !important;
       color: #f1f5f9 !important;
+    }
+    body.dark-mode #cardRecommenderBox {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.2) 0%, #111827 55%, rgba(124, 58, 237, 0.16) 100%) !important;
+      border-color: rgba(129, 140, 248, 0.35) !important;
     }
     body.dark-mode .bg-slate-50,
     body.dark-mode .bg-slate-50\/90,
@@ -113,6 +119,10 @@
     body.dark-mode .text-slate-500,
     body.dark-mode .text-slate-400 {
       color: #94a3b8 !important;
+    }
+    body.dark-mode .text-indigo-950,
+    body.dark-mode .text-indigo-900 {
+      color: #c7d2fe !important;
     }
     body.dark-mode input,
     body.dark-mode select,
@@ -1749,6 +1759,85 @@
         return list.filter(x => x && typeof x === 'object').map((x, idx) => normalizeFixedExpense(x, idx));
       }
 
+      function parseSafeAmount(val) {
+        if (typeof val === 'number') return Number.isFinite(val) ? Math.max(0, Math.round(val)) : 0;
+        const cleaned = String(val ?? '').replace(/,/g, '').replace(/[^\d.-]/g, '');
+        const num = Number(cleaned);
+        return Number.isFinite(num) ? Math.max(0, Math.round(num)) : 0;
+      }
+
+      function normalizeTxRecord(tx) {
+        if (!tx || typeof tx !== 'object') return null;
+        return {
+          ...tx,
+          amount: parseSafeAmount(tx.amount),
+        };
+      }
+
+      function sanitizeStateCollections(target, defaults = getDefaultState()) {
+        if (!target || typeof target !== 'object') return defaults;
+        if (!['overview', 'fixed'].includes(target.budgetSubTab)) {
+          target.budgetSubTab = 'overview';
+        }
+        target.profile = {
+          husband: (target.profile && typeof target.profile.husband === 'string' && target.profile.husband.trim()) ? target.profile.husband : '남편',
+          wife: (target.profile && typeof target.profile.wife === 'string' && target.profile.wife.trim()) ? target.profile.wife : '아내',
+        };
+        if (!['5:5', '6:4', '7:3'].includes(target.settlementRatio)) {
+          target.settlementRatio = '5:5';
+        }
+        if (!target.coupleDDay || typeof target.coupleDDay !== 'object' || !target.coupleDDay.title) {
+          target.coupleDDay = defaults.coupleDDay;
+        }
+        if (!target.budgets || typeof target.budgets !== 'object' || Array.isArray(target.budgets)) {
+          target.budgets = { ...defaults.budgets };
+        }
+        target.cardBenefits = Array.isArray(target.cardBenefits)
+          ? target.cardBenefits.filter(c => c && typeof c === 'object')
+          : [...defaults.cardBenefits];
+        if (!target.cardBenefits.some(c => c.name === '현대카드(하이패스)')) {
+          target.cardBenefits.push({ id: 'cb7', name: '현대카드(하이패스)', t1: 100000, t2: 300000, t3: 500000, note: '고속도로 하이패스 전용' });
+        }
+        target.favorites = Array.isArray(target.favorites)
+          ? target.favorites.filter(f => f && typeof f === 'object').map(f => ({
+              ...f,
+              category: LEGACY_CAT_MAP[f.category] || f.category,
+              payment: LEGACY_PAY_MAP[f.payment] || f.payment,
+            }))
+          : [...defaults.favorites];
+        target.rules = Array.isArray(target.rules)
+          ? target.rules.filter(r => r && typeof r === 'object').map(r => ({
+              ...r,
+              category: LEGACY_CAT_MAP[r.category] || r.category,
+            }))
+          : [...defaults.rules];
+        target.goals = Array.isArray(target.goals)
+          ? target.goals.filter(g => g && typeof g === 'object')
+          : [...defaults.goals];
+        target.wishlist = Array.isArray(target.wishlist)
+          ? target.wishlist.filter(w => w && typeof w === 'object')
+          : [...defaults.wishlist];
+        const rawCC = (target.customCategories && typeof target.customCategories === 'object') ? target.customCategories : {};
+        target.customCategories = {
+          home: {
+            expense: (rawCC.home && Array.isArray(rawCC.home.expense)) ? rawCC.home.expense.filter(c => c && c.id) : [],
+            income: (rawCC.home && Array.isArray(rawCC.home.income)) ? rawCC.home.income.filter(c => c && c.id) : [],
+          },
+          salon: {
+            expense: (rawCC.salon && Array.isArray(rawCC.salon.expense)) ? rawCC.salon.expense.filter(c => c && c.id) : [],
+            income: (rawCC.salon && Array.isArray(rawCC.salon.income)) ? rawCC.salon.income.filter(c => c && c.id) : [],
+          },
+        };
+        target.fixedExpenses = normalizeFixedExpensesList(target.fixedExpenses);
+        target.transactions = Array.isArray(target.transactions)
+          ? target.transactions.map(normalizeTxRecord).filter(Boolean)
+          : [];
+        target.salonTransactions = Array.isArray(target.salonTransactions)
+          ? target.salonTransactions.map(normalizeTxRecord).filter(Boolean)
+          : [];
+        return target;
+      }
+
       const PENDING_SYNC_STORAGE_KEY = 'hasPendingSync';
       let state = loadState();
       let quickAiDraft = null;
@@ -1770,37 +1859,9 @@
           const pendingFlag = localStorage.getItem(PENDING_SYNC_STORAGE_KEY) === 'true';
           if (raw) {
             const parsed = JSON.parse(raw);
-            const merged = { ...getDefaultState(), ...parsed };
+            const defaults = getDefaultState();
+            const merged = sanitizeStateCollections({ ...defaults, ...parsed }, defaults);
             merged.hasPendingSync = Boolean(merged.hasPendingSync || pendingFlag);
-            if (!['overview', 'fixed'].includes(merged.budgetSubTab)) {
-              merged.budgetSubTab = 'overview';
-            }
-            merged.profile = {
-              husband: (merged.profile && merged.profile.husband) ? merged.profile.husband : '남편',
-              wife: (merged.profile && merged.profile.wife) ? merged.profile.wife : '아내',
-            };
-            if (!['5:5', '6:4', '7:3'].includes(merged.settlementRatio)) {
-              merged.settlementRatio = '5:5';
-            }
-            if (Array.isArray(merged.cardBenefits) && !merged.cardBenefits.some(c => c.name === '현대카드(하이패스)')) {
-              merged.cardBenefits.push({ id: 'cb7', name: '현대카드(하이패스)', t1: 100000, t2: 300000, t3: 500000, note: '고속도로 하이패스 전용' });
-            }
-            if (Array.isArray(merged.favorites)) {
-              merged.favorites = merged.favorites.map(f => ({
-                ...f,
-                category: LEGACY_CAT_MAP[f.category] || f.category,
-                payment: LEGACY_PAY_MAP[f.payment] || f.payment,
-              }));
-            }
-            if (Array.isArray(merged.rules)) {
-              merged.rules = merged.rules.map(r => ({
-                ...r,
-                category: LEGACY_CAT_MAP[r.category] || r.category,
-              }));
-            }
-            if (Array.isArray(merged.fixedExpenses)) {
-              merged.fixedExpenses = normalizeFixedExpensesList(merged.fixedExpenses);
-            }
             return merged;
           }
           const oldRaw = localStorage.getItem('couple_gemini_budget_v1');
@@ -2139,7 +2200,7 @@
           const txCount = remote.transactions.length;
           const syncSummary = `${txCount.toLocaleString('ko-KR')}건 불러옴`;
 
-          state = {
+          state = sanitizeStateCollections({
             ...defaults,
             ...prevState,
             ...remote,
@@ -2163,7 +2224,7 @@
             lastSheetSyncAt: nowIso,
             lastSheetSyncSummary: syncSummary,
             hasPendingSync: false,
-          };
+          }, defaults);
 
           // Auto-jump to latest month with transactions if currentMonth has 0 items
           if (state.transactions.length > 0 && !state.transactions.some(t => String(t.date || '').startsWith(state.currentMonth))) {
@@ -3110,18 +3171,17 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
             const raw = await callGeminiAPI(prompt);
             const arr = extractJsonFromText(raw);
             if (Array.isArray(arr) && arr.length > 0) {
-              parsedList = arr.map(item => ({
-                date: item.date || getDefaultDateForCurrentMonth(),
-                type: item.type === 'income' ? 'income' : 'expense',
-                amount: Math.max(0, Math.round(Number(item.amount) || 0)),
-                title: String(item.title || '카드 결제').slice(0, 36),
-                category: mapToActiveCategory(item.category, item.title, item.type),
-                member: ['husband', 'wife', 'shared'].includes(item.member) ? item.member : defaultMember,
-                payment: KNOWN_PAYMENT_METHODS.includes(item.payment) ? item.payment : inferPaymentMethodDetailed(item.payment || item.title),
-                splitShared: item.splitShared !== false,
-                installmentMonths: parseInt(item.installmentMonths, 10) || 0,
-                memo: item.memo || (parseInt(item.installmentMonths, 10) >= 2 ? `할부 ${item.installmentMonths}개월(1/${item.installmentMonths}회차)` : 'Gemini AI 파싱'),
-              }));
+              parsedList = arr.map(item => {
+                const rawInst = parseInt(item && item.installmentMonths, 10) || 0;
+                const instM = rawInst >= 2 ? Math.min(36, rawInst) : 0;
+                const defaultMemo = instM >= 2 ? `할부 ${instM}개월(1/${instM}회차)` : 'Gemini AI 파싱';
+                const normalized = normalizeAiTxDraft(item, defaultMember, defaultMemo);
+                return {
+                  ...normalized,
+                  title: normalized.title.slice(0, 36),
+                  installmentMonths: instM,
+                };
+              });
               engine = 'gemini';
             }
           } catch (e) {
@@ -3474,10 +3534,17 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const incCats = getActiveIncomeCategories();
         const filterSel = document.getElementById('txCategoryFilter');
         const currentFilter = filterSel.value;
+        const seenCatIds = new Set();
+        const mergedCats = [];
+        [...expCats, ...incCats].forEach(c => {
+          if (c && c.id && !seenCatIds.has(c.id)) {
+            seenCatIds.add(c.id);
+            mergedCats.push(c);
+          }
+        });
         filterSel.innerHTML = '<option value="all">전체 카테고리</option>' +
-          expCats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('') +
-          incCats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
-        filterSel.value = currentFilter || 'all';
+          mergedCats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
+        filterSel.value = (currentFilter && seenCatIds.has(currentFilter)) ? currentFilter : 'all';
 
         const ruleSel = document.getElementById('ruleCategorySelect');
         ruleSel.innerHTML = expCats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
@@ -8085,7 +8152,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             type: 'expense',
             amount: '',
             title: '',
-            category: '식비',
+            category: isSalonMode() ? (getActiveExpenseCategories()[0]?.id || '기타 매장비') : '식비',
             member: state.memberFilter === 'all' ? 'husband' : state.memberFilter,
             payment: '삼성카드',
             splitShared: true,
@@ -8145,14 +8212,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               const parsedUrl = typeof parsed.appsScriptUrl === 'string' ? parsed.appsScriptUrl.trim() : '';
               const keepKey = parsedKey || (state.geminiApiKey || '');
               const keepUrl = parsedUrl || (state.appsScriptUrl || '');
-              state = { ...getDefaultState(), ...parsed, geminiApiKey: keepKey, appsScriptUrl: keepUrl };
-              state.fixedExpenses = normalizeFixedExpensesList(state.fixedExpenses);
-              if (!['overview', 'fixed'].includes(state.budgetSubTab)) state.budgetSubTab = 'overview';
-              state.profile = {
-                husband: (state.profile && state.profile.husband) || '남편',
-                wife: (state.profile && state.profile.wife) || '아내',
-              };
-              if (!['5:5', '6:4', '7:3'].includes(state.settlementRatio)) state.settlementRatio = '5:5';
+              const defaults = getDefaultState();
+              state = sanitizeStateCollections({ ...defaults, ...parsed, geminiApiKey: keepKey, appsScriptUrl: keepUrl }, defaults);
               if (state.transactions.length > 0 && !state.transactions.some(t => (t.date || '').startsWith(state.currentMonth))) {
                 const latestYm = state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean).sort().pop();
                 if (latestYm) state.currentMonth = latestYm;
@@ -8273,14 +8334,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               if (!p || typeof p !== 'object') throw new Error('invalid');
               const keys = ['profile', 'coupleDDay', 'settlementRatio', 'budgets', 'cardBenefits', 'customCategories', 'fixedExpenses', 'goals', 'favorites', 'rules', 'darkMode', 'privacyMode'];
               keys.forEach(k => {
-                if (p[k] !== undefined) state[k] = p[k];
+                if (p[k] !== undefined && p[k] !== null) state[k] = p[k];
               });
-              state.fixedExpenses = normalizeFixedExpensesList(state.fixedExpenses);
-              state.profile = {
-                husband: (state.profile && state.profile.husband) || '남편',
-                wife: (state.profile && state.profile.wife) || '아내',
-              };
-              if (!['5:5', '6:4', '7:3'].includes(state.settlementRatio)) state.settlementRatio = '5:5';
               if (typeof p.appsScriptUrl === 'string' && p.appsScriptUrl.trim()) {
                 state.appsScriptUrl = p.appsScriptUrl.trim();
               }
@@ -8299,6 +8354,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 }
                 restoredTxCount = state.transactions.length;
               }
+              sanitizeStateCollections(state);
               saveState();
               const settingsModal = document.getElementById('settingsModal');
               if (settingsModal && !settingsModal.classList.contains('hidden')) {
@@ -8360,14 +8416,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             const decodedUrl = typeof decoded.appsScriptUrl === 'string' ? decoded.appsScriptUrl.trim() : '';
             const keepKey = decodedKey || (state.geminiApiKey || '');
             const keepUrl = decodedUrl || (state.appsScriptUrl || '');
-            state = { ...getDefaultState(), ...decoded, geminiApiKey: keepKey, appsScriptUrl: keepUrl };
-            state.fixedExpenses = normalizeFixedExpensesList(state.fixedExpenses);
-            if (!['overview', 'fixed'].includes(state.budgetSubTab)) state.budgetSubTab = 'overview';
-            state.profile = {
-              husband: (state.profile && state.profile.husband) || '남편',
-              wife: (state.profile && state.profile.wife) || '아내',
-            };
-            if (!['5:5', '6:4', '7:3'].includes(state.settlementRatio)) state.settlementRatio = '5:5';
+            const defaults = getDefaultState();
+            state = sanitizeStateCollections({ ...defaults, ...decoded, geminiApiKey: keepKey, appsScriptUrl: keepUrl }, defaults);
             if (state.transactions.length > 0 && !state.transactions.some(t => (t.date || '').startsWith(state.currentMonth))) {
               const latestYm = state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean).sort().pop();
               if (latestYm) state.currentMonth = latestYm;
