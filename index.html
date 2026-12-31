@@ -412,34 +412,44 @@
             <span>이번 달 수입</span>
             <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
           </div>
-          <div id="kpiIncome" class="text-lg sm:text-2xl font-bold text-slate-900">0원</div>
-          <div id="kpiIncomeSub" class="text-xs text-emerald-600 mt-1 font-medium">수입 0건</div>
+          <div id="kpiIncome" class="text-lg sm:text-2xl font-bold text-slate-900 num-tabular">0원</div>
+          <div class="mt-1 flex items-center justify-between gap-1 flex-wrap">
+            <span id="kpiIncomeSub" class="text-xs text-emerald-600 font-medium">수입 0건</span>
+            <span id="kpiIncomeMom"></span>
+          </div>
         </div>
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
           <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
             <span>이번 달 지출</span>
             <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="trending-down" class="w-4 h-4"></i></span>
           </div>
-          <div id="kpiExpense" class="text-lg sm:text-2xl font-bold text-slate-900">0원</div>
-          <div id="kpiExpenseSub" class="text-xs text-rose-600 mt-1 font-medium">지출 0건</div>
+          <div id="kpiExpense" class="text-lg sm:text-2xl font-bold text-slate-900 num-tabular">0원</div>
+          <div class="mt-1 flex items-center justify-between gap-1 flex-wrap">
+            <span id="kpiExpenseSub" class="text-xs text-rose-600 font-medium">지출 0건</span>
+            <span id="kpiExpenseMom"></span>
+          </div>
         </div>
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
           <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
             <span>순 저축 · 잔액</span>
             <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="piggy-bank" class="w-4 h-4"></i></span>
           </div>
-          <div id="kpiBalance" class="text-lg sm:text-2xl font-bold text-slate-900">0원</div>
-          <div id="kpiSavingsRate" class="text-xs text-indigo-600 mt-1 font-medium">저축률 0%</div>
+          <div id="kpiBalance" class="text-lg sm:text-2xl font-bold text-slate-900 num-tabular">0원</div>
+          <div class="mt-1 flex items-center justify-between gap-1 flex-wrap">
+            <span id="kpiSavingsRate" class="text-xs text-indigo-600 font-medium">저축률 0%</span>
+            <span id="kpiBalanceMom"></span>
+          </div>
         </div>
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
           <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-2">
             <span>공동 예산 소진율</span>
             <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="gauge" class="w-4 h-4"></i></span>
           </div>
-          <div id="kpiBudgetPct" class="text-lg sm:text-2xl font-bold text-slate-900">0%</div>
+          <div id="kpiBudgetPct" class="text-lg sm:text-2xl font-bold text-slate-900 num-tabular">0%</div>
           <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
             <div id="kpiBudgetBar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
+          <div id="kpiBudgetSub" class="text-[11px] font-medium mt-1.5 text-slate-500 num-tabular truncate"></div>
         </div>
       </div>
 
@@ -829,6 +839,8 @@
         </div>
         <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
       </div>
+
+      <div id="calendarInsightsCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3.5"></div>
 
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
@@ -3702,16 +3714,70 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const totalBudget = getActiveTotalBudget();
         const budgetPct = totalBudget > 0 ? Math.round((allMonthExpense / totalBudget) * 100) : 0;
 
+        const prevYm = getPrevMonthKey(state.currentMonth);
+        const prevTxs = getActiveTransactionsArray()
+          .filter(t => t && String(t.date || '').startsWith(prevYm))
+          .filter(t => isSalonMode() || state.memberFilter === 'all' || t.member === state.memberFilter);
+        const prevIncome = prevTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const prevExpense = prevTxs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const prevBalance = prevIncome - prevExpense;
+
+        const buildKpiMomBadge = (cur, prev, { invertColor = false, isBalance = false } = {}) => {
+          if (prevTxs.length === 0) return '';
+          if (!isBalance && prev <= 0) return '';
+          if (isBalance && prevIncome === 0 && prevExpense === 0) return '';
+          const diff = cur - prev;
+          if (diff === 0) {
+            return '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold whitespace-nowrap">전월 동일</span>';
+          }
+          if (isBalance && prev <= 0) {
+            const isPositive = diff > 0;
+            const cls = isPositive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
+            const arrow = isPositive ? '▲ +' : '▼ -';
+            return `<span class="px-1.5 py-0.5 rounded-full ${cls} text-[10px] font-bold num-tabular whitespace-nowrap">전월 ${arrow}${formatKRW(Math.abs(diff))}</span>`;
+          }
+          const pct = Math.round((diff / prev) * 100);
+          const isGood = invertColor ? diff < 0 : diff > 0;
+          const cls = isGood ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
+          const arrow = diff > 0 ? `▲ +${pct}%` : `▼ ${Math.abs(pct)}%`;
+          return `<span class="px-1.5 py-0.5 rounded-full ${cls} text-[10px] font-bold num-tabular whitespace-nowrap">전월 ${arrow}</span>`;
+        };
+
         document.getElementById('kpiIncome').textContent = formatKRW(income);
         document.getElementById('kpiIncomeSub').textContent = `수입 ${incomeTxs.length}건`;
+        const incMomEl = document.getElementById('kpiIncomeMom');
+        if (incMomEl) incMomEl.innerHTML = buildKpiMomBadge(income, prevIncome);
+
         document.getElementById('kpiExpense').textContent = formatKRW(expense);
         document.getElementById('kpiExpenseSub').textContent = `지출 ${expenseTxs.length}건`;
+        const expMomEl = document.getElementById('kpiExpenseMom');
+        if (expMomEl) expMomEl.innerHTML = buildKpiMomBadge(expense, prevExpense, { invertColor: true });
+
         document.getElementById('kpiBalance').textContent = formatKRW(balance);
         document.getElementById('kpiSavingsRate').textContent = `저축률 ${savingsRate}%`;
+        const balMomEl = document.getElementById('kpiBalanceMom');
+        if (balMomEl) balMomEl.innerHTML = buildKpiMomBadge(balance, prevBalance, { isBalance: true });
+
         document.getElementById('kpiBudgetPct').textContent = `${budgetPct}%`;
         const bar = document.getElementById('kpiBudgetBar');
         bar.style.width = `${Math.min(100, budgetPct)}%`;
         bar.className = `h-full rounded-full transition-all duration-300 ${budgetPct >= 100 ? 'bg-rose-500' : budgetPct >= 80 ? 'bg-amber-500' : 'bg-indigo-500'}`;
+        const budgetSubEl = document.getElementById('kpiBudgetSub');
+        if (budgetSubEl) {
+          if (totalBudget <= 0) {
+            budgetSubEl.className = 'text-[11px] font-medium mt-1.5 text-slate-400 num-tabular truncate';
+            budgetSubEl.textContent = '예산 미설정';
+          } else {
+            const remainBudget = totalBudget - allMonthExpense;
+            if (remainBudget >= 0) {
+              budgetSubEl.className = `text-[11px] font-semibold mt-1.5 num-tabular truncate ${budgetPct >= 80 ? 'text-amber-600' : 'text-emerald-600'}`;
+              budgetSubEl.textContent = `잔여 ${formatKRW(remainBudget)}`;
+            } else {
+              budgetSubEl.className = 'text-[11px] font-semibold mt-1.5 text-rose-600 num-tabular truncate';
+              budgetSubEl.textContent = `예산 초과 ${formatKRW(Math.abs(remainBudget))}`;
+            }
+          }
+        }
 
         // Couple Split Bars & Settlement Ratio Controls
         const settle = computeCoupleSettlement();
@@ -5774,30 +5840,56 @@ function doPost(e) {
         let noSpendCount = 0;
         let elapsedCount = 0;
         let maxDay = null;
+        let maxDateStr = '';
         let maxAmt = 0;
         let monthExpTotal = 0;
         let monthIncTotal = 0;
+        const weekdayTotals = [0, 0, 0, 0, 0, 0, 0];
+        const weekdayPeak = Array.from({ length: 7 }, () => ({ date: '', amt: 0 }));
+        let weekdaySpend = 0;
+        let weekendSpend = 0;
+        let elapsedWeekdayDays = 0;
+        let elapsedWeekendDays = 0;
+        let longestNoSpendStreak = 0;
+        let runningStreak = 0;
 
         for (let d = 1; d <= daysInMonth; d++) {
           const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const wd = new Date(y, m - 1, d).getDay();
+          const isWeekend = wd === 0 || wd === 6;
           const isFuture = ds > todayStr;
           const expAmt = dailyExpense[ds] || 0;
           const incAmt = dailyIncome[ds] || 0;
           if (!isFuture) {
             elapsedCount++;
-            if (expAmt === 0) noSpendCount++;
+            if (isWeekend) elapsedWeekendDays++;
+            else elapsedWeekdayDays++;
+            if (expAmt === 0) {
+              noSpendCount++;
+              runningStreak++;
+              if (runningStreak > longestNoSpendStreak) longestNoSpendStreak = runningStreak;
+            } else {
+              runningStreak = 0;
+            }
           }
-          if (expAmt > maxAmt) { maxAmt = expAmt; maxDay = d; }
+          if (expAmt > maxAmt) { maxAmt = expAmt; maxDay = d; maxDateStr = ds; }
+          weekdayTotals[wd] += expAmt;
+          if (expAmt > weekdayPeak[wd].amt) {
+            weekdayPeak[wd] = { date: ds, amt: expAmt };
+          }
+          if (isWeekend) weekendSpend += expAmt;
+          else weekdaySpend += expAmt;
           monthExpTotal += expAmt;
           monthIncTotal += incAmt;
         }
         const avgDaily = elapsedCount > 0 ? Math.round(monthExpTotal / elapsedCount) : 0;
+        const currentNoSpendStreak = state.currentMonth === todayYm ? runningStreak : 0;
 
         document.getElementById('calendarStatsStrip').innerHTML = `
           <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">🌿 무지출 ${noSpendCount}일</span>
-          ${monthIncTotal > 0 ? `<span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-semibold num-tabular">수입 +${formatKRW(monthIncTotal)}</span>` : ''}
+          ${monthIncTotal > 0 ? `<span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 font-semibold num-tabular">수입 +${formatKRW(monthIncTotal)}</span>` : ''}
           <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium num-tabular">일 평균 ${formatKRW(avgDaily)}</span>
-          ${maxDay ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-medium num-tabular">최고 ${m}/${maxDay} (${formatKRW(maxAmt)})</span>` : ''}
+          ${maxDay ? `<button type="button" data-action="select-cal-day" data-date="${maxDateStr}" class="px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium num-tabular transition" title="탭하여 최고 지출일 상세 보기">최고 ${m}/${maxDay} (${formatKRW(maxAmt)})</button>` : ''}
           ${pendingFixedList.length > 0 ? `<button type="button" data-action="go-fixed-tab" class="px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 font-semibold num-tabular transition">🔁 미기록 고정비 ${pendingFixedList.length}건 (${formatKRW(pendingFixedTotal)})</button>` : ''}
         `;
 
@@ -5867,6 +5959,86 @@ function doPost(e) {
           `;
         }
         document.getElementById('calendarGrid').innerHTML = cellsHtml;
+
+        const insightsEl = document.getElementById('calendarInsightsCard');
+        if (insightsEl) {
+          const wdLabels = ['일', '월', '화', '수', '목', '금', '토'];
+          if (monthExpTotal === 0) {
+            insightsEl.innerHTML = `
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <span>📊</span>
+                  <span>달력 소비 인사이트</span>
+                </h3>
+                ${longestNoSpendStreak > 0 ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">🔥 최장 연속 무지출 ${longestNoSpendStreak}일</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-400 py-1">이번 달 지출 내역이 등록되면 요일별 소비 패턴과 평일·주말 비중이 자동으로 분석됩니다.</div>
+            `;
+          } else {
+            const maxWdAmt = Math.max(...weekdayTotals, 1);
+            const peakWdIdx = weekdayTotals.indexOf(Math.max(...weekdayTotals));
+            const peakWdShare = Math.round((weekdayTotals[peakWdIdx] / monthExpTotal) * 100);
+            const weekendPct = Math.round((weekendSpend / monthExpTotal) * 100);
+            const weekdayPct = 100 - weekendPct;
+            const weekdayAvg = elapsedWeekdayDays > 0 ? Math.round(weekdaySpend / elapsedWeekdayDays) : 0;
+            const weekendAvg = elapsedWeekendDays > 0 ? Math.round(weekendSpend / elapsedWeekendDays) : 0;
+
+            const barsHtml = weekdayTotals.map((amt, idx) => {
+              const isPeak = idx === peakWdIdx && amt > 0;
+              const isWeekend = idx === 0 || idx === 6;
+              const heightPct = amt > 0 ? Math.max(12, Math.round((amt / maxWdAmt) * 100)) : 5;
+              const barCls = amt <= 0
+                ? 'bg-slate-200'
+                : isPeak
+                  ? 'ai-gradient'
+                  : isWeekend
+                    ? 'bg-indigo-400'
+                    : 'bg-slate-400';
+              const labelCls = idx === 0 ? 'text-rose-500' : idx === 6 ? 'text-sky-500' : 'text-slate-600';
+              const peakDate = weekdayPeak[idx]?.date || '';
+              const amtTxt = amt > 0 ? compactAmt(amt) : '-';
+              const inner = `
+                <span class="text-[9px] sm:text-[10px] font-semibold num-tabular truncate w-full text-center ${isPeak ? 'text-indigo-700 font-bold' : amt > 0 ? 'text-slate-600' : 'text-slate-300'}">${amtTxt}</span>
+                <div class="w-full h-14 bg-slate-100 rounded-lg flex items-end p-0.5 overflow-hidden">
+                  <div class="w-full rounded-md transition-all duration-300 ${barCls}" style="height:${heightPct}%"></div>
+                </div>
+                <span class="text-[11px] font-bold ${labelCls} flex items-center gap-0.5">${wdLabels[idx]}${isPeak ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span>' : ''}</span>
+              `;
+              return peakDate && amt > 0
+                ? `<button type="button" data-action="select-cal-day" data-date="${peakDate}" class="flex flex-col items-center gap-1 min-w-0 rounded-xl p-1 hover:bg-slate-50 transition" title="${wdLabels[idx]}요일 총 ${formatKRW(amt)} · 탭하여 최고 지출일(${peakDate.slice(5)}) 보기">${inner}</button>`
+                : `<div class="flex flex-col items-center gap-1 min-w-0 p-1">${inner}</div>`;
+            }).join('');
+
+            const streakPill = currentNoSpendStreak >= 2
+              ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">🌿 오늘까지 ${currentNoSpendStreak}일 연속 무지출${longestNoSpendStreak > currentNoSpendStreak ? ` (최장 ${longestNoSpendStreak}일)` : ''}</span>`
+              : longestNoSpendStreak >= 2
+                ? `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">🔥 최장 연속 무지출 ${longestNoSpendStreak}일</span>`
+                : '';
+
+            const avgComparePill = (elapsedWeekdayDays > 0 && elapsedWeekendDays > 0 && (weekdayAvg > 0 || weekendAvg > 0))
+              ? `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium num-tabular">⚖️ 주말 일평균 ${formatKRW(weekendAvg)} vs 평일 ${formatKRW(weekdayAvg)}</span>`
+              : '';
+
+            insightsEl.innerHTML = `
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <span>📊</span>
+                    <span>요일별 소비 패턴 &amp; 무지출 인사이트</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">요일 막대를 누르면 그 요일에 가장 많이 쓴 날로 바로 이동해요.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[11px] font-bold num-tabular whitespace-nowrap">평일 ${weekdayPct}% · 주말 ${weekendPct}%</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1 sm:gap-2">${barsHtml}</div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-semibold num-tabular">📈 ${wdLabels[peakWdIdx]}요일 지출 집중 (${formatKRW(weekdayTotals[peakWdIdx])} · ${peakWdShare}%)</span>
+                ${streakPill}
+                ${avgComparePill}
+              </div>
+            `;
+          }
+        }
 
         const selDate = state.selectedCalendarDate;
         const dayTxs = monthTxs.filter(t => t.date === selDate);
