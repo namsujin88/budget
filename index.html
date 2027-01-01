@@ -3383,10 +3383,10 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         if (/카카오뱅크|카뱅/.test(t)) return '체크카드(카카오뱅크)';
         if (/토스뱅크/.test(t)) return '체크카드(토스뱅크)';
         if (/케이뱅크|k뱅크/i.test(t)) return '체크카드(케이뱅크)';
-        if (/(?:우리|우리카드|우리체크)[^\n]*(?:체크|네이버)|(?:체크|네이버)[^\n]*(?:우리카드|우리체크|우리\s*\(?\d{3,4})/i.test(t)) return '체크카드(우리네이버카드)';
+        if (/우리\s*\(\s*[\d*]{4}\s*\)[\s\S]*?(?:체크\s*승인|체크\s*결제|체크|네이버)|(?:우리|우리카드|우리체크)[\s\S]*?(?:체크|네이버)|(?:체크|네이버)[\s\S]*?(?:우리카드|우리체크|우리\s*\(\s*[\d*]{3,4}\s*\)|우리\s*\d{3,4})/i.test(t)) return '체크카드(우리네이버카드)';
         if (/신한체크|체크카드\(신한/.test(t)) return '체크카드(신한은행)';
         if (/넥센/.test(t)) return '우리카드(넥센타이어)';
-        if (/우리.*루틴|루틴|카드의정석/.test(t)) return '우리카드(루틴)';
+        if (/우리\s*\(\s*[\d*]{4}\s*\)|우리.*루틴|루틴|카드의정석/.test(t)) return '우리카드(루틴)';
         if (/^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*우리|우리카드|우리체크|우리\s*\(?\s*\d{3,4}|우리\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)/i.test(t)) return '우리카드(루틴)';
         if (/삼성카드|삼성\s*\(?\s*\d{3,4}|삼성\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)|^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*삼성/i.test(t)) return '삼성카드';
         if (/하이패스|한국도로공사/.test(t)) return '현대카드(하이패스)';
@@ -5014,9 +5014,9 @@ function doPost(e) {
     var amtMatch = txtWithoutBal.match(/([\d,]+)\s*원/) || txt.match(/([\d,]+)\s*원/);
     var amount = amtMatch ? parseInt(amtMatch[1].replace(/,/g, ''), 10) : 0;
     var dateStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
-    var payment = /(?:우리|우리카드|우리체크)[^\n]*(?:체크|네이버)|(?:체크|네이버)[^\n]*(?:우리카드|우리체크|우리\s*\(?\d{3,4})/i.test(txt) ? '체크카드(우리네이버카드)'
+    var payment = /우리\s*\(\s*[\d*]{4}\s*\)[\s\S]*?(?:체크\s*승인|체크\s*결제|체크|네이버)|(?:우리|우리카드|우리체크)[\s\S]*?(?:체크|네이버)|(?:체크|네이버)[\s\S]*?(?:우리카드|우리체크|우리\s*\(\s*[\d*]{3,4}\s*\)|우리\s*\d{3,4})/i.test(txt) ? '체크카드(우리네이버카드)'
       : /넥센/.test(txt) ? '우리카드(넥센타이어)'
-      : /루틴|우리카드|우리체크|우리\s*\(?\s*\d{3,4}|우리\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)|^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*우리/i.test(txt) ? '우리카드(루틴)'
+      : /우리\s*\(\s*[\d*]{4}\s*\)|루틴|우리카드|우리체크|우리\s*\(?\s*\d{3,4}|우리\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)|^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*우리/i.test(txt) ? '우리카드(루틴)'
       : /카카오뱅크|카뱅/.test(txt) ? '체크카드(카카오뱅크)'
       : /토스뱅크/.test(txt) ? '체크카드(토스뱅크)'
       : /케이뱅크|k뱅크/i.test(txt) ? '체크카드(케이뱅크)'
@@ -9820,19 +9820,27 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               window.matchMedia('(display-mode: minimal-ui)').matches
             ))
           );
+          const scrW = window.screen?.width || 9999;
+          const scrH = window.screen?.height || 9999;
+          const availW = window.screen?.availWidth || scrW;
+          const availH = window.screen?.availHeight || scrH;
           const isFullscreen = Boolean(
             document.fullscreenElement ||
             document.webkitFullscreenElement ||
-            ((window.innerWidth >= (window.screen?.width || 9999) - 2) && (window.innerHeight >= (window.screen?.height || 9999) - 2))
+            (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ||
+            (window.innerWidth >= scrW - 4 && window.innerHeight >= availH - 96)
           );
+          const isMaximizedWebApp = isStandalone && window.innerWidth >= availW - 20 && window.innerHeight >= availH - 100;
           const chromeTopGap = Math.max(0, (window.outerHeight || 0) - (window.innerHeight || 0));
-          if (!(isStandalone || isFullscreen) || chromeTopGap >= 28) {
+          const maxAllowedChromeGap = (isFullscreen || isMaximizedWebApp) ? 64 : 40;
+          if (!(isStandalone || isFullscreen) || chromeTopGap >= maxAllowedChromeGap) {
             root.style.setProperty('--mac-titlebar-safe-top', '0px');
             return;
           }
           root.style.setProperty('--mac-titlebar-safe-top', '0px');
           const envPadTop = parseFloat(getComputedStyle(headerEl).paddingTop) || 0;
-          root.style.setProperty('--mac-titlebar-safe-top', envPadTop >= 36 ? '0px' : '42px');
+          const targetTop = (isFullscreen || isMaximizedWebApp) ? 92 : 56;
+          root.style.setProperty('--mac-titlebar-safe-top', envPadTop >= targetTop ? '0px' : `${targetTop}px`);
         } catch (_) {}
       }
 
@@ -9845,6 +9853,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
       document.addEventListener('DOMContentLoaded', () => { updateMacWebAppHeaderSafeArea(); scheduleChartAndLabelRefresh(); });
       window.addEventListener('load', () => { updateMacWebAppHeaderSafeArea(); scheduleChartAndLabelRefresh(); });
       window.addEventListener('resize', updateMacWebAppHeaderSafeArea);
+      window.visualViewport?.addEventListener?.('resize', updateMacWebAppHeaderSafeArea);
       document.addEventListener('fullscreenchange', updateMacWebAppHeaderSafeArea);
       document.addEventListener('webkitfullscreenchange', updateMacWebAppHeaderSafeArea);
       if (hasSheetConnection()) {
