@@ -40,13 +40,36 @@
     }
   </script>
   <style>
+    :root {
+      --mac-titlebar-safe-top: 0px;
+      --header-safe-top: env(safe-area-inset-top, 0px);
+    }
+    @supports (padding-top: max(0px, env(safe-area-inset-top))) {
+      :root {
+        --header-safe-top: max(
+          env(safe-area-inset-top, 0px),
+          calc(env(titlebar-area-y, 0px) + env(titlebar-area-height, 0px)),
+          var(--mac-titlebar-safe-top, 0px)
+        );
+      }
+    }
     body {
       font-family: 'Inter', 'Noto Sans KR', sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
-      padding-top: env(safe-area-inset-top);
+      padding-top: 0;
       padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+    #appHeader {
+      padding-top: var(--header-safe-top, 0px);
+    }
+    @media (min-width: 640px) {
+      #settingsModal, #txModal, #txDetailModal, #fixedExpenseModal, #goalModal, #confirmModal {
+        padding-top: max(1rem, var(--header-safe-top, 0px));
+      }
     }
     @media (min-width: 1024px) {
       body {
@@ -242,9 +265,9 @@
     }
   </style>
 </head>
-<body class="min-h-screen pb-28 lg:pb-8 overflow-x-hidden">
+<body class="min-h-screen pb-28 lg:pb-8">
   <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+  <header id="appHeader" class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
     <div class="max-w-6xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
       <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink">
         <img src="data:image/jpeg;base64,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" alt="우리 둘의 가계부 아이콘" class="w-7 h-7 sm:w-9 sm:h-9 rounded-xl object-cover shadow-sm shrink-0" />
@@ -3360,16 +3383,18 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         if (/카카오뱅크|카뱅/.test(t)) return '체크카드(카카오뱅크)';
         if (/토스뱅크/.test(t)) return '체크카드(토스뱅크)';
         if (/케이뱅크|k뱅크/i.test(t)) return '체크카드(케이뱅크)';
-        if (/우리네이버/.test(t)) return '체크카드(우리네이버카드)';
+        if (/(?:우리|우리카드|우리체크)[^\n]*(?:체크|네이버)|(?:체크|네이버)[^\n]*(?:우리카드|우리체크|우리\s*\(?\d{3,4})/i.test(t)) return '체크카드(우리네이버카드)';
         if (/신한체크|체크카드\(신한/.test(t)) return '체크카드(신한은행)';
-        if (/삼성/.test(t)) return '삼성카드';
         if (/넥센/.test(t)) return '우리카드(넥센타이어)';
         if (/우리.*루틴|루틴|카드의정석/.test(t)) return '우리카드(루틴)';
-        if (/우리카드|우리\s*\d/.test(t)) return '우리카드(루틴)';
+        if (/^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*우리|우리카드|우리체크|우리\s*\(?\s*\d{3,4}|우리\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)/i.test(t)) return '우리카드(루틴)';
+        if (/삼성카드|삼성\s*\(?\s*\d{3,4}|삼성\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)|^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*삼성/i.test(t)) return '삼성카드';
         if (/하이패스|한국도로공사/.test(t)) return '현대카드(하이패스)';
         if (/현대/.test(t)) return '현대카드(스타벅스)';
         if (/신한/.test(t)) return '신한카드';
         if (/국민|kb/i.test(t)) return '국민카드';
+        if (/우리/.test(t)) return '우리카드(루틴)';
+        if (/삼성/.test(t)) return '삼성카드';
         if (/지역화폐|사랑상품권|상품권/.test(t)) return '지역화폐/상품권';
         if (/계좌이체|이체|자동이체|현금/.test(t)) return '현금/계좌이체';
         return '삼성카드';
@@ -3381,7 +3406,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         // First split by blank lines (KakaoTalk Alimtalk blocks)
         const blocks = cleaned.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
         const chunks = [];
-        const headerStartRe = /^(\[Web발신\]|\[?(삼성카드|우리카드|현대카드|신한카드|KB국민|국민카드|신한은행|카카오뱅크|토스뱅크|케이뱅크)[^\n]*)/i;
+        const headerStartRe = /^(\[Web발신\]|\[?(삼성카드|우리카드|우리체크|우리\s*\(\d{3,4}\)|현대카드|신한카드|KB국민|국민카드|신한은행|카카오뱅크|토스뱅크|케이뱅크)[^\n]*)/i;
         blocks.forEach(block => {
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
           // Check if each line looks like an independent single-line SMS (has an amount)
@@ -3436,8 +3461,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         } else if (manMatch) {
           amount = Math.round(parseFloat(manMatch[1]) * 10000);
         } else if (wonMatches.length > 0) {
-          // Pick the first won amount (not 잔액)
-          const nonBal = wonMatches.find(m => !/잔액\s*[:：]?\s*$/.test(text.slice(Math.max(0, m.index - 10), m.index)));
+          // Pick the first won amount (not 잔액/지급가능액)
+          const nonBal = wonMatches.find(m => !/(?:잔액|지급가능액|출금가능액|이용한도)\s*[:：]?\s*$/.test(text.slice(Math.max(0, m.index - 12), m.index)));
           amount = parseInt((nonBal || wonMatches[0])[1].replace(/,/g, ''), 10);
         }
 
@@ -3463,20 +3488,23 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
 
         // Merchant extraction (explicit label first, then cleaned residual)
         let title = '';
-        const merchantLabel = text.match(/(?:가맹점|사용처|결제처|상호|적요)\s*[:：]\s*([^\n]+?)(?=\s+(?:일시|금액|승인|할부|일시불|누적|잔액|$))/);
+        const merchantLabel = text.match(/(?:가맹점|사용처|결제처|상호|적요)\s*[:：]\s*([^\n]+?)(?=\s+(?:일시|금액|승인|할부|일시불|누적|잔액|지급가능액|$))/);
         if (merchantLabel) {
           title = merchantLabel[1].trim();
         } else {
           title = text
             .replace(/\[[^\]]+\]/g, ' ')
             .replace(/(20\d{2}[-./년]\s*\d{1,2}[-./월]\s*\d{1,2}일?|\d{1,2}[./월]\s*\d{1,2}일?|\d{1,2}:\d{2}(?::\d{2})?)/g, ' ')
-            .replace(/(?:누적|잔액)\s*[:：]?\s*[\d,]+\s*원?/g, ' ')
+            .replace(/(?:지급가능액|출금가능액|누적|잔액|이용한도)\s*[:：]?\s*(?:[\d,]+\s*원?)?/g, ' ')
             .replace(/(\d+(?:\.\d+)?\s*만\s*원|[\d,]+\s*원)/g, ' ')
             .replace(/(\d{1,2}\s*개월\s*할부|할부\s*\d{1,2}\s*개월?|일시불)/g, ' ')
-            .replace(/(삼성카드|우리카드|현대카드|신한카드|국민카드|KB국민카드|KB국민|신한은행|카카오뱅크|토스뱅크|케이뱅크|루틴|넥센타이어|스타벅스카드|하이패스|결제\s*알림톡|알림톡|승인|결제|취소|출금|입금|체크|신용|본인|가족|일시|금액|가맹점|사용처|누적|잔액|Web발신|웹발신)/gi, ' ')
-            .replace(/\(\d{2,4}\*?\)|\d{4}\*+|\*+\d{2,4}/g, ' ')
+            .replace(/(?:^|\s)(?:[가-힣A-Za-z*]{2,6}님|[가-힣A-Za-z]\*+[가-힣A-Za-z*]*님?)(?=$|\s)/g, ' ')
+            .replace(/(삼성카드|우리카드|우리체크|우리네이버카드|우리네이버|현대카드|신한카드|국민카드|KB국민카드|KB국민|신한은행|카카오뱅크|토스뱅크|케이뱅크|루틴|넥센타이어|스타벅스카드|하이패스|결제\s*알림톡|알림톡|체크승인|신용승인|승인|결제|취소|출금|입금|체크|신용|본인|가족|일시|금액|가맹점|사용처|누적|잔액|지급가능액|Web발신|웹발신)/gi, ' ')
+            .replace(/카드\s*번호\s*[:：]?\s*[\d*\-]{4,}|\(\s*[\d*]{2,4}\s*\)|\(\s*\*+\d{2,4}\s*\)|\d{4}\*+|\*+\d{2,4}/g, ' ')
             .replace(/[:：|\-]/g, ' ')
             .replace(/\s+/g, ' ')
+            .trim()
+            .replace(/^(?:(?:우리|삼성|현대|신한|국민|KB|\d{4}|[가-힣A-Za-z*]{2,6}님)\s+)+/g, '')
             .trim();
         }
         if (!title) title = type === 'income' ? '입금 내역' : '카드 결제';
@@ -4588,25 +4616,28 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         cleaned = stripIfNonEmpty(cleaned, /\b20\d{2}[-./]\d{1,2}[-./]\d{1,2}\b/g);
         cleaned = stripIfNonEmpty(cleaned, /\b\d{1,2}[./월]\s*\d{1,2}일?\b/g);
         cleaned = stripIfNonEmpty(cleaned, /\b\d{1,2}:\d{2}(?::\d{2})?\b/g);
-        cleaned = stripIfNonEmpty(cleaned, /누적\s*[\d,]+\s*원?/g);
-        cleaned = stripIfNonEmpty(cleaned, /[\d,]+\s*원(?:\s*(?:승인|결제|출금))?/g);
-        cleaned = stripIfNonEmpty(cleaned, /\(\s*\d{3,4}\s*\)/g);
-        cleaned = stripIfNonEmpty(cleaned, /\b\d{4}\*+\b/g);
+        cleaned = stripIfNonEmpty(cleaned, /(?:지급가능액|출금가능액|누적|잔액|이용한도)\s*[:：]?\s*(?:[\d,]+\s*원?)?/g);
+        cleaned = stripIfNonEmpty(cleaned, /[\d,]+\s*원(?:\s*(?:승인|결제|출금|취소))?/g);
+        cleaned = stripIfNonEmpty(cleaned, /카드\s*번호\s*[:：]?\s*[\d*\-]{4,}/g);
+        cleaned = stripIfNonEmpty(cleaned, /\(\s*[\d*]{3,4}\s*\)|\(\s*\*+\d{3,4}\s*\)/g);
+        cleaned = stripIfNonEmpty(cleaned, /\b\d{4}\*+\b|\*+\d{3,4}\b/g);
 
-        // 3) Strip masked names (e.g. O*O, A*B) & installment/approval boilerplate before checking card prefixes
+        // 3) Strip masked/honorific names (e.g. O*O, OOO님) & installment/approval boilerplate before checking card prefixes
         //    so a card-only string (e.g. '현대 스타벅스 일시불') never collapses to empty
-        const maskedNameGlobal = /(?:^|[\s,(])(?:[가-힣A-Za-z]\*[가-힣A-Za-z]?님?)(?=$|[\s,)])/g;
+        const maskedNameGlobal = /(?:^|[\s,(])(?:[가-힣A-Za-z]\*+[가-힣A-Za-z*]*님?)(?=$|[\s,)])/g;
+        const leadingNameHonorific = /^(?:[가-힣A-Za-z*]{2,6}님)(?=$|[\s,)])/g;
+        const leadingCardDigits = /^\d{4}(?=\s|$)/;
         const installmentNoise = /(?:무이자\s*)?(?:할부\s*)?0?\d{1,2}\s*개월(?:\s*(?:무이자|할부))*/g;
-        const approvalNoise = /(?:^|[\s,(])(?:무이자|일시불|할부|체크승인|신용승인|해외승인|정상승인|취소승인|승인|결제|출금)(?=$|[\s,()/])/g;
+        const approvalNoise = /(?:^|[\s,(])(?:무이자|일시불|할부|체크승인|신용승인|해외승인|정상승인|취소승인|체크결제|신용결제|승인|결제|출금|취소|지급가능액|출금가능액)(?=$|[\s,()/])/g;
 
         // Leading co-branded & issuer card prefix patterns (applied ONLY when non-empty merchant remains)
         const cardPrefixPatterns = [
-          // Co-branded cards (e.g. 현대 스타벅스, 현대 하이패스, 우리 루틴, 우리 넥센타이어, with or without '카드'/parentheses)
-          /^(?:현대\s*(?:카드)?\s*\(?\s*(?:스타벅스|하이패스)\s*\)?|우리\s*(?:카드)?\s*\(?\s*(?:루틴|넥센타이어)\s*\)?)(?=\s|$|승인|결제|취소|출금)/i,
+          // Co-branded cards (e.g. 현대 스타벅스, 현대 하이패스, 우리 루틴, 우리 넥센타이어, 우리 네이버)
+          /^(?:현대\s*(?:카드)?\s*\(?\s*(?:스타벅스|하이패스)\s*\)?|우리\s*(?:카드)?\s*\(?\s*(?:루틴|넥센타이어|네이버(?:페이)?|체크)\s*\)?)(?=\s|$|승인|결제|취소|출금)/i,
           // Full issuer card names (e.g. 현대카드, 우리카드, 삼성카드, 신한카드, 국민카드, KB국민카드)
           /^(?:KB\s*국민|KB|삼성|현대|우리|신한|국민|롯데|하나|농협|NH|BC|카카오뱅크|토스뱅크|케이뱅크|기업|IBK)\s*(?:체크|신용|법인|가족)?\s*카드(?:\([^)]*\))?(?:\s*(?:승인|결제|취소|출금))?(?=\s|$)/i,
-          // Short issuer prefixes (e.g. KB국민, KB) as standalone leading tokens
-          /^(?:KB\s*국민|KB)(?:\s*(?:체크|신용|승인|결제|취소|출금))?(?=\s|$)/i,
+          // Short issuer prefixes (e.g. 우리, 우리체크, 우리네이버, KB국민, KB) as standalone leading tokens
+          /^(?:우리\s*(?:체크|신용|네이버(?:페이)?|은행)?|우리체크|우리네이버|KB\s*국민|KB)(?:\s*(?:체크|신용|승인|결제|취소|출금))?(?=\s|$)/i,
           // Short Korean issuer name glued to approval/payment word (e.g. 현대승인, 삼성결제)
           /^(?:삼성|현대|우리|신한|국민|롯데|하나|농협|NH|BC)\s*(?:체크|신용)?\s*(?:승인|결제|취소|출금)(?=\s|$)/i,
         ];
@@ -4614,6 +4645,8 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         for (let pass = 0; pass < 4; pass++) {
           const prev = cleaned;
           cleaned = stripIfNonEmpty(cleaned, maskedNameGlobal);
+          cleaned = stripIfNonEmpty(cleaned, leadingNameHonorific);
+          cleaned = stripIfNonEmpty(cleaned, leadingCardDigits);
           cleaned = stripIfNonEmpty(cleaned, installmentNoise);
           cleaned = stripIfNonEmpty(cleaned, approvalNoise);
           for (const pat of cardPrefixPatterns) {
@@ -4932,6 +4965,43 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
       function getAppsScriptShortcutSnippet() {
         return String.raw`// 기존 Code.gs의 doPost(e)를 아래처럼 교체하거나 합쳐 주세요
+function cleanShortcutMerchantTitle(rawText) {
+  var s = String(rawText || '').replace(/\n+/g, ' ').trim();
+  if (!s) return '';
+  var trimNoise = function(v) {
+    return String(v || '')
+      .replace(/^[\s\-·•:/|,()\[\]]+|[\s\-·•:/|,()\[\]]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+  var stripIfNonEmpty = function(str, re) {
+    var next = trimNoise(str.replace(re, ' '));
+    return next ? next : str;
+  };
+  s = stripIfNonEmpty(s, /\[[^\]]*\]/g);
+  s = stripIfNonEmpty(s, /\b20\d{2}[-./]\d{1,2}[-./]\d{1,2}\b/g);
+  s = stripIfNonEmpty(s, /\b\d{1,2}[./월]\s*\d{1,2}일?\b/g);
+  s = stripIfNonEmpty(s, /\b\d{1,2}:\d{2}(?::\d{2})?\b/g);
+  s = stripIfNonEmpty(s, /(?:지급가능액|출금가능액|누적|잔액|이용한도)\s*[:：]?\s*(?:[\d,]+\s*원?)?/g);
+  s = stripIfNonEmpty(s, /[\d,]+\s*원(?:\s*(?:승인|결제|출금|취소))?/g);
+  s = stripIfNonEmpty(s, /카드\s*번호\s*[:：]?\s*[\d*\-]{4,}/g);
+  s = stripIfNonEmpty(s, /\(\s*[\d*]{3,4}\s*\)|\(\s*\*+\d{3,4}\s*\)/g);
+  s = stripIfNonEmpty(s, /\b\d{4}\*+\b|\*+\d{3,4}\b/g);
+  for (var i = 0; i < 4; i++) {
+    var prev = s;
+    s = stripIfNonEmpty(s, /(?:^|[\s,(])(?:[가-힣A-Za-z]\*+[가-힣A-Za-z*]*님?)(?=$|[\s,)])/g);
+    s = stripIfNonEmpty(s, /^(?:[가-힣A-Za-z*]{2,6}님)(?=$|[\s,)])/g);
+    s = stripIfNonEmpty(s, /^\d{4}(?=\s|$)/);
+    s = stripIfNonEmpty(s, /(?:^|[\s,(])(?:무이자|일시불|할부|체크승인|신용승인|해외승인|정상승인|취소승인|체크결제|신용결제|승인|결제|출금|취소|체크|신용|본인|가족|가맹점|사용처|결제처|지급가능액|출금가능액)(?=$|[\s,()/])/g);
+    s = stripIfNonEmpty(s, /^(?:우리\s*(?:카드)?\s*\(?\s*(?:루틴|넥센타이어|네이버(?:페이)?|체크)\s*\)?|현대\s*(?:카드)?\s*\(?\s*(?:스타벅스|하이패스)\s*\)?)(?=\s|$|승인|결제|취소|출금)/i);
+    s = stripIfNonEmpty(s, /^(?:KB\s*국민|KB|삼성|현대|우리|신한|국민|롯데|하나|농협|NH|BC|카카오뱅크|토스뱅크|케이뱅크|기업|IBK)\s*(?:체크|신용|법인|가족)?\s*카드(?:\([^)]*\))?(?:\s*(?:승인|결제|취소|출금))?(?=\s|$)/i);
+    s = stripIfNonEmpty(s, /^(?:우리\s*(?:체크|신용|네이버(?:페이)?|은행)?|우리체크|우리네이버|KB\s*국민|KB)(?=\s|$)/i);
+    s = stripIfNonEmpty(s, /^(?:삼성|현대|우리|신한|국민|롯데|하나|농협|NH|BC)\s*(?:체크|신용)?\s*(?:승인|결제|취소|출금)(?=\s|$)/i);
+    if (s === prev) break;
+  }
+  return trimNoise(s).slice(0, 40) || String(rawText || '').replace(/\n+/g, ' ').trim().slice(0, 40);
+}
+
 function doPost(e) {
   var body = JSON.parse(e.postData.contents || '{}');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -4940,25 +5010,35 @@ function doPost(e) {
   if (body.source === 'shortcut' && body.rawText) {
     var sheet = ss.getSheetByName('2_수입지출내역');
     var txt = String(body.rawText).replace(/\n+/g, ' ').trim();
-    var amtMatch = txt.match(/([\d,]+)\s*원/);
+    var txtWithoutBal = txt.replace(/(?:지급가능액|출금가능액|누적|잔액|이용한도)\s*[:：]?\s*[\d,]+\s*원?/g, ' ');
+    var amtMatch = txtWithoutBal.match(/([\d,]+)\s*원/) || txt.match(/([\d,]+)\s*원/);
     var amount = amtMatch ? parseInt(amtMatch[1].replace(/,/g, ''), 10) : 0;
     var dateStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
-    var payment = /삼성/.test(txt) ? '삼성카드'
+    var payment = /(?:우리|우리카드|우리체크)[^\n]*(?:체크|네이버)|(?:체크|네이버)[^\n]*(?:우리카드|우리체크|우리\s*\(?\d{3,4})/i.test(txt) ? '체크카드(우리네이버카드)'
       : /넥센/.test(txt) ? '우리카드(넥센타이어)'
-      : /루틴|우리/.test(txt) ? '우리카드(루틴)'
+      : /루틴|우리카드|우리체크|우리\s*\(?\s*\d{3,4}|우리\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)|^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*우리/i.test(txt) ? '우리카드(루틴)'
+      : /카카오뱅크|카뱅/.test(txt) ? '체크카드(카카오뱅크)'
+      : /토스뱅크/.test(txt) ? '체크카드(토스뱅크)'
+      : /케이뱅크|k뱅크/i.test(txt) ? '체크카드(케이뱅크)'
+      : /신한체크|체크카드\(신한/.test(txt) ? '체크카드(신한은행)'
+      : /삼성카드|삼성\s*\(?\s*\d{3,4}|삼성\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)|^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*삼성/i.test(txt) ? '삼성카드'
       : /하이패스/.test(txt) ? '현대카드(하이패스)'
       : /현대/.test(txt) ? '현대카드(스타벅스)'
-      : /신한은행|급여/.test(txt) ? '신한은행(급여통장)'
       : /마이너스|마통/.test(txt) ? '신한은행(마이너스통장)'
+      : /신한은행|급여/.test(txt) ? '신한은행(급여통장)'
       : /신한/.test(txt) ? '신한카드'
-      : /국민|KB/i.test(txt) ? '국민카드' : '기타';
+      : /국민|KB/i.test(txt) ? '국민카드'
+      : /우리/.test(txt) ? '우리카드(루틴)'
+      : /삼성/.test(txt) ? '삼성카드'
+      : /계좌이체|이체|현금/.test(txt) ? '현금/계좌이체' : '기타';
+    var cleanTitle = cleanShortcutMerchantTitle(txt);
     var cat = /이마트|마트|식당|카페|스타벅스|배민/.test(txt) ? '식비'
       : /KT|통신|관리비|구독|렌탈/.test(txt) ? '주거/통신'
       : /주유|하이패스|버스|주차/.test(txt) ? '교통/차량'
       : /학원|교육/.test(txt) ? '교육'
       : /생활비|생활용품|생필품|다이소|올리브영|쿠팡|병원|약국|보험/.test(txt) ? '생활비' : '기타';
     if (sheet) {
-      sheet.appendRow([dateStr, '지출', txt.slice(0, 40), cat, body.user || '남편', payment, amount, '단축어 자동등록']);
+      sheet.appendRow([dateStr, '지출', cleanTitle, cat, body.user || '남편', payment, amount, '단축어 자동등록']);
     }
     return ContentService.createTextOutput(JSON.stringify({ ok: true, saved: amount }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -9720,13 +9800,53 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         });
       }
 
+      function updateMacWebAppHeaderSafeArea() {
+        try {
+          const root = document.documentElement;
+          const headerEl = document.getElementById('appHeader');
+          if (!root || !headerEl) return;
+          const ua = navigator.userAgent || '';
+          const platform = navigator.platform || '';
+          const isMac = (/Macintosh|Mac OS X/i.test(ua) || /Mac/i.test(platform)) && (navigator.maxTouchPoints || 0) <= 1;
+          if (!isMac) {
+            root.style.setProperty('--mac-titlebar-safe-top', '0px');
+            return;
+          }
+          const isStandalone = Boolean(
+            window.navigator.standalone === true ||
+            (window.matchMedia && (
+              window.matchMedia('(display-mode: standalone)').matches ||
+              window.matchMedia('(display-mode: fullscreen)').matches ||
+              window.matchMedia('(display-mode: minimal-ui)').matches
+            ))
+          );
+          const isFullscreen = Boolean(
+            document.fullscreenElement ||
+            document.webkitFullscreenElement ||
+            ((window.innerWidth >= (window.screen?.width || 9999) - 2) && (window.innerHeight >= (window.screen?.height || 9999) - 2))
+          );
+          const chromeTopGap = Math.max(0, (window.outerHeight || 0) - (window.innerHeight || 0));
+          if (!(isStandalone || isFullscreen) || chromeTopGap >= 28) {
+            root.style.setProperty('--mac-titlebar-safe-top', '0px');
+            return;
+          }
+          root.style.setProperty('--mac-titlebar-safe-top', '0px');
+          const envPadTop = parseFloat(getComputedStyle(headerEl).paddingTop) || 0;
+          root.style.setProperty('--mac-titlebar-safe-top', envPadTop >= 36 ? '0px' : '42px');
+        } catch (_) {}
+      }
+
       // Init (PWA icons are embedded directly in <head>)
+      updateMacWebAppHeaderSafeArea();
       populateCategorySelects();
       bindEvents();
       renderAll(true);
       scheduleChartAndLabelRefresh();
-      document.addEventListener('DOMContentLoaded', () => scheduleChartAndLabelRefresh());
-      window.addEventListener('load', () => scheduleChartAndLabelRefresh());
+      document.addEventListener('DOMContentLoaded', () => { updateMacWebAppHeaderSafeArea(); scheduleChartAndLabelRefresh(); });
+      window.addEventListener('load', () => { updateMacWebAppHeaderSafeArea(); scheduleChartAndLabelRefresh(); });
+      window.addEventListener('resize', updateMacWebAppHeaderSafeArea);
+      document.addEventListener('fullscreenchange', updateMacWebAppHeaderSafeArea);
+      document.addEventListener('webkitfullscreenchange', updateMacWebAppHeaderSafeArea);
       if (hasSheetConnection()) {
         // Always prioritize pull over push on initial open / refresh (unsent local edits are safely merged before pushing)
         pullStateFromSheet(true);
