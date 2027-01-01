@@ -1522,7 +1522,7 @@
             <span>시트로 내보내기</span>
           </button>
         </div>
-        <p class="text-[11px] text-slate-500">🛡️ 안전장치: 로컬 거래 내역이 0건인 빈 기기에서는 시트가 실수로 덮어쓰여지지 않도록 자동/수동 내보내기를 차단합니다.</p>
+        <p class="text-[11px] text-slate-500">🛡️ 안전장치: 내보내기 전 항상 최신 시트(단축어·다른 기기 내역)를 먼저 읽어 병합하므로 기존 내역이 덮어쓰여지지 않으며, 거래 0건인 빈 기기에서는 자동/수동 내보내기를 차단합니다.</p>
         <div class="pt-0.5">
           <button id="jumpToShortcutCardBtn" type="button" class="w-full px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
             <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
@@ -1680,6 +1680,7 @@
           lastSheetSyncAt: '',
           lastSheetSyncSummary: '',
           hasPendingSync: false,
+          deletedTxIds: [],
           cleanShortcutTitles: true,
           darkMode: false,
           privacyMode: false,
@@ -1870,10 +1871,14 @@
         target.salonTransactions = Array.isArray(target.salonTransactions)
           ? target.salonTransactions.map(normalizeTxRecord).filter(Boolean)
           : [];
+        target.deletedTxIds = Array.isArray(target.deletedTxIds)
+          ? Array.from(new Set(target.deletedTxIds.map(v => String(v || '').trim()).filter(Boolean))).slice(-500)
+          : [];
         return target;
       }
 
       const PENDING_SYNC_STORAGE_KEY = 'hasPendingSync';
+      const DELETED_TX_IDS_STORAGE_KEY = 'couple_budget_deleted_tx_ids_v1';
       let state = loadState();
       let quickAiDraft = null;
       let smsParsedItems = [];
@@ -1888,15 +1893,31 @@
       let fixedStatusFilter = 'all';
       let fixedModeFilter = 'current';
 
+      function readStoredDeletedTxIds() {
+        try {
+          const raw = localStorage.getItem(DELETED_TX_IDS_STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return Array.from(new Set(parsed.map(v => String(v || '').trim()).filter(Boolean))).slice(-500);
+        } catch (_) {
+          return [];
+        }
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           const pendingFlag = localStorage.getItem(PENDING_SYNC_STORAGE_KEY) === 'true';
+          const storedDeleted = readStoredDeletedTxIds();
           if (raw) {
             const parsed = JSON.parse(raw);
             const defaults = getDefaultState();
             const merged = sanitizeStateCollections({ ...defaults, ...parsed }, defaults);
             merged.hasPendingSync = Boolean(merged.hasPendingSync || pendingFlag);
+            if (storedDeleted.length > 0) {
+              merged.deletedTxIds = Array.from(new Set([...(merged.deletedTxIds || []), ...storedDeleted])).slice(-500);
+            }
             return merged;
           }
           const oldRaw = localStorage.getItem('couple_gemini_budget_v1');
@@ -1914,6 +1935,7 @@
       let sheetSyncTimer = null;
       let isSheetSyncInFlight = false;
       let dirtySincePushStart = false;
+      let hasCompletedInitialPull = !hasSheetConnection();
 
       function hasSheetConnection() {
         return Boolean((state.appsScriptUrl && String(state.appsScriptUrl).trim()) || (window.google && google.script && google.script.run));
@@ -1935,6 +1957,210 @@
           if (next) localStorage.setItem(PENDING_SYNC_STORAGE_KEY, 'true');
           else localStorage.removeItem(PENDING_SYNC_STORAGE_KEY);
         } catch (_) {}
+      }
+
+      function getNormalizedTxId(tx) {
+        if (!tx || typeof tx !== 'object') return '';
+        const raw = tx.id;
+        if (raw === undefined || raw === null) return '';
+        return String(raw).trim();
+      }
+
+      function hashShortString(str) {
+        let h = 5381;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) {
+          h = ((h << 5) + h) ^ s.charCodeAt(i);
+        }
+        return (h >>> 0).toString(36);
+      }
+
+      function getTxFallbackSignature(tx) {
+        if (!tx || typeof tx !== 'object') return '';
+        return [
+          String(tx.date || '').trim(),
+          String(tx.type || 'expense').trim(),
+          parseSafeAmount(tx.amount),
+          String(tx.title || '').trim(),
+          String(tx.payment || '').trim(),
+          String(tx.member || '').trim(),
+          String(tx.memo || '').trim(),
+        ].join('|');
+      }
+
+      function getDeletedTxIds() {
+        const fromState = (state && Array.isArray(state.deletedTxIds)) ? state.deletedTxIds : [];
+        const fromStorage = readStoredDeletedTxIds();
+        return Array.from(new Set([...fromState, ...fromStorage].map(v => String(v || '').trim()).filter(Boolean))).slice(-500);
+      }
+
+      function persistDeletedTxIds(list) {
+        const cleaned = Array.from(new Set((Array.isArray(list) ? list : []).map(v => String(v || '').trim()).filter(Boolean))).slice(-500);
+        if (state) state.deletedTxIds = cleaned;
+        try {
+          if (cleaned.length > 0) localStorage.setItem(DELETED_TX_IDS_STORAGE_KEY, JSON.stringify(cleaned));
+          else localStorage.removeItem(DELETED_TX_IDS_STORAGE_KEY);
+        } catch (_) {}
+        return cleaned;
+      }
+
+      function markTxDeletedLocally(txOrId) {
+        const tokens = [];
+        if (typeof txOrId === 'string' || typeof txOrId === 'number') {
+          const id = String(txOrId).trim();
+          if (id) tokens.push(id);
+        } else if (txOrId && typeof txOrId === 'object') {
+          const id = getNormalizedTxId(txOrId);
+          if (id) tokens.push(id);
+          if (!id || id.startsWith('remote_')) {
+            const sig = getTxFallbackSignature(txOrId);
+            if (sig) tokens.push('sig:' + sig);
+          }
+        }
+        if (tokens.length === 0) return;
+        const next = [...getDeletedTxIds(), ...tokens];
+        persistDeletedTxIds(next);
+      }
+
+      function unmarkTxDeletedLocally(txOrId) {
+        const removeSet = new Set();
+        if (typeof txOrId === 'string' || typeof txOrId === 'number') {
+          const id = String(txOrId).trim();
+          if (id) removeSet.add(id);
+        } else if (txOrId && typeof txOrId === 'object') {
+          const id = getNormalizedTxId(txOrId);
+          if (id) removeSet.add(id);
+          const sig = getTxFallbackSignature(txOrId);
+          if (sig) removeSet.add('sig:' + sig);
+        }
+        if (removeSet.size === 0) return;
+        const next = getDeletedTxIds().filter(token => !removeSet.has(token));
+        persistDeletedTxIds(next);
+      }
+
+      function clearLocalDeletedTxIds() {
+        persistDeletedTxIds([]);
+      }
+
+      function pruneSyncedDeletedTxIds(confirmedRemoteTxs, snapshotDeletedIds) {
+        const snapshotSet = snapshotDeletedIds instanceof Set
+          ? snapshotDeletedIds
+          : new Set(Array.isArray(snapshotDeletedIds) ? snapshotDeletedIds : []);
+        if (snapshotSet.size === 0) return;
+
+        const remoteArr = Array.isArray(confirmedRemoteTxs) ? confirmedRemoteTxs : [];
+        const stillOnRemoteIds = new Set();
+        const stillOnRemoteSigs = new Set();
+        for (const rtx of remoteArr) {
+          const rid = getNormalizedTxId(rtx);
+          if (rid) stillOnRemoteIds.add(rid);
+          else {
+            const rsig = getTxFallbackSignature(rtx);
+            if (rsig) stillOnRemoteSigs.add('sig:' + rsig);
+          }
+        }
+
+        const currentDeleted = getDeletedTxIds();
+        const remaining = currentDeleted.filter(token => {
+          if (!snapshotSet.has(token)) return true; // Keep newer deletions made while push was in flight
+          if (token.startsWith('sig:')) return stillOnRemoteSigs.has(token);
+          return stillOnRemoteIds.has(token);
+        });
+        persistDeletedTxIds(remaining);
+      }
+
+      function mergeTransactionsForSync(localTxs, remoteTxs, deletedIds) {
+        const safeLocal = Array.isArray(localTxs)
+          ? localTxs.map(normalizeTxRecord).filter(Boolean)
+          : [];
+        const safeRemote = Array.isArray(remoteTxs)
+          ? remoteTxs.map(normalizeTxRecord).filter(Boolean)
+          : [];
+        const deletedSet = deletedIds instanceof Set
+          ? deletedIds
+          : new Set(Array.isArray(deletedIds) ? deletedIds.map(v => String(v || '').trim()).filter(Boolean) : []);
+
+        const merged = [];
+        const seenIds = new Set();
+        const localIdlessSigCounts = new Map();
+
+        // 1) Keep all local transactions (deduplicating any accidental duplicate IDs)
+        for (const tx of safeLocal) {
+          const id = getNormalizedTxId(tx);
+          if (id) {
+            if (seenIds.has(id)) continue;
+            seenIds.add(id);
+          } else {
+            const sig = getTxFallbackSignature(tx);
+            localIdlessSigCounts.set(sig, (localIdlessSigCounts.get(sig) || 0) + 1);
+          }
+          merged.push(tx);
+        }
+
+        // 2) Preserve remote-only transactions (e.g. iPhone Shortcuts auto-registered or other-device entries)
+        //    unless explicitly present in the local deletion tombstone list.
+        const addedFromRemote = [];
+        const remoteIdlessSigSeen = new Map();
+        let skippedDeletedCount = 0;
+
+        for (const rtx of safeRemote) {
+          const id = getNormalizedTxId(rtx);
+          if (id) {
+            if (seenIds.has(id)) continue;
+            if (deletedSet.has(id)) {
+              skippedDeletedCount++;
+              continue;
+            }
+            seenIds.add(id);
+            merged.push(rtx);
+            addedFromRemote.push(rtx);
+          } else {
+            const sig = getTxFallbackSignature(rtx);
+            if (deletedSet.has('sig:' + sig)) {
+              skippedDeletedCount++;
+              continue;
+            }
+            const seenCount = (remoteIdlessSigSeen.get(sig) || 0) + 1;
+            remoteIdlessSigSeen.set(sig, seenCount);
+            const localCount = localIdlessSigCounts.get(sig) || 0;
+            if (seenCount <= localCount) continue;
+
+            const fallbackId = 'remote_' + hashShortString(`${sig}#${seenCount}`);
+            if (seenIds.has(fallbackId) || deletedSet.has(fallbackId)) {
+              if (deletedSet.has(fallbackId)) skippedDeletedCount++;
+              continue;
+            }
+            const withId = { ...rtx, id: fallbackId };
+            seenIds.add(fallbackId);
+            merged.push(withId);
+            addedFromRemote.push(withId);
+          }
+        }
+
+        return {
+          transactions: merged,
+          addedFromRemote,
+          skippedDeletedCount,
+        };
+      }
+
+      function absorbRemoteTransactionsIntoLocal(remoteItems) {
+        if (!Array.isArray(remoteItems) || remoteItems.length === 0) return 0;
+        if (!Array.isArray(state.transactions)) state.transactions = [];
+        const existingIds = new Set(state.transactions.map(getNormalizedTxId).filter(Boolean));
+        const currentDeleted = new Set(getDeletedTxIds());
+        let addedCount = 0;
+        for (const item of remoteItems) {
+          const norm = normalizeTxRecord(item);
+          if (!norm) continue;
+          const id = getNormalizedTxId(norm);
+          if (id && (existingIds.has(id) || currentDeleted.has(id))) continue;
+          if (!id && currentDeleted.has('sig:' + getTxFallbackSignature(norm))) continue;
+          if (id) existingIds.add(id);
+          state.transactions.push(norm);
+          addedCount++;
+        }
+        return addedCount;
       }
 
       let sheetSyncUi = {
@@ -2030,7 +2256,7 @@
           } else if (effectiveStatus === 'error') {
             sheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100 transition whitespace-nowrap shrink-0';
             sheetBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>동기화 실패${pendingSync ? ' · 미전송' : (lastClockShort ? ' · ' + escapeHtml(lastClockShort) : '')}</span>`;
-            sheetBadge.title = `${sheetSyncUi.lastError ? `실패 원인: ${sheetSyncUi.lastError}` : '구글 시트 동기화 실패'}${pendingSync ? ' (미전송 로컬 내역 보호 중 · 클릭 시 먼저 저장 시도)' : ' (클릭하여 재시도)'}`;
+            sheetBadge.title = `${sheetSyncUi.lastError ? `실패 원인: ${sheetSyncUi.lastError}` : '구글 시트 동기화 실패'}${pendingSync ? ' (미전송 로컬 내역 보호 중 · 클릭 시 시트 최신 내역과 병합 동기화)' : ' (클릭하여 재시도)'}`;
           } else if (effectiveStatus === 'synced') {
             sheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 transition whitespace-nowrap shrink-0';
             sheetBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>연동됨${pendingSync ? ' · 미전송' : (lastClockShort ? ' · ' + escapeHtml(lastClockShort) : '')}</span>`;
@@ -2055,7 +2281,7 @@
           if (effectiveStatus === 'syncing') {
             refreshBtn.title = '구글 시트와 동기화하는 중...';
           } else if (pendingSync) {
-            refreshBtn.title = '미전송 로컬 변경사항이 있습니다 — 클릭하면 먼저 시트에 저장한 뒤 불러옵니다.';
+            refreshBtn.title = '미전송 로컬 변경사항이 있습니다 — 클릭하면 먼저 시트 최신 내역을 불러와 병합한 뒤 안전하게 저장합니다.';
           } else if (effectiveStatus === 'error') {
             refreshBtn.title = `동기화 실패 — 클릭하여 재시도 (${sheetSyncUi.lastError || '오류'})`;
           } else if (connected) {
@@ -2114,7 +2340,7 @@
           pushBtn.classList.toggle('opacity-60', effectiveStatus === 'syncing' || localTxCount === 0);
           pushBtn.title = localTxCount === 0
             ? '로컬 거래 내역이 0건이라 시트 덮어쓰기가 차단되어 있습니다.'
-            : `현재 기기의 ${localTxCount.toLocaleString('ko-KR')}건 내역을 구글 시트로 내보냅니다.`;
+            : `최신 시트 내역을 먼저 읽어 병합한 뒤 현재 기기의 ${localTxCount.toLocaleString('ko-KR')}건 내역을 안전하게 내보냅니다.`;
         }
       }
 
@@ -2128,15 +2354,66 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
-        // Empty-device overwrite guard: never auto-push when local transactions are 0
+        // Empty-device overwrite guard: never auto-push when local transactions are 0.
+        // Also wait for initial boot pull to complete before firing an auto-push.
         if (shouldSchedulePush) {
           renderSheetSyncUi();
-          if (!isSheetSyncInFlight) {
+          if (!isSheetSyncInFlight && hasCompletedInitialPull) {
             clearTimeout(sheetSyncTimer);
             sheetSyncTimer = setTimeout(() => {
               pushStateToSheet(true);
             }, 500);
           }
+        }
+      }
+
+      async function fetchRemoteSheetState() {
+        let remote = null;
+        let httpStatus = 0;
+
+        if (window.google && google.script && google.script.run) {
+          remote = await new Promise((resolve, reject) => {
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAllData();
+          });
+          if (!remote || typeof remote !== 'object' || Array.isArray(remote)) {
+            throw new Error('Apps Script getAllData() 응답이 올바른 객체가 아닙니다.');
+          }
+        } else if (state.appsScriptUrl) {
+          const url = buildSheetUrl(state.appsScriptUrl, { action: 'getAll', _t: Date.now() });
+          const res = await fetch(url, {
+            method: 'GET',
+            cache: 'no-store',
+            redirect: 'follow',
+          });
+          const parsed = await parseAppsScriptJson(res);
+          remote = parsed.data;
+          httpStatus = parsed.status;
+        } else {
+          throw new Error('구글 시트 Apps Script URL이 연결되어 있지 않습니다.');
+        }
+
+        // Strict validation: prevent fake success toast when payload is malformed or ok === false
+        if (remote.ok === false) {
+          throw createSheetHttpError(`${httpStatus ? `HTTP ${httpStatus} — ` : ''}${remote.error || 'Apps Script 오류 응답(ok: false)'}`, httpStatus);
+        }
+        if (!Array.isArray(remote.transactions)) {
+          throw createSheetHttpError(`${httpStatus ? `HTTP ${httpStatus} — ` : ''}응답 데이터에 transactions 배열이 없습니다. Apps Script 웹 앱 배포 코드를 확인해 주세요.`, httpStatus);
+        }
+
+        return { remote, httpStatus };
+      }
+
+      function syncSettingsModalInputsIfOpen() {
+        const settingsModal = document.getElementById('settingsModal');
+        if (settingsModal && !settingsModal.classList.contains('hidden')) {
+          const hInput = document.getElementById('husbandNameInput');
+          const wInput = document.getElementById('wifeNameInput');
+          const dTitleInput = document.getElementById('ddayTitleInput');
+          const dDateInput = document.getElementById('ddayDateInput');
+          if (hInput) hInput.value = state.profile.husband;
+          if (wInput) wInput.value = state.profile.wife;
+          if (dTitleInput && state.coupleDDay) dTitleInput.value = state.coupleDDay.title || '';
+          if (dDateInput && state.coupleDDay) dDateInput.value = state.coupleDDay.date || '';
         }
       }
 
@@ -2155,62 +2432,17 @@
           sheetSyncTimer = null;
         }
 
-        // Protect unsent local edits from being wiped when pulling from sheet
-        const localTxCount = Array.isArray(state.transactions) ? state.transactions.length : 0;
-        if (!forceOverwrite && getPendingSyncFlag() && localTxCount > 0) {
-          if (silent) {
-            await pushStateToSheet(true);
-            return false;
-          }
-          showToast('미전송 로컬 변경사항을 먼저 시트에 저장한 뒤 불러옵니다...', 'amber');
-          const pushed = await pushStateToSheet(false);
-          if (!pushed) {
-            openConfirm(
-              '미전송 로컬 내역 보호',
-              '방금 입력한 로컬 변경사항을 시트로 전송하지 못했습니다. 지금 시트에서 강제로 불러오면 미전송 로컬 내역이 사라질 수 있습니다. 그래도 시트에서 불러올까요?',
-              () => {
-                pullStateFromSheet(false, { forceOverwrite: true });
-              }
-            );
-            return false;
-          }
-        }
-
         isSheetSyncInFlight = true;
         sheetSyncUi.status = 'syncing';
         sheetSyncUi.lastError = '';
         renderSheetSyncUi();
 
+        let shouldFollowUpPush = false;
+        let fetchedRemoteForFollowUp = null;
+
         try {
-          let remote = null;
-          let httpStatus = 0;
-
-          if (window.google && google.script && google.script.run) {
-            remote = await new Promise((resolve, reject) => {
-              google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAllData();
-            });
-            if (!remote || typeof remote !== 'object' || Array.isArray(remote)) {
-              throw new Error('Apps Script getAllData() 응답이 올바른 객체가 아닙니다.');
-            }
-          } else if (state.appsScriptUrl) {
-            const url = buildSheetUrl(state.appsScriptUrl, { action: 'getAll', _t: Date.now() });
-            const res = await fetch(url, {
-              method: 'GET',
-              cache: 'no-store',
-              redirect: 'follow',
-            });
-            const parsed = await parseAppsScriptJson(res);
-            remote = parsed.data;
-            httpStatus = parsed.status;
-          }
-
-          // Strict validation: prevent fake success toast when payload is malformed or ok === false
-          if (remote.ok === false) {
-            throw createSheetHttpError(`${httpStatus ? `HTTP ${httpStatus} — ` : ''}${remote.error || 'Apps Script 오류 응답(ok: false)'}`, httpStatus);
-          }
-          if (!Array.isArray(remote.transactions)) {
-            throw createSheetHttpError(`${httpStatus ? `HTTP ${httpStatus} — ` : ''}응답 데이터에 transactions 배열이 없습니다. Apps Script 웹 앱 배포 코드를 확인해 주세요.`, httpStatus);
-          }
+          // Pull-first guarantee: always fetch latest remote sheet state BEFORE any push
+          const { remote } = await fetchRemoteSheetState();
 
           const defaults = getDefaultState();
           const prevState = state;
@@ -2231,81 +2463,129 @@
             wife: remoteWife || (prevState.profile && prevState.profile.wife) || '아내',
           };
 
+          const currentLocalCount = Array.isArray(prevState.transactions) ? prevState.transactions.length : 0;
+          const hasUnsentLocal = !forceOverwrite && (getPendingSyncFlag() || dirtySincePushStart) && currentLocalCount > 0;
           const nowIso = new Date().toISOString();
-          const txCount = remote.transactions.length;
-          const syncSummary = `${txCount.toLocaleString('ko-KR')}건 불러옴`;
 
-          state = sanitizeStateCollections({
-            ...defaults,
-            ...prevState,
-            ...remote,
-            profile: nextProfile,
-            coupleDDay: (remote.coupleDDay && remote.coupleDDay.title) ? remote.coupleDDay : (prevState.coupleDDay || defaults.coupleDDay),
-            settlementRatio: ['5:5', '6:4', '7:3'].includes(remote.settlementRatio) ? remote.settlementRatio : keepRatio,
-            budgets: (remote.budgets && typeof remote.budgets === 'object' && Object.keys(remote.budgets).length > 0) ? remote.budgets : (prevState.budgets || defaults.budgets),
-            rules: (Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : (prevState.rules || defaults.rules),
-            fixedExpenses: normalizeFixedExpensesList((Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : (prevState.fixedExpenses || defaults.fixedExpenses)),
-            goals: (Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : (prevState.goals || defaults.goals),
-            transactions: remote.transactions,
-            salonTransactions: Array.isArray(remote.salonTransactions) ? remote.salonTransactions : (prevState.salonTransactions || []),
-            geminiApiKey: keepKey || remote.geminiApiKey || '',
-            appsScriptUrl: keepUrl,
-            darkMode: keepDarkMode,
-            privacyMode: keepPrivacyMode,
-            activeTab: keepActiveTab,
-            budgetSubTab: keepBudgetSubTab,
-            ledgerMode: keepLedgerMode,
-            memberFilter: keepMemberFilter,
-            lastSheetSyncAt: nowIso,
-            lastSheetSyncSummary: syncSummary,
-            hasPendingSync: false,
-          }, defaults);
+          if (hasUnsentLocal) {
+            // Merge remote-only entries (shortcuts / other devices) with unsent local edits, respecting explicit local deletions
+            const deletedIds = getDeletedTxIds();
+            const mergedResult = mergeTransactionsForSync(prevState.transactions, remote.transactions, deletedIds);
+            const mergedTransactions = mergedResult.transactions;
+            const addedCount = mergedResult.addedFromRemote.length;
+            const syncSummary = addedCount > 0
+              ? `${mergedTransactions.length.toLocaleString('ko-KR')}건 병합됨 (시트 신규 ${addedCount}건)`
+              : `${mergedTransactions.length.toLocaleString('ko-KR')}건 불러와 확인`;
 
-          // Auto-jump to latest month with transactions if currentMonth has 0 items
-          if (state.transactions.length > 0 && !state.transactions.some(t => String(t.date || '').startsWith(state.currentMonth))) {
-            const latestYm = state.transactions
-              .map(t => String(t.date || '').slice(0, 7))
-              .filter(ym => /^\d{4}-\d{2}$/.test(ym))
-              .sort()
-              .pop();
-            if (latestYm) state.currentMonth = latestYm;
+            state = sanitizeStateCollections({
+              ...defaults,
+              ...remote,
+              ...prevState,
+              profile: (prevState.profile && prevState.profile.husband && prevState.profile.wife) ? prevState.profile : nextProfile,
+              coupleDDay: (prevState.coupleDDay && prevState.coupleDDay.title) ? prevState.coupleDDay : ((remote.coupleDDay && remote.coupleDDay.title) ? remote.coupleDDay : defaults.coupleDDay),
+              settlementRatio: ['5:5', '6:4', '7:3'].includes(prevState.settlementRatio) ? prevState.settlementRatio : (['5:5', '6:4', '7:3'].includes(remote.settlementRatio) ? remote.settlementRatio : keepRatio),
+              budgets: (prevState.budgets && typeof prevState.budgets === 'object' && Object.keys(prevState.budgets).length > 0) ? prevState.budgets : ((remote.budgets && typeof remote.budgets === 'object' && Object.keys(remote.budgets).length > 0) ? remote.budgets : defaults.budgets),
+              rules: (Array.isArray(prevState.rules) && prevState.rules.length > 0) ? prevState.rules : ((Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : defaults.rules),
+              fixedExpenses: normalizeFixedExpensesList((Array.isArray(prevState.fixedExpenses) && prevState.fixedExpenses.length > 0) ? prevState.fixedExpenses : ((Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : defaults.fixedExpenses)),
+              goals: (Array.isArray(prevState.goals) && prevState.goals.length > 0) ? prevState.goals : ((Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : defaults.goals),
+              transactions: mergedTransactions,
+              salonTransactions: (Array.isArray(prevState.salonTransactions) && prevState.salonTransactions.length > 0) ? prevState.salonTransactions : (Array.isArray(remote.salonTransactions) ? remote.salonTransactions : []),
+              deletedTxIds: deletedIds,
+              geminiApiKey: keepKey || remote.geminiApiKey || '',
+              appsScriptUrl: keepUrl,
+              darkMode: keepDarkMode,
+              privacyMode: keepPrivacyMode,
+              activeTab: keepActiveTab,
+              budgetSubTab: keepBudgetSubTab,
+              ledgerMode: keepLedgerMode,
+              memberFilter: keepMemberFilter,
+              lastSheetSyncAt: nowIso,
+              lastSheetSyncSummary: syncSummary,
+              hasPendingSync: true,
+            }, defaults);
+
+            setPendingSyncFlag(true);
+            sheetSyncUi = {
+              status: 'syncing',
+              lastSyncAt: nowIso,
+              lastSummary: syncSummary,
+              lastError: '',
+            };
+            saveState(true);
+            syncSettingsModalInputsIfOpen();
+            populateCategorySelects();
+            populatePaymentFilterSelect();
+            renderAll(true);
+            scheduleChartAndLabelRefresh();
+            renderSheetSyncUi();
+
+            shouldFollowUpPush = true;
+            fetchedRemoteForFollowUp = remote;
+          } else {
+            const txCount = remote.transactions.length;
+            const syncSummary = `${txCount.toLocaleString('ko-KR')}건 불러옴`;
+
+            state = sanitizeStateCollections({
+              ...defaults,
+              ...prevState,
+              ...remote,
+              profile: nextProfile,
+              coupleDDay: (remote.coupleDDay && remote.coupleDDay.title) ? remote.coupleDDay : (prevState.coupleDDay || defaults.coupleDDay),
+              settlementRatio: ['5:5', '6:4', '7:3'].includes(remote.settlementRatio) ? remote.settlementRatio : keepRatio,
+              budgets: (remote.budgets && typeof remote.budgets === 'object' && Object.keys(remote.budgets).length > 0) ? remote.budgets : (prevState.budgets || defaults.budgets),
+              rules: (Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : (prevState.rules || defaults.rules),
+              fixedExpenses: normalizeFixedExpensesList((Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : (prevState.fixedExpenses || defaults.fixedExpenses)),
+              goals: (Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : (prevState.goals || defaults.goals),
+              transactions: remote.transactions,
+              salonTransactions: Array.isArray(remote.salonTransactions) ? remote.salonTransactions : (prevState.salonTransactions || []),
+              deletedTxIds: [],
+              geminiApiKey: keepKey || remote.geminiApiKey || '',
+              appsScriptUrl: keepUrl,
+              darkMode: keepDarkMode,
+              privacyMode: keepPrivacyMode,
+              activeTab: keepActiveTab,
+              budgetSubTab: keepBudgetSubTab,
+              ledgerMode: keepLedgerMode,
+              memberFilter: keepMemberFilter,
+              lastSheetSyncAt: nowIso,
+              lastSheetSyncSummary: syncSummary,
+              hasPendingSync: false,
+            }, defaults);
+
+            // Auto-jump to latest month with transactions if currentMonth has 0 items
+            if (state.transactions.length > 0 && !state.transactions.some(t => String(t.date || '').startsWith(state.currentMonth))) {
+              const latestYm = state.transactions
+                .map(t => String(t.date || '').slice(0, 7))
+                .filter(ym => /^\d{4}-\d{2}$/.test(ym))
+                .sort()
+                .pop();
+              if (latestYm) state.currentMonth = latestYm;
+            }
+
+            clearLocalDeletedTxIds();
+            setPendingSyncFlag(false);
+            dirtySincePushStart = false;
+
+            sheetSyncUi = {
+              status: 'synced',
+              lastSyncAt: nowIso,
+              lastSummary: syncSummary,
+              lastError: '',
+            };
+
+            saveState(true);
+            syncSettingsModalInputsIfOpen();
+            populateCategorySelects();
+            populatePaymentFilterSelect();
+            renderAll(true);
+            scheduleChartAndLabelRefresh();
+            renderSheetSyncUi();
+
+            if (!silent) {
+              showToast(`연동 완료! ${syncSummary} (${state.profile.husband}·${state.profile.wife})`, 'emerald');
+            }
+            return true;
           }
-
-          setPendingSyncFlag(false);
-          dirtySincePushStart = false;
-
-          sheetSyncUi = {
-            status: 'synced',
-            lastSyncAt: nowIso,
-            lastSummary: syncSummary,
-            lastError: '',
-          };
-
-          saveState(true);
-
-          // Sync open Settings modal inputs if user pulled while modal is open
-          const settingsModal = document.getElementById('settingsModal');
-          if (settingsModal && !settingsModal.classList.contains('hidden')) {
-            const hInput = document.getElementById('husbandNameInput');
-            const wInput = document.getElementById('wifeNameInput');
-            const dTitleInput = document.getElementById('ddayTitleInput');
-            const dDateInput = document.getElementById('ddayDateInput');
-            if (hInput) hInput.value = state.profile.husband;
-            if (wInput) wInput.value = state.profile.wife;
-            if (dTitleInput && state.coupleDDay) dTitleInput.value = state.coupleDDay.title || '';
-            if (dDateInput && state.coupleDDay) dDateInput.value = state.coupleDDay.date || '';
-          }
-
-          populateCategorySelects();
-          populatePaymentFilterSelect();
-          renderAll(true);
-          scheduleChartAndLabelRefresh();
-          renderSheetSyncUi();
-
-          if (!silent) {
-            showToast(`연동 완료! ${syncSummary} (${state.profile.husband}·${state.profile.wife})`, 'emerald');
-          }
-          return true;
         } catch (err) {
           const errMsg = formatSheetErrorMessage(err);
           const statusTag = (err && typeof err.httpStatus === 'number' && err.httpStatus > 0) ? `HTTP ${err.httpStatus}` : '네트워크/CORS';
@@ -2317,9 +2597,28 @@
           }
           return false;
         } finally {
+          hasCompletedInitialPull = true;
           isSheetSyncInFlight = false;
           renderSheetSyncUi();
         }
+
+        if (shouldFollowUpPush) {
+          if (!silent) {
+            showToast('최신 시트 내역을 병합했습니다. 미전송 로컬 변경사항을 시트에 저장합니다...', 'amber');
+          }
+          const pushed = await pushStateToSheet(silent, { prefetchedRemote: fetchedRemoteForFollowUp });
+          if (!pushed && !silent) {
+            openConfirm(
+              '미전송 로컬 내역 보호',
+              '최신 시트 내역은 안전하게 병합했지만, 로컬 변경사항을 시트로 전송하지 못했습니다. 미전송 로컬 내역을 버리고 시트 내용으로 강제 덮어쓸까요?',
+              () => {
+                pullStateFromSheet(false, { forceOverwrite: true });
+              }
+            );
+          }
+          return pushed;
+        }
+        return true;
       }
 
       function verifyPushReflected(sentState, remote) {
@@ -2374,7 +2673,7 @@
         return { ok: true, reason: '' };
       }
 
-      async function pushStateToSheet(silent = false) {
+      async function pushStateToSheet(silent = false, options = {}) {
         if (!hasSheetConnection()) {
           if (!silent) showToast('먼저 설정에서 구글 시트 Apps Script URL을 연결해 주세요.', 'amber');
           return false;
@@ -2397,20 +2696,6 @@
           sheetSyncTimer = null;
         }
 
-        const payload = {
-          action: 'syncAll',
-          state: {
-            profile: state.profile,
-            coupleDDay: state.coupleDDay,
-            settlementRatio: state.settlementRatio || '5:5',
-            budgets: state.budgets,
-            rules: state.rules,
-            fixedExpenses: state.fixedExpenses,
-            goals: state.goals,
-            transactions: state.transactions,
-          }
-        };
-
         dirtySincePushStart = false;
         isSheetSyncInFlight = true;
         sheetSyncUi.status = 'syncing';
@@ -2418,11 +2703,47 @@
         renderSheetSyncUi();
 
         let pushedOk = false;
+        let absorbedFromRemoteCount = 0;
         try {
+          // Step 1: Always read latest sheet data BEFORE pushing (GET ?action=getAll, cache: 'no-store')
+          // so newly added shortcut or other-device entries are never overwritten.
+          const prefetchedRemote = (options && options.prefetchedRemote && Array.isArray(options.prefetchedRemote.transactions))
+            ? options.prefetchedRemote
+            : null;
+          const latestRemote = prefetchedRemote || (await fetchRemoteSheetState()).remote;
+
+          // Step 2: Merge remote transactions not yet in local (unless explicitly in local deletion list)
+          const deletedSnapshot = new Set(getDeletedTxIds());
+          const mergedResult = mergeTransactionsForSync(state.transactions, latestRemote.transactions, deletedSnapshot);
+          const mergedTransactions = mergedResult.transactions;
+          const addedFromRemote = mergedResult.addedFromRemote;
+
+          if (addedFromRemote.length > 0) {
+            absorbedFromRemoteCount = absorbRemoteTransactionsIntoLocal(addedFromRemote);
+          }
+
+          const payload = {
+            action: 'syncAll',
+            state: {
+              profile: state.profile,
+              coupleDDay: state.coupleDDay,
+              settlementRatio: state.settlementRatio || '5:5',
+              budgets: state.budgets,
+              rules: state.rules,
+              fixedExpenses: state.fixedExpenses,
+              goals: state.goals,
+              transactions: mergedTransactions,
+            }
+          };
+
+          let confirmedRemoteTxs = null;
+
+          // Step 3: Push merged state with no-cors POST and verify via GET ?action=getAll + verifyPushReflected
           if (window.google && google.script && google.script.run) {
             await new Promise((resolve, reject) => {
               google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).syncAllData(payload.state);
             });
+            confirmedRemoteTxs = mergedTransactions;
           } else if (state.appsScriptUrl) {
             // Safari blocks 302 redirect CORS responses on POST ('Load failed').
             // Send with mode:'no-cors' + text/plain;charset=utf-8, then verify persistence via GET ?action=getAll after 0.8s.
@@ -2443,7 +2764,7 @@
                 redirect: 'follow',
               });
               const { data: verifyData, status: verifyStatus } = await parseAppsScriptJson(verifyRes);
-              return { result: verifyPushReflected(payload.state, verifyData), status: verifyStatus };
+              return { result: verifyPushReflected(payload.state, verifyData), status: verifyStatus, data: verifyData };
             };
 
             let check = await verifyOnce(800);
@@ -2457,10 +2778,19 @@
                 check.status
               );
             }
+            confirmedRemoteTxs = (check.data && Array.isArray(check.data.transactions))
+              ? check.data.transactions
+              : mergedTransactions;
           }
 
+          // Step 4: Prune only deletions included in this push that are now confirmed absent on remote
+          pruneSyncedDeletedTxIds(confirmedRemoteTxs, deletedSnapshot);
+
           const nowIso = new Date().toISOString();
-          const syncSummary = `${localTxCount.toLocaleString('ko-KR')}건 내보냄`;
+          const pushedCount = mergedTransactions.length;
+          const syncSummary = addedFromRemote.length > 0
+            ? `${pushedCount.toLocaleString('ko-KR')}건 병합 저장 (신규 ${addedFromRemote.length}건 포함)`
+            : `${pushedCount.toLocaleString('ko-KR')}건 내보냄`;
           state.lastSheetSyncAt = nowIso;
           state.lastSheetSyncSummary = syncSummary;
           if (!dirtySincePushStart) {
@@ -2473,14 +2803,35 @@
             lastError: '',
           };
           saveState(true);
+          if (absorbedFromRemoteCount > 0) {
+            populateCategorySelects();
+            populatePaymentFilterSelect();
+            renderAll(true);
+            scheduleChartAndLabelRefresh();
+          }
           pushedOk = true;
-          if (!silent) showToast(`시트 내보내기 완료! ${syncSummary}`, 'emerald');
+          if (!silent) {
+            showToast(
+              addedFromRemote.length > 0
+                ? `시트 병합 저장 완료! (신규 시트 내역 ${addedFromRemote.length}건 보호 · 총 ${pushedCount.toLocaleString('ko-KR')}건)`
+                : `시트 내보내기 완료! ${syncSummary}`,
+              'emerald'
+            );
+          } else if (addedFromRemote.length > 0) {
+            showToast(`시트 신규 내역 ${addedFromRemote.length}건을 안전하게 병합해 동기화했어요!`, 'emerald');
+          }
           return true;
         } catch (err) {
           const errMsg = formatSheetErrorMessage(err);
           const statusTag = (err && typeof err.httpStatus === 'number' && err.httpStatus > 0) ? `HTTP ${err.httpStatus}` : '네트워크/CORS';
           setPendingSyncFlag(true);
           saveState(true);
+          if (absorbedFromRemoteCount > 0) {
+            populateCategorySelects();
+            populatePaymentFilterSelect();
+            renderAll(true);
+            scheduleChartAndLabelRefresh();
+          }
           sheetSyncUi.status = 'error';
           sheetSyncUi.lastError = errMsg;
           // Always surface actual error cause and HTTP status on POST failure (even on auto-save)
@@ -5349,6 +5700,7 @@ function doPost(e) {
           const idx = arr.findIndex(t => t.id === newTx.id);
           if (idx >= 0) {
             arr.splice(idx, 1);
+            if (item.ledgerMode !== 'salon') markTxDeletedLocally(newTx);
             saveState();
             renderAll(true);
             showToast(`'${item.title}' 기록을 되돌렸어요.`);
@@ -7827,7 +8179,11 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             createdRecords.forEach(rec => {
               const arr = getTransactionsArrayByLedgerMode(rec.mode);
               const ci = arr.findIndex(t => t.id === rec.id);
-              if (ci >= 0) arr.splice(ci, 1);
+              if (ci >= 0) {
+                const removedRec = arr[ci];
+                arr.splice(ci, 1);
+                if (rec.mode !== 'salon') markTxDeletedLocally(removedRec || rec.id);
+              }
             });
             saveState();
             renderAll(true);
@@ -8124,6 +8480,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               const ci = targetArr.findIndex(t => t.id === cloned.id);
               if (ci >= 0) {
                 targetArr.splice(ci, 1);
+                if (!salonFlag) markTxDeletedLocally(cloned);
                 saveState();
                 renderAll(true);
                 showToast('복제한 내역을 취소했어요.');
@@ -8150,6 +8507,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 state.salonTransactions = state.salonTransactions.filter(t => t.id !== id);
               } else {
                 state.transactions = state.transactions.filter(t => t.id !== id);
+                markTxDeletedLocally(removed);
               }
               saveState();
               renderAll(true);
@@ -8157,6 +8515,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 const targetArr = salonFlag ? state.salonTransactions : state.transactions;
                 if (!targetArr.some(t => t.id === removed.id)) {
                   targetArr.splice(Math.min(idx, targetArr.length), 0, removed);
+                  if (!salonFlag) unmarkTxDeletedLocally(removed);
                   saveState();
                   renderAll(true);
                   showToast('삭제한 거래 내역을 복구했어요!', 'emerald');
@@ -8284,7 +8643,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             showToast(`할부 종료 여유금 ${formatKRW(amt)}을 '${goal.title}' 목표에 반영했어요!`, 'emerald');
           } else if (action === 'go-tab-tx') {
             state.activeTab = 'transactions';
-            saveState();
+            saveState(true);
             renderAll(false);
           } else if (action === 'go-mode-salon') {
             state.ledgerMode = 'salon';
@@ -8330,6 +8689,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               const ci = targetArr.findIndex(t => t.id === newTx.id);
               if (ci >= 0) {
                 targetArr.splice(ci, 1);
+                if (!salonFlag) markTxDeletedLocally(newTx);
                 saveState();
                 renderAll(true);
                 showToast(`'${fav.title}' 기록을 되돌렸어요.`);
@@ -8365,6 +8725,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               const ci = targetArr.findIndex(t => t.id === newTx.id);
               if (ci >= 0) {
                 targetArr.splice(ci, 1);
+                if (!salonFlag) markTxDeletedLocally(newTx);
                 saveState();
                 renderAll(true);
                 showToast(`'${entry.title}' 기록을 되돌렸어요.`);
@@ -8708,6 +9069,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               memo: composedMemo,
             });
           }
+          if (!isSalonMode() && editId) unmarkTxDeletedLocally(editId);
           setTxInstallmentsValue(1);
           if (document.getElementById('txOtherDetail')) document.getElementById('txOtherDetail').value = '';
           saveState();
@@ -8822,10 +9184,13 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           if (!nextUrl) {
             state.lastSheetSyncAt = '';
             state.lastSheetSyncSummary = '';
+            clearLocalDeletedTxIds();
             setPendingSyncFlag(false);
+            hasCompletedInitialPull = true;
             sheetSyncUi = { status: 'local', lastSyncAt: '', lastSummary: '', lastError: '' };
           } else {
             sheetSyncUi.lastError = '';
+            hasCompletedInitialPull = true;
           }
           saveState(true);
           renderSheetSyncUi();
@@ -9002,11 +9367,13 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           applyTheme();
           showToast('온라인에 다시 연결되었습니다!', 'emerald');
           if (hasSheetConnection()) {
-            if (Array.isArray(state.transactions) && state.transactions.length > 0) {
-              pushStateToSheet(true);
-            } else {
-              pullStateFromSheet(true);
-            }
+            // Pull first when reconnecting; unsent local edits are safely merged before pushing
+            pullStateFromSheet(true);
+          }
+        });
+        window.addEventListener('pageshow', (event) => {
+          if (event.persisted && hasSheetConnection() && !isSheetSyncInFlight) {
+            pullStateFromSheet(true);
           }
         });
 
@@ -9053,7 +9420,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         });
 
         document.getElementById('exportJsonBtn').addEventListener('click', () => {
-          const exportObj = { ...state, geminiApiKey: '' };
+          const exportObj = { ...state, geminiApiKey: '', deletedTxIds: [] };
           const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -9077,7 +9444,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               const keepKey = parsedKey || (state.geminiApiKey || '');
               const keepUrl = parsedUrl || (state.appsScriptUrl || '');
               const defaults = getDefaultState();
-              state = sanitizeStateCollections({ ...defaults, ...parsed, geminiApiKey: keepKey, appsScriptUrl: keepUrl }, defaults);
+              state = sanitizeStateCollections({ ...defaults, ...parsed, deletedTxIds: [], geminiApiKey: keepKey, appsScriptUrl: keepUrl }, defaults);
+              clearLocalDeletedTxIds();
               if (state.transactions.length > 0 && !state.transactions.some(t => (t.date || '').startsWith(state.currentMonth))) {
                 const latestYm = state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean).sort().pop();
                 if (latestYm) state.currentMonth = latestYm;
@@ -9211,6 +9579,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               if (p._type !== 'couple_budget_settings_only' && Array.isArray(p.transactions) && p.transactions.length > 0) {
                 state.transactions = p.transactions;
                 if (Array.isArray(p.salonTransactions)) state.salonTransactions = p.salonTransactions;
+                clearLocalDeletedTxIds();
                 if (p.currentMonth) state.currentMonth = p.currentMonth;
                 else {
                   const latestYm = state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean).sort().pop();
@@ -9252,7 +9621,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
 
         document.getElementById('copyShareCodeBtn').addEventListener('click', async () => {
           try {
-            const payload = { ...state, geminiApiKey: '' };
+            const payload = { ...state, geminiApiKey: '', deletedTxIds: [] };
             const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
             if (navigator.clipboard && navigator.clipboard.writeText) {
               await navigator.clipboard.writeText(encoded);
@@ -9281,7 +9650,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             const keepKey = decodedKey || (state.geminiApiKey || '');
             const keepUrl = decodedUrl || (state.appsScriptUrl || '');
             const defaults = getDefaultState();
-            state = sanitizeStateCollections({ ...defaults, ...decoded, geminiApiKey: keepKey, appsScriptUrl: keepUrl }, defaults);
+            state = sanitizeStateCollections({ ...defaults, ...decoded, deletedTxIds: [], geminiApiKey: keepKey, appsScriptUrl: keepUrl }, defaults);
+            clearLocalDeletedTxIds();
             if (state.transactions.length > 0 && !state.transactions.some(t => (t.date || '').startsWith(state.currentMonth))) {
               const latestYm = state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean).sort().pop();
               if (latestYm) state.currentMonth = latestYm;
@@ -9313,6 +9683,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           openConfirm('데이터 초기화', '모든 거래 내역과 설정을 초기 상태로 되돌릴까요?', () => {
             const keepKey = state.geminiApiKey;
             state = { ...getDefaultState(), geminiApiKey: keepKey };
+            clearLocalDeletedTxIds();
             setPendingSyncFlag(false);
             saveState(true);
             document.getElementById('settingsModal').classList.add('hidden');
@@ -9357,11 +9728,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
       document.addEventListener('DOMContentLoaded', () => scheduleChartAndLabelRefresh());
       window.addEventListener('load', () => scheduleChartAndLabelRefresh());
       if (hasSheetConnection()) {
-        if (getPendingSyncFlag() && Array.isArray(state.transactions) && state.transactions.length > 0) {
-          pushStateToSheet(true);
-        } else {
-          pullStateFromSheet(true);
-        }
+        // Always prioritize pull over push on initial open / refresh (unsent local edits are safely merged before pushing)
+        pullStateFromSheet(true);
       }
     })();
   </script>
