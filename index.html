@@ -201,7 +201,8 @@
     .fintech-card:hover {
       box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.12);
     }
-    input[type="date"] {
+    input[type="date"],
+    input[type="time"] {
       -webkit-appearance: none;
       appearance: none;
       display: block;
@@ -1167,14 +1168,18 @@
           <button type="button" data-tx-type="income" class="tx-type-toggle py-2 rounded-lg text-sm font-semibold transition">수입</button>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-medium text-slate-600 mb-1" for="txDate">날짜</label>
             <input id="txDate" type="date" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1" for="txAmount">금액 (원)</label>
-            <input id="txAmount" type="number" inputmode="numeric" min="1" step="1" required placeholder="0" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold num-tabular" />
+          <div class="min-w-0">
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="txTime">시간 (선택)</label>
+            <input id="txTime" type="time" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm num-tabular" />
           </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="txAmount">금액 (원)</label>
+          <input id="txAmount" type="number" inputmode="numeric" min="1" step="1" required placeholder="0" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold num-tabular" />
         </div>
         <div id="txQuickAmountBar" class="flex flex-wrap items-center gap-1.5">
           <button type="button" data-add-amount="1000" class="tx-quick-amt-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-[11px] font-semibold transition">+1천</button>
@@ -1825,10 +1830,92 @@
         return Number.isFinite(num) ? Math.max(0, Math.round(num)) : 0;
       }
 
+      function normalizeTxTime(rawTime) {
+        const s = String(rawTime || '').trim();
+        if (!s) return '';
+        let m = s.match(/^(\d{1,2})\s*:\s*(\d{1,2})(?::\d{1,2})?$/);
+        if (!m) m = s.match(/^(\d{1,2})\s*시\s*(\d{1,2})\s*분?$/);
+        if (!m) return '';
+        const hh = parseInt(m[1], 10);
+        const mm = parseInt(m[2], 10);
+        if (!Number.isFinite(hh) || !Number.isFinite(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return '';
+        return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      }
+
+      function getLocalNowTimeStr() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function extractTimeFromSmsText(rawText, fallbackNow = false) {
+        const text = String(rawText || '');
+        const colonMatches = [...text.matchAll(/(?:^|[^\d:])(\d{1,2})\s*:\s*(\d{2})(?::\d{2})?(?!\d)/g)];
+        for (const m of colonMatches) {
+          const norm = normalizeTxTime(`${m[1]}:${m[2]}`);
+          if (norm) return norm;
+        }
+        const korMatches = [...text.matchAll(/(\d{1,2})\s*시\s*(\d{1,2})\s*분/g)];
+        for (const m of korMatches) {
+          const norm = normalizeTxTime(`${m[1]}:${m[2]}`);
+          if (norm) return norm;
+        }
+        return fallbackNow ? getLocalNowTimeStr() : '';
+      }
+
+      function extractTimeFromMemo(rawMemo) {
+        const mStr = String(rawMemo || '');
+        if (!mStr) return '';
+        const tagMatch = mStr.match(/\[시간\s*(\d{1,2}\s*:\s*\d{2})\]/);
+        if (tagMatch) {
+          const norm = normalizeTxTime(tagMatch[1]);
+          if (norm) return norm;
+        }
+        const scMatch = mStr.match(/단축어\s*자동등록\s*[·(]\s*(\d{1,2}\s*:\s*\d{2})\s*\)?/);
+        if (scMatch) {
+          const norm = normalizeTxTime(scMatch[1]);
+          if (norm) return norm;
+        }
+        return '';
+      }
+
+      function stripTimeTagFromMemo(rawMemo) {
+        return String(rawMemo || '')
+          .replace(/\s*\[시간\s*\d{1,2}\s*:\s*\d{2}\]/g, '')
+          .replace(/(단축어\s*자동등록)\s*[·(]\s*\d{1,2}\s*:\s*\d{2}\s*\)?/g, '$1')
+          .replace(/\s*·\s*·\s*/g, ' · ')
+          .replace(/^[\s·]+|[\s·]+$/g, '')
+          .trim();
+      }
+
+      function composeMemoWithTimeForSync(rawMemo, rawTime) {
+        const cleanBase = stripTimeTagFromMemo(rawMemo);
+        const normTime = normalizeTxTime(rawTime);
+        if (!normTime) return cleanBase;
+        if (cleanBase === '단축어 자동등록') {
+          return `${cleanBase} · ${normTime}`;
+        }
+        return cleanBase ? `${cleanBase} [시간 ${normTime}]` : `[시간 ${normTime}]`;
+      }
+
+      function getEffectiveTxTime(tx) {
+        if (!tx || typeof tx !== 'object') return '';
+        return normalizeTxTime(tx.time) || extractTimeFromMemo(tx.memo);
+      }
+
+      function compareTxDateTimeDesc(a, b) {
+        const dateCmp = String((b && b.date) || '').localeCompare(String((a && a.date) || ''));
+        if (dateCmp !== 0) return dateCmp;
+        const ta = getEffectiveTxTime(a);
+        const tb = getEffectiveTxTime(b);
+        return tb.localeCompare(ta);
+      }
+
       function normalizeTxRecord(tx) {
         if (!tx || typeof tx !== 'object') return null;
+        const time = normalizeTxTime(tx.time) || extractTimeFromMemo(tx.memo);
         return {
           ...tx,
+          time,
           amount: parseSafeAmount(tx.amount),
         };
       }
@@ -2755,7 +2842,14 @@
               rules: state.rules,
               fixedExpenses: state.fixedExpenses,
               goals: state.goals,
-              transactions: mergedTransactions,
+              transactions: mergedTransactions.map(t => {
+                const effTime = getEffectiveTxTime(t);
+                return {
+                  ...t,
+                  time: effTime,
+                  memo: composeMemoWithTimeForSync(t.memo, effTime),
+                };
+              }),
             }
           };
 
@@ -2951,7 +3045,7 @@
         return getActiveTransactionsArray()
           .filter(t => t.date && t.date.startsWith(state.currentMonth))
           .filter(t => isSalonMode() || ignoreMemberFilter || state.memberFilter === 'all' || t.member === state.memberFilter)
-          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          .sort(compareTxDateTimeDesc);
       }
 
       function getLocalTodayDate() {
@@ -3251,6 +3345,7 @@
 
         return {
           date: dateStr,
+          time: extractTimeFromSmsText(rawText, false),
           type,
           amount: amount || 10000,
           title: title.slice(0, 32),
@@ -3292,6 +3387,7 @@
 
         return {
           date: dateStr,
+          time: normalizeTxTime(src.time),
           type,
           amount,
           title,
@@ -3312,7 +3408,7 @@
 가능한 지출 카테고리: ${getActiveExpenseCategories().map(c => c.id).join(', ')}
 가능한 수입 카테고리: ${getActiveIncomeCategories().map(c => c.id).join(', ')}
 가능한 결제수단: ${KNOWN_PAYMENT_METHODS.join(', ')}
-JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title":"가맹점 또는 요약","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true|false,"memo":""}`;
+JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"expense|income","amount":숫자,"title":"가맹점 또는 요약","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true|false,"memo":""}`;
             const raw = await callGeminiAPI(prompt);
             const parsed = extractJsonFromText(raw);
             const normalized = normalizeAiTxDraft(parsed, 'shared', 'AI 자동 분석');
@@ -3485,6 +3581,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         else if (/공동/.test(text)) member = 'shared';
 
         const payment = inferPaymentMethodDetailed(text);
+        const timeStr = extractTimeFromSmsText(text, true);
 
         // Merchant extraction (explicit label first, then cleaned residual)
         let title = '';
@@ -3494,7 +3591,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
         } else {
           title = text
             .replace(/\[[^\]]+\]/g, ' ')
-            .replace(/(20\d{2}[-./년]\s*\d{1,2}[-./월]\s*\d{1,2}일?|\d{1,2}[./월]\s*\d{1,2}일?|\d{1,2}:\d{2}(?::\d{2})?)/g, ' ')
+            .replace(/(20\d{2}[-./년]\s*\d{1,2}[-./월]\s*\d{1,2}일?|\d{1,2}[./월]\s*\d{1,2}일?|\d{1,2}:\d{2}(?::\d{2})?|\d{1,2}\s*시\s*\d{1,2}\s*분?)/g, ' ')
             .replace(/(?:지급가능액|출금가능액|누적|잔액|이용한도)\s*[:：]?\s*(?:[\d,]+\s*원?)?/g, ' ')
             .replace(/(\d+(?:\.\d+)?\s*만\s*원|[\d,]+\s*원)/g, ' ')
             .replace(/(\d{1,2}\s*개월\s*할부|할부\s*\d{1,2}\s*개월?|일시불)/g, ' ')
@@ -3521,6 +3618,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
 
         return {
           date: dateStr,
+          time: timeStr,
           type,
           amount: amount || 0,
           title: title.slice(0, 36),
@@ -3581,17 +3679,19 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title
 수입 카테고리: ${getActiveIncomeCategories().map(c => c.id).join(', ')}
 알림 목록:
 ${chunks.map((c, i) => `${i + 1}. ${c}`).join('\n')}
-JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income","amount":숫자,"title":"가맹점명","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true,"installmentMonths":0,"memo":"할부정보 또는 간단메모"}]`;
+JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":"expense|income","amount":숫자,"title":"가맹점명","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true,"installmentMonths":0,"memo":"할부정보 또는 간단메모"}]`;
             const raw = await callGeminiAPI(prompt);
             const arr = extractJsonFromText(raw);
             if (Array.isArray(arr) && arr.length > 0) {
-              parsedList = arr.map(item => {
+              parsedList = arr.map((item, idx) => {
                 const rawInst = parseInt(item && item.installmentMonths, 10) || 0;
                 const instM = rawInst >= 2 ? Math.min(36, rawInst) : 0;
                 const defaultMemo = instM >= 2 ? `할부 ${instM}개월(1/${instM}회차)` : 'Gemini AI 파싱';
                 const normalized = normalizeAiTxDraft(item, defaultMember, defaultMemo);
+                const fallbackChunkTime = extractTimeFromSmsText(chunks[idx] || '', true);
                 return {
                   ...normalized,
+                  time: normalized.time || fallbackChunkTime,
                   title: normalized.title.slice(0, 36),
                   installmentMonths: instM,
                 };
@@ -4570,7 +4670,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
       }
 
       function parseOtherDetailFromTx(tx) {
-        const rawMemo = String((tx && tx.memo) || '').trim();
+        const rawMemo = stripTimeTagFromMemo((tx && tx.memo) || '');
         const match = rawMemo.match(/^\[기타:\s*([^\]]+)\]\s*(.*)$/);
         const subFromField = String((tx && tx.subCategory) || '').trim();
         if (match) {
@@ -4693,6 +4793,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const meta = getCategoryMeta(tx.category);
         const isInc = tx.type === 'income';
         const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(tx);
+        const txTime = getEffectiveTxTime(tx);
         const scInfo = parseShortcutTitleDetails(tx.title);
         const displayTitle = getDisplayTxTitle(tx);
         const useCleanDisplay = displayTitle !== String(tx.title || '').trim();
@@ -4709,7 +4810,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
                   ${canSuggestInst ? `<button type="button" data-action="edit-tx-installment" data-id="${safeId}" data-months="${scInfo.detectedMonths}" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 text-[10px] font-bold transition whitespace-nowrap" title="탭하여 ${scInfo.detectedMonths}개월 할부 분할 및 가맹점명 정리 적용">✨ ${scInfo.detectedMonths}개월 할부 분할</button>` : ''}
                 </div>
                 <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                  <span>${escapeHtml(tx.date)}</span>
+                  <span class="num-tabular">${escapeHtml(tx.date)}${txTime ? ` <span class="text-slate-400">·</span> <span class="font-medium">${escapeHtml(txTime)}</span>` : ''}</span>
                   <span>·</span>
                   <select data-action="inline-cat-change" data-id="${safeId}" aria-label="카테고리 빠른 변경" class="bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 rounded-md px-1.5 py-0.5 text-[11px] font-semibold border border-transparent hover:border-indigo-200 focus:outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer transition">
                     ${getCategories(tx.type).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === tx.category ? 'selected' : ''}>${escapeHtml(c.id)}</option>`).join('')}
@@ -4784,7 +4885,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
         const filterOpts = { query, typeFilter, catFilter, payFilter };
         const allMemberTxs = getActiveTransactionsArray()
           .filter(t => isSalonMode() || state.memberFilter === 'all' || t.member === state.memberFilter)
-          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          .sort(compareTxDateTimeDesc);
 
         const baseTxs = txAllMonthsScope
           ? allMemberTxs
@@ -4792,9 +4893,9 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","type":"expense|income
 
         let txs = applyTxViewFilters(baseTxs, filterOpts);
         if (sortOrder === 'amount_desc') {
-          txs = [...txs].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0) || (b.date || '').localeCompare(a.date || ''));
+          txs = [...txs].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0) || compareTxDateTimeDesc(a, b));
         } else if (sortOrder === 'amount_asc') {
-          txs = [...txs].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0) || (b.date || '').localeCompare(a.date || ''));
+          txs = [...txs].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0) || compareTxDateTimeDesc(a, b));
         }
 
         let otherMonthMatchCount = 0;
@@ -4982,6 +5083,7 @@ function cleanShortcutMerchantTitle(rawText) {
   s = stripIfNonEmpty(s, /\b20\d{2}[-./]\d{1,2}[-./]\d{1,2}\b/g);
   s = stripIfNonEmpty(s, /\b\d{1,2}[./월]\s*\d{1,2}일?\b/g);
   s = stripIfNonEmpty(s, /\b\d{1,2}:\d{2}(?::\d{2})?\b/g);
+  s = stripIfNonEmpty(s, /\b\d{1,2}\s*시\s*\d{1,2}\s*분?(?=$|[\s,()/])/g);
   s = stripIfNonEmpty(s, /(?:지급가능액|출금가능액|누적|잔액|이용한도)\s*[:：]?\s*(?:[\d,]+\s*원?)?/g);
   s = stripIfNonEmpty(s, /[\d,]+\s*원(?:\s*(?:승인|결제|출금|취소))?/g);
   s = stripIfNonEmpty(s, /카드\s*번호\s*[:：]?\s*[\d*\-]{4,}/g);
@@ -5014,6 +5116,28 @@ function doPost(e) {
     var amtMatch = txtWithoutBal.match(/([\d,]+)\s*원/) || txt.match(/([\d,]+)\s*원/);
     var amount = amtMatch ? parseInt(amtMatch[1].replace(/,/g, ''), 10) : 0;
     var dateStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+    var timeStr = '';
+    var tmRe = /(?:^|[^\d:])(\d{1,2})\s*:\s*(\d{2})(?::\d{2})?(?!\d)/g;
+    var tm;
+    while ((tm = tmRe.exec(txt)) !== null) {
+      var hh = parseInt(tm[1], 10);
+      var mm = parseInt(tm[2], 10);
+      if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+        timeStr = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
+        break;
+      }
+    }
+    if (!timeStr) {
+      var km = txt.match(/(\d{1,2})\s*시\s*(\d{1,2})\s*분/);
+      if (km) {
+        var kh = parseInt(km[1], 10);
+        var kmMin = parseInt(km[2], 10);
+        if (kh >= 0 && kh <= 23 && kmMin >= 0 && kmMin <= 59) {
+          timeStr = ('0' + kh).slice(-2) + ':' + ('0' + kmMin).slice(-2);
+        }
+      }
+    }
+    if (!timeStr) timeStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm');
     var payment = /우리\s*\(\s*[\d*]{4}\s*\)[\s\S]*?(?:체크\s*승인|체크\s*결제|체크|네이버)|(?:우리|우리카드|우리체크)[\s\S]*?(?:체크|네이버)|(?:체크|네이버)[\s\S]*?(?:우리카드|우리체크|우리\s*\(\s*[\d*]{3,4}\s*\)|우리\s*\d{3,4})/i.test(txt) ? '체크카드(우리네이버카드)'
       : /넥센/.test(txt) ? '우리카드(넥센타이어)'
       : /우리\s*\(\s*[\d*]{4}\s*\)|루틴|우리카드|우리체크|우리\s*\(?\s*\d{3,4}|우리\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)|^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*우리/i.test(txt) ? '우리카드(루틴)'
@@ -5038,13 +5162,16 @@ function doPost(e) {
       : /학원|교육/.test(txt) ? '교육'
       : /생활비|생활용품|생필품|다이소|올리브영|쿠팡|병원|약국|보험/.test(txt) ? '생활비' : '기타';
     if (sheet) {
-      sheet.appendRow([dateStr, '지출', cleanTitle, cat, body.user || '남편', payment, amount, '단축어 자동등록']);
+      sheet.appendRow([dateStr, '지출', cleanTitle, cat, body.user || '남편', payment, amount, '단축어 자동등록 · ' + timeStr]);
     }
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, saved: amount }))
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, saved: amount, time: timeStr }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 
   // 2) 웹앱 양방향 동기화 (기존 syncAll 유지)
+  // * 선택 사항: '웹앱_동기화내역' 시트 K열(11번째 열)에 '시간' 헤더를 둘 경우
+  //   syncAllData 저장 행에 t.time || '' 를 추가하고, doGet 읽기 객체에 time: r[10] || '' 를 포함할 수 있습니다.
+  //   (기존 A~J열 구조를 유지해도 메모 '[시간 HH:MM]' 태그로 자동 호환됩니다.)
   if (body.action === 'syncAll' && body.state) {
     return syncAllData(body.state);
   }
@@ -7561,6 +7688,7 @@ function doPost(e) {
         const defaultCat = isSalonMode() ? '커트/드라이' : '식비';
         const data = prefill || {
           date: defaultDate,
+          time: '',
           type: 'expense',
           amount: '',
           title: '',
@@ -7572,6 +7700,8 @@ function doPost(e) {
         };
         setTxFormType(data.type || 'expense');
         document.getElementById('txDate').value = data.date || defaultDate;
+        const txTimeInput = document.getElementById('txTime');
+        if (txTimeInput) txTimeInput.value = getEffectiveTxTime(data);
         document.getElementById('txAmount').value = data.amount || '';
         document.getElementById('txTitle').value = data.title || '';
         populateTxModalCategories(data.type || 'expense', data.category);
@@ -7621,6 +7751,7 @@ function doPost(e) {
         const displayTitle = getDisplayTxTitle(tx) || rawTitle;
         const hasDifferentOriginal = Boolean(rawTitle && displayTitle && rawTitle !== displayTitle);
         const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(tx);
+        const txTime = getEffectiveTxTime(tx);
         const scInfo = parseShortcutTitleDetails(tx.title);
 
         // Extract installment info if present in memo or detected in shortcut title
@@ -7681,8 +7812,8 @@ function doPost(e) {
           </div>
           <div class="px-1">
             <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
-              <span class="text-xs text-slate-500 shrink-0">날짜</span>
-              <span class="text-xs font-semibold text-slate-800 num-tabular">${escapeHtml(tx.date || '-')}</span>
+              <span class="text-xs text-slate-500 shrink-0">${txTime ? '날짜 · 시간' : '날짜'}</span>
+              <span class="text-xs font-semibold text-slate-800 num-tabular">${escapeHtml(tx.date || '-')}${txTime ? ` · <span class="text-indigo-600">${escapeHtml(txTime)}</span>` : ''}</span>
             </div>
             <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
               <span class="text-xs text-slate-500 shrink-0">사용자</span>
@@ -7830,7 +7961,7 @@ function doPost(e) {
           quickAiDraft = result.data;
           document.getElementById('quickAiSourceLabel').textContent = result.source;
           document.getElementById('quickAiPreviewBody').innerHTML = `
-            <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">날짜</div><div class="font-semibold text-slate-800">${escapeHtml(quickAiDraft.date)}</div></div>
+            <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">날짜${quickAiDraft.time ? ' · 시간' : ''}</div><div class="font-semibold text-slate-800">${escapeHtml(quickAiDraft.date)}${quickAiDraft.time ? ` · ${escapeHtml(quickAiDraft.time)}` : ''}</div></div>
             <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">내용</div><div class="font-semibold text-slate-800 truncate">${escapeHtml(quickAiDraft.title)}</div></div>
             <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">금액</div><div class="font-bold ${quickAiDraft.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${formatKRW(quickAiDraft.amount)}</div></div>
             <div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-400">카테고리</div><div class="font-semibold text-indigo-700">${escapeHtml(quickAiDraft.category)}</div></div>
@@ -7943,11 +8074,12 @@ function doPost(e) {
                       <input type="number" data-sms-field="amount" data-sms-idx="${idx}" value="${item.amount}" class="sms-edit-input w-24 text-right rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-900 num-tabular" />
                       ${instBadge}
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                      <input type="date" data-sms-field="date" data-sms-idx="${idx}" value="${escapeHtml(item.date)}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" />
-                      <select data-sms-field="payment" data-sms-idx="${idx}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">${payOpts}</select>
-                      <select data-sms-field="category" data-sms-idx="${idx}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">${catOpts}</select>
-                      <select data-sms-field="member" data-sms-idx="${idx}" class="sms-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                      <input type="date" data-sms-field="date" data-sms-idx="${idx}" value="${escapeHtml(item.date)}" class="sms-edit-input min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" />
+                      <input type="time" data-sms-field="time" data-sms-idx="${idx}" value="${escapeHtml(item.time || '')}" class="sms-edit-input min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" aria-label="결제 시간" />
+                      <select data-sms-field="payment" data-sms-idx="${idx}" class="sms-edit-input min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">${payOpts}</select>
+                      <select data-sms-field="category" data-sms-idx="${idx}" class="sms-edit-input min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">${catOpts}</select>
+                      <select data-sms-field="member" data-sms-idx="${idx}" class="sms-edit-input min-w-0 w-full col-span-2 sm:col-span-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700">
                         <option value="husband" ${item.member === 'husband' ? 'selected' : ''}>${escapeHtml(getMemberLabel('husband'))}</option>
                         <option value="wife" ${item.member === 'wife' ? 'selected' : ''}>${escapeHtml(getMemberLabel('wife'))}</option>
                         <option value="shared" ${item.member === 'shared' ? 'selected' : ''}>공동</option>
@@ -7970,7 +8102,11 @@ function doPost(e) {
               const i = Number(inp.dataset.smsIdx);
               const f = inp.dataset.smsField;
               if (!smsParsedItems[i]) return;
-              smsParsedItems[i][f] = f === 'amount' ? Math.max(0, parseInt(inp.value, 10) || 0) : inp.value;
+              smsParsedItems[i][f] = f === 'amount'
+                ? Math.max(0, parseInt(inp.value, 10) || 0)
+                : f === 'time'
+                  ? normalizeTxTime(inp.value)
+                  : inp.value;
             });
           });
         }
@@ -8014,7 +8150,7 @@ function doPost(e) {
           smsParsedItems.forEach((item, idx) => {
             if (item && item.checked && Number(item.amount) > 0) {
               const { checked, _idx, isDuplicate, duplicateReason, installmentMonths, ...clean } = item;
-              getActiveTransactionsArray().unshift({ ...clean, id: 't' + Date.now() + '_' + idx });
+              getActiveTransactionsArray().unshift({ ...clean, time: normalizeTxTime(clean.time), id: 't' + Date.now() + '_' + idx });
               count++;
             }
           });
@@ -8977,6 +9113,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             ...tx,
             id: '',
             date: getLocalTodayStr(),
+            time: '',
             title: cleanedTitle,
             subCategory: composed.subCategory,
             memo: composed.memo,
@@ -9034,6 +9171,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           const editId = document.getElementById('txEditId').value;
           const totalAmt = Math.max(1, parseInt(document.getElementById('txAmount').value, 10) || 0);
           const baseDate = document.getElementById('txDate').value;
+          const timeVal = normalizeTxTime(document.getElementById('txTime')?.value || '');
           const rawTitle = document.getElementById('txTitle').value.trim();
           const cleanCheck = document.getElementById('txAutoCleanTitleCheck');
           const cleanBox = document.getElementById('txShortcutCleanBox');
@@ -9071,6 +9209,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               splitItems.push({
                 id: i === 0 ? editId : ('t' + stamp + '_inst' + i),
                 date: ds,
+                time: i === 0 ? timeVal : '',
                 type: 'expense',
                 amount: i === 0 ? (perMonth + firstDiff) : perMonth,
                 title,
@@ -9099,6 +9238,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               ...(existing || {}),
               id: editId,
               date: baseDate,
+              time: timeVal,
               type: txFormType,
               amount: totalAmt,
               title,
@@ -9122,6 +9262,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               targetArr.unshift({
                 id: 't' + stamp + '_inst' + i,
                 date: ds,
+                time: i === 0 ? timeVal : '',
                 type: 'expense',
                 amount: i === 0 ? (perMonth + firstDiff) : perMonth,
                 title,
@@ -9138,6 +9279,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             getActiveTransactionsArray().unshift({
               id: 't' + Date.now(),
               date: baseDate,
+              time: timeVal,
               type: txFormType,
               amount: totalAmt,
               title,
