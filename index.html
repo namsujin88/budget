@@ -564,6 +564,9 @@
       <!-- Card Spending & Tier Progress Summary Bar -->
       <div id="dashboardCardSummaryCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm fintech-card space-y-3.5"></div>
 
+      <!-- Debt & Overdraft Integrated Summary Card -->
+      <div id="dashboardDebtSummaryCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm fintech-card space-y-3"></div>
+
       <!-- 6-Month Income / Expense / Net Savings Trend & Quick Month Jump -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm fintech-card space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -998,6 +1001,8 @@
           <button type="button" data-quick-tag="shopping" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛒 쿠팡·마트</button>
           <button type="button" data-quick-tag="dining" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🍽️ 외식·카페</button>
           <button type="button" data-quick-tag="transport" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">⛽ 주유·교통</button>
+          <button type="button" data-quick-tag="debt_transfer" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🏦 부채·상환이체</button>
+          <button id="toggleExcludeDebtStatsBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100" title="부채 상환·대출 인출 이체 건을 월 지출/수입 통계에서 제외해 이중 집계를 방지합니다">🛡️ 이중집계 제외 ON</button>
           <button id="toggleCleanShortcutTitleBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100" title="단축어 결제 문구(카드명·마스킹·할부 문구)를 숨기고 깔끔한 가맹점명만 표시">✨ 가맹점명 정리 ON</button>
           <button id="resetTxFiltersBtn" type="button" class="hidden ml-auto px-2.5 py-1 rounded-full text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition whitespace-nowrap shrink-0">필터 초기화</button>
         </div>
@@ -1036,16 +1041,21 @@
 
     <!-- VIEW 4: BUDGET, GOALS & FIXED EXPENSES -->
     <section id="view-budget" class="tab-view hidden space-y-5 animate-fade-up">
-      <!-- Subtab Switcher: 예산·목표 / 고정지출 -->
-      <div class="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-xs grid grid-cols-2 gap-1.5" role="tablist" aria-label="예산 및 고정지출 하위 탭">
-        <button id="budgetSubtabOverviewBtn" type="button" role="tab" data-budget-subtab="overview" class="budget-subtab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+      <!-- Subtab Switcher: 예산·목표 / 고정지출 / 부채·마통 -->
+      <div class="bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-xs grid grid-cols-3 gap-1.5" role="tablist" aria-label="예산·고정지출·부채 하위 탭">
+        <button id="budgetSubtabOverviewBtn" type="button" role="tab" data-budget-subtab="overview" class="budget-subtab-btn px-2 sm:px-3 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap">
           <span>📊</span>
           <span>예산 · 목표</span>
         </button>
-        <button id="budgetSubtabFixedBtn" type="button" role="tab" data-budget-subtab="fixed" class="budget-subtab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+        <button id="budgetSubtabFixedBtn" type="button" role="tab" data-budget-subtab="fixed" class="budget-subtab-btn px-2 sm:px-3 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap">
           <span>🔁</span>
           <span>고정지출</span>
           <span id="fixedSubtabBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular"></span>
+        </button>
+        <button id="budgetSubtabDebtBtn" type="button" role="tab" data-budget-subtab="debt" class="budget-subtab-btn px-2 sm:px-3 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap">
+          <span>🏦</span>
+          <span>부채 · 마통</span>
+          <span id="debtSubtabBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular"></span>
         </button>
       </div>
 
@@ -1216,6 +1226,81 @@
 
         <!-- Fixed Expense Tracking Cards -->
         <div id="fixedTrackerList" class="space-y-3"></div>
+      </div>
+
+      <!-- SUBTAB 3: DEBT & OVERDRAFT INTEGRATED MANAGEMENT -->
+      <div id="budgetDebtPane" class="hidden space-y-5">
+        <!-- Header & Actions -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                  <span>🏦</span>
+                  <span>마이너스 통장 · 부채 통합 관리</span>
+                </h2>
+                <span id="debtMonthPill" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[11px] font-bold num-tabular"></span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">마이너스 통장 한도·사용률과 대출 잔액, 월 예상 이자, 납부일 D-Day, 상환 시뮬레이션을 한곳에서 관리합니다.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <button id="openDebtModalBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition whitespace-nowrap inline-flex items-center gap-1">
+                <span>+ 부채 계좌 추가</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Top 4 Debt KPI Summary Cards -->
+          <div id="debtSummaryCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+
+        <!-- Debt Accounts List -->
+        <div id="debtAccountsList" class="space-y-3"></div>
+
+        <!-- Payoff Simulator & Priority Recommender -->
+        <div id="debtSimulatorCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4 fintech-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span>🧮</span>
+                <span>상환 시뮬레이터 · 우선순위 추천</span>
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">매월 추가 상환할 금액을 조절하면 예상 완납 기간과 절감되는 총 이자를 즉시 계산해 드려요.</p>
+            </div>
+            <div id="debtStrategyPill" class="text-[11px] font-semibold text-indigo-700"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="debtSimTargetSelect">시뮬레이션 대상 · 상환 전략</label>
+              <select id="debtSimTargetSelect" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-800"></select>
+            </div>
+            <div class="sm:col-span-7 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-medium text-slate-600" for="debtSimExtraInput">월 추가 상환액 (원)</label>
+                <input id="debtSimExtraInput" type="number" inputmode="numeric" min="0" max="20000000" step="50000" value="300000" class="w-32 text-right rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs sm:text-sm font-bold text-indigo-700 num-tabular" />
+              </div>
+              <input id="debtSimExtraRange" type="range" min="0" max="5000000" step="50000" value="300000" aria-label="월 추가 상환액 슬라이더" class="w-full accent-indigo-600 cursor-pointer" />
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-debt-sim-amt="100000" class="debt-sim-preset px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 num-tabular">+10만</button>
+                <button type="button" data-debt-sim-amt="300000" class="debt-sim-preset px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 num-tabular">+30만</button>
+                <button type="button" data-debt-sim-amt="500000" class="debt-sim-preset px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 num-tabular">+50만</button>
+                <button type="button" data-debt-sim-amt="1000000" class="debt-sim-preset px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-[11px] font-semibold text-slate-700 num-tabular">+100만</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="debtSimulatorOutput" class="space-y-3"></div>
+        </div>
+
+        <!-- Recent Debt Balance History -->
+        <div id="debtHistoryCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">최근 상환 · 추가 사용 기록</h3>
+            <span class="text-[11px] text-slate-400">최근 12건</span>
+          </div>
+          <div id="debtHistoryList" class="divide-y divide-slate-100"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -1509,6 +1594,181 @@
         <div class="flex justify-end gap-2 pt-2">
           <button id="cancelFixedModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">취소</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Debt / Overdraft Account -->
+  <div id="debtModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="debtModalTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 pb-6 sm:pb-5 shadow-xl space-y-4 animate-fade-up max-h-[90vh] overflow-y-auto">
+      <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto -mt-1 sm:hidden" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="debtModalTitle" class="text-base font-bold text-slate-900">부채 · 마이너스통장 추가</h3>
+        <button id="closeDebtModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition" aria-label="닫기">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="debtForm" class="space-y-3">
+        <input id="debtEditId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtName">부채 · 통장 이름</label>
+            <input id="debtName" type="text" required maxlength="40" placeholder="예: 생활비 마이너스통장, 신용대출" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtType">유형</label>
+            <select id="debtType" class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-sm bg-white">
+              <option value="overdraft">마이너스통장</option>
+              <option value="credit">신용대출</option>
+              <option value="mortgage">주택담보</option>
+              <option value="auto">자동차할부</option>
+              <option value="other">기타</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtMember">담당</label>
+            <select id="debtMember" class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-sm bg-white">
+              <option value="shared">공동</option>
+              <option value="husband">남편</option>
+              <option value="wife">아내</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label id="debtLimitLabel" class="block text-xs font-medium text-slate-600 mb-1" for="debtLimitOrPrincipal">총 한도 / 원금 (원)</label>
+            <input id="debtLimitOrPrincipal" type="number" inputmode="numeric" min="0" required placeholder="0" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold num-tabular" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtBalance">현재 사용액 · 잔액 (원)</label>
+            <input id="debtBalance" type="number" inputmode="numeric" min="0" required placeholder="0" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold num-tabular" />
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtPrevMonthBalance">전월 잔액 (선택)</label>
+            <input id="debtPrevMonthBalance" type="number" inputmode="numeric" min="0" placeholder="전월 대비용" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm num-tabular" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtAnnualRate">연 이자율 (%)</label>
+            <input id="debtAnnualRate" type="number" inputmode="decimal" min="0" max="50" step="0.01" required placeholder="예: 4.5" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold num-tabular" />
+          </div>
+          <div class="col-span-1 sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtRateNote">금리 메모 (고정·변동·갱신일)</label>
+            <input id="debtRateNote" type="text" maxlength="50" placeholder="예: 변동 (6개월 주기)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtRepayMethod">상환 방식</label>
+            <select id="debtRepayMethod" class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-sm bg-white">
+              <option value="bullet">만기일시상환</option>
+              <option value="equal_pmt">원리금균등</option>
+              <option value="equal_prin">원금균등</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtPaymentDay">이자·납부일 (매월 D일)</label>
+            <input id="debtPaymentDay" type="number" inputmode="numeric" min="1" max="31" value="25" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold num-tabular" />
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtMaturityDate">만기일 (선택)</label>
+            <input id="debtMaturityDate" type="date" class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-sm bg-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtLinkedAccount">출금 연결 계좌</label>
+            <select id="debtLinkedAccount" class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtMappedPayment">거래내역 연동 결제수단</label>
+            <select id="debtMappedPayment" class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-sm bg-white"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="debtMemo">메모 (선택)</label>
+          <input id="debtMemo" type="text" maxlength="100" placeholder="예: 중도상환수수료 조건, 자동이체 안내 등" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelDebtModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: One-Tap Debt Repay / Draw Adjustment -->
+  <div id="debtAdjustModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="debtAdjustModalTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 pb-6 sm:pb-5 shadow-xl space-y-4 animate-fade-up max-h-[90vh] overflow-y-auto">
+      <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto -mt-1 sm:hidden" aria-hidden="true"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="debtAdjustModalTitle" class="text-base font-bold text-slate-900">부채 상환 · 추가 사용 기록</h3>
+          <p id="debtAdjustSubTitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="closeDebtAdjustModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition" aria-label="닫기">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="debtAdjustForm" class="space-y-3">
+        <input id="debtAdjustId" type="hidden" />
+        <input id="debtAdjustAction" type="hidden" value="repay" />
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
+          <button type="button" data-debt-adjust-mode="repay" class="debt-adjust-mode-btn py-2 rounded-lg text-xs font-bold transition">💸 상환 (잔액 감소)</button>
+          <button type="button" data-debt-adjust-mode="draw" class="debt-adjust-mode-btn py-2 rounded-lg text-xs font-bold transition">💳 추가 사용 (잔액 증가)</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtAdjustAmount">금액 (원)</label>
+            <input id="debtAdjustAmount" type="number" inputmode="numeric" min="1" required placeholder="0" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold num-tabular" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="debtAdjustDate">날짜</label>
+            <input id="debtAdjustDate" type="date" required class="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-sm bg-white" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-debt-adj-amt="100000" class="debt-adj-amt-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 num-tabular">+10만</button>
+          <button type="button" data-debt-adj-amt="500000" class="debt-adj-amt-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 num-tabular">+50만</button>
+          <button type="button" data-debt-adj-amt="1000000" class="debt-adj-amt-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 num-tabular">+100만</button>
+          <button type="button" id="debtAdjFullBalanceBtn" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-700">잔액 전액</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="debtAdjustMemo">메모 (선택)</label>
+          <input id="debtAdjustMemo" type="text" maxlength="80" placeholder="예: 월급 상환, 단기 자금 사용" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+        </div>
+
+        <div class="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="debtAdjustRecordTxCheck" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 shrink-0" />
+            <div>
+              <div class="text-xs font-semibold text-slate-800">실제 거래 내역에도 함께 기록</div>
+              <div class="text-[11px] text-slate-500">끄면 부채 잔액과 이력만 즉시 변경됩니다.</div>
+            </div>
+          </label>
+          <label id="debtAdjustExcludeWrap" class="flex items-start gap-2.5 pl-6 cursor-pointer">
+            <input id="debtAdjustExcludeStatsCheck" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 shrink-0" />
+            <div>
+              <div class="text-xs font-medium text-indigo-700">이중집계 방지를 위해 월 지출·수입 합계에서 제외</div>
+              <div class="text-[11px] text-slate-500">이미 카드로 쓴 내역을 갚는 상환 이체나 단순 대출 인출에 권장합니다.</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelDebtAdjustModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">반영하기</button>
         </div>
       </form>
     </div>
@@ -1877,6 +2137,9 @@
             { id: 'g2', title: '우리 부부 비상금 통장', target: 10000000, current: 6800000, emoji: '🛡️' },
             { id: 'g3', title: '가전 교체 (로봇청소기)', target: 1400000, current: 950000, emoji: '🤖' },
           ],
+          debts: [],
+          debtHistory: [],
+          excludeDebtTransferFromStats: true,
           transactions: [],
         };
       }
@@ -1923,6 +2186,114 @@
       function normalizeFixedExpensesList(list) {
         if (!Array.isArray(list)) return [];
         return list.filter(x => x && typeof x === 'object').map((x, idx) => normalizeFixedExpense(x, idx));
+      }
+
+      const DEBT_TYPE_META = {
+        overdraft: { label: '마이너스통장', badgeCls: 'bg-indigo-50 text-indigo-700 border-indigo-200', limitLabel: '총 한도' },
+        credit: { label: '신용대출', badgeCls: 'bg-sky-50 text-sky-700 border-sky-200', limitLabel: '대출 원금' },
+        mortgage: { label: '주택담보', badgeCls: 'bg-purple-50 text-purple-700 border-purple-200', limitLabel: '대출 원금' },
+        auto: { label: '자동차할부', badgeCls: 'bg-amber-50 text-amber-800 border-amber-200', limitLabel: '할부 원금' },
+        other: { label: '기타 부채', badgeCls: 'bg-slate-100 text-slate-700 border-slate-200', limitLabel: '기준 원금' },
+      };
+
+      const DEBT_REPAY_META = {
+        bullet: '만기일시상환',
+        equal_pmt: '원리금균등',
+        equal_prin: '원금균등',
+      };
+
+      function normalizeDebtAccount(d, idx = 0) {
+        const src = (d && typeof d === 'object') ? d : {};
+        const type = Object.prototype.hasOwnProperty.call(DEBT_TYPE_META, src.type) ? src.type : 'overdraft';
+        const member = ['shared', 'husband', 'wife'].includes(src.member) ? src.member : 'shared';
+        const repayMethod = Object.prototype.hasOwnProperty.call(DEBT_REPAY_META, src.repayMethod)
+          ? src.repayMethod
+          : (type === 'overdraft' ? 'bullet' : 'equal_pmt');
+        const limitOrPrincipal = parseSafeAmount(src.limitOrPrincipal ?? src.limit ?? src.principal);
+        const balance = parseSafeAmount(src.balance);
+        const hasPrev = src.prevMonthBalance !== undefined && src.prevMonthBalance !== null && src.prevMonthBalance !== '';
+        const prevMonthBalance = hasPrev ? parseSafeAmount(src.prevMonthBalance) : balance;
+        const rawRate = Number(src.annualRate ?? src.rate);
+        const annualRate = Number.isFinite(rawRate) ? Math.max(0, Math.min(50, Math.round(rawRate * 100) / 100)) : 0;
+        const paymentDay = Math.min(31, Math.max(1, parseInt(src.paymentDay, 10) || 25));
+        const matStr = String(src.maturityDate || '').trim();
+        const maturityDate = /^\d{4}-\d{2}-\d{2}$/.test(matStr) ? matStr : '';
+        const linkedRaw = String(src.linkedAccount || '').trim();
+        const linkedAccount = LEGACY_PAY_MAP[linkedRaw] || linkedRaw || '신한은행(급여통장)';
+        const mappedRaw = String(src.mappedPaymentMethod || '').trim();
+        const mappedPaymentMethod = LEGACY_PAY_MAP[mappedRaw] || mappedRaw || (type === 'overdraft' ? '신한은행(마이너스통장)' : '');
+        return {
+          ...src,
+          id: String(src.id || ('d_' + Date.now() + '_' + idx)),
+          name: String(src.name || '').trim().slice(0, 40) || '부채 계좌',
+          type,
+          member,
+          limitOrPrincipal,
+          balance,
+          prevMonthBalance,
+          annualRate,
+          rateNote: String(src.rateNote || '').trim().slice(0, 50),
+          repayMethod,
+          paymentDay,
+          maturityDate,
+          linkedAccount,
+          mappedPaymentMethod,
+          memo: String(src.memo || '').trim().slice(0, 100),
+          active: src.active !== false,
+          updatedAt: String(src.updatedAt || ''),
+        };
+      }
+
+      function normalizeDebtsList(list) {
+        if (!Array.isArray(list)) return [];
+        return list.filter(x => x && typeof x === 'object').map((x, idx) => normalizeDebtAccount(x, idx));
+      }
+
+      function normalizeDebtHistoryEntry(h, idx = 0) {
+        const src = (h && typeof h === 'object') ? h : {};
+        const action = ['repay', 'draw', 'interest', 'adjust'].includes(src.action) ? src.action : 'adjust';
+        const amount = parseSafeAmount(src.amount);
+        const prevBalance = parseSafeAmount(src.prevBalance);
+        const nextBalance = parseSafeAmount(src.nextBalance);
+        const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(String(src.date || '')) ? String(src.date) : getLocalTodayStr();
+        return {
+          id: String(src.id || ('dh_' + Date.now() + '_' + idx)),
+          debtId: String(src.debtId || '').trim(),
+          debtName: String(src.debtName || '').trim().slice(0, 40),
+          action,
+          amount,
+          prevBalance,
+          nextBalance,
+          date: dateStr,
+          month: dateStr.slice(0, 7),
+          txId: String(src.txId || '').trim(),
+          linkedTxRecorded: Boolean(src.linkedTxRecorded),
+          note: String(src.note || '').trim().slice(0, 80),
+        };
+      }
+
+      function normalizeDebtHistoryList(list) {
+        if (!Array.isArray(list)) return [];
+        return list
+          .filter(x => x && typeof x === 'object')
+          .map((x, idx) => normalizeDebtHistoryEntry(x, idx))
+          .slice(0, 300);
+      }
+
+      function mergeDebtsForSync(localList, remoteList) {
+        const safeLocal = normalizeDebtsList(localList);
+        const safeRemote = normalizeDebtsList(remoteList);
+        if (safeRemote.length === 0) return safeLocal;
+        if (safeLocal.length === 0) return safeRemote;
+        const map = new Map();
+        safeRemote.forEach(d => map.set(d.id, d));
+        safeLocal.forEach(d => {
+          const rem = map.get(d.id);
+          if (!rem || (d.updatedAt && (!rem.updatedAt || d.updatedAt >= rem.updatedAt))) {
+            map.set(d.id, d);
+          }
+        });
+        return Array.from(map.values());
       }
 
       function parseSafeAmount(val) {
@@ -2024,7 +2395,7 @@
 
       function sanitizeStateCollections(target, defaults = getDefaultState()) {
         if (!target || typeof target !== 'object') return defaults;
-        if (!['overview', 'fixed'].includes(target.budgetSubTab)) {
+        if (!['overview', 'fixed', 'debt'].includes(target.budgetSubTab)) {
           target.budgetSubTab = 'overview';
         }
         target.profile = {
@@ -2077,6 +2448,9 @@
           },
         };
         target.fixedExpenses = normalizeFixedExpensesList(target.fixedExpenses);
+        target.debts = normalizeDebtsList(target.debts);
+        target.debtHistory = normalizeDebtHistoryList(target.debtHistory);
+        target.excludeDebtTransferFromStats = target.excludeDebtTransferFromStats !== false;
         target.transactions = Array.isArray(target.transactions)
           ? target.transactions.map(normalizeTxRecord).filter(Boolean)
           : [];
@@ -2702,6 +3076,9 @@
               rules: (Array.isArray(prevState.rules) && prevState.rules.length > 0) ? prevState.rules : ((Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : defaults.rules),
               fixedExpenses: normalizeFixedExpensesList((Array.isArray(prevState.fixedExpenses) && prevState.fixedExpenses.length > 0) ? prevState.fixedExpenses : ((Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : defaults.fixedExpenses)),
               goals: (Array.isArray(prevState.goals) && prevState.goals.length > 0) ? prevState.goals : ((Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : defaults.goals),
+              debts: mergeDebtsForSync(prevState.debts, remote.debts),
+              debtHistory: normalizeDebtHistoryList((Array.isArray(prevState.debtHistory) && prevState.debtHistory.length > 0) ? prevState.debtHistory : (remote.debtHistory || defaults.debtHistory)),
+              excludeDebtTransferFromStats: typeof prevState.excludeDebtTransferFromStats === 'boolean' ? prevState.excludeDebtTransferFromStats : defaults.excludeDebtTransferFromStats,
               transactions: mergedTransactions,
               salonTransactions: (Array.isArray(prevState.salonTransactions) && prevState.salonTransactions.length > 0) ? prevState.salonTransactions : (Array.isArray(remote.salonTransactions) ? remote.salonTransactions : []),
               deletedTxIds: deletedIds,
@@ -2750,6 +3127,9 @@
               rules: (Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : (prevState.rules || defaults.rules),
               fixedExpenses: normalizeFixedExpensesList((Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : (prevState.fixedExpenses || defaults.fixedExpenses)),
               goals: (Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : (prevState.goals || defaults.goals),
+              debts: (Array.isArray(remote.debts) && remote.debts.length > 0) ? mergeDebtsForSync(prevState.debts, remote.debts) : normalizeDebtsList(prevState.debts || defaults.debts),
+              debtHistory: (Array.isArray(remote.debtHistory) && remote.debtHistory.length > 0) ? normalizeDebtHistoryList(remote.debtHistory) : normalizeDebtHistoryList(prevState.debtHistory || defaults.debtHistory),
+              excludeDebtTransferFromStats: typeof prevState.excludeDebtTransferFromStats === 'boolean' ? prevState.excludeDebtTransferFromStats : defaults.excludeDebtTransferFromStats,
               transactions: remote.transactions,
               salonTransactions: Array.isArray(remote.salonTransactions) ? remote.salonTransactions : (prevState.salonTransactions || []),
               deletedTxIds: [],
@@ -2946,6 +3326,9 @@
               rules: state.rules,
               fixedExpenses: state.fixedExpenses,
               goals: state.goals,
+              debts: state.debts,
+              debtHistory: state.debtHistory,
+              excludeDebtTransferFromStats: state.excludeDebtTransferFromStats !== false,
               transactions: mergedTransactions.map(t => {
                 const effTime = getEffectiveTxTime(t);
                 return {
@@ -3145,10 +3528,25 @@
         return all.find(c => c.id === catId) || { id: catId, icon: '🏷️', color: '#6366f1' };
       }
 
-      function getMonthTransactions(ignoreMemberFilter = false) {
+      function isDebtTransferTx(tx) {
+        if (!tx || typeof tx !== 'object') return false;
+        if (tx.debtAction === 'repay' || tx.debtAction === 'draw') return true;
+        return /^\[(?:부채상환|마통상환|대출인출|부채추가사용)\]/.test(String(tx.title || '').trim());
+      }
+
+      function isDebtTransferExcludedTx(tx) {
+        if (!tx || typeof tx !== 'object') return false;
+        if (tx.excludeFromStats === true) return true;
+        if (tx.excludeFromStats === false) return false;
+        return isDebtTransferTx(tx);
+      }
+
+      function getMonthTransactions(ignoreMemberFilter = false, includeExcludedDebt = false) {
+        const excludeTransfers = !includeExcludedDebt && state.excludeDebtTransferFromStats !== false;
         return getActiveTransactionsArray()
           .filter(t => t.date && t.date.startsWith(state.currentMonth))
           .filter(t => isSalonMode() || ignoreMemberFilter || state.memberFilter === 'all' || t.member === state.memberFilter)
+          .filter(t => !excludeTransfers || !isDebtTransferExcludedTx(t))
           .sort(compareTxDateTimeDesc);
       }
 
@@ -4573,9 +4971,11 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         const budgetPct = totalBudget > 0 ? Math.round((allMonthExpense / totalBudget) * 100) : 0;
 
         const prevYm = getPrevMonthKey(state.currentMonth);
+        const exclTransfers = state.excludeDebtTransferFromStats !== false;
         const prevTxs = getActiveTransactionsArray()
           .filter(t => t && String(t.date || '').startsWith(prevYm))
-          .filter(t => isSalonMode() || state.memberFilter === 'all' || t.member === state.memberFilter);
+          .filter(t => isSalonMode() || state.memberFilter === 'all' || t.member === state.memberFilter)
+          .filter(t => !exclTransfers || !isDebtTransferExcludedTx(t));
         const prevIncome = prevTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
         const prevExpense = prevTxs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
         const prevBalance = prevIncome - prevExpense;
@@ -5174,6 +5574,13 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         const displayTitle = getDisplayTxTitle(tx);
         const useCleanDisplay = displayTitle !== String(tx.title || '').trim();
         const canSuggestInst = !isInc && scInfo.detectedMonths >= 2 && !/할부/.test(tx.memo || '');
+        const isDebtTx = isDebtTransferTx(tx) || isDebtTransferExcludedTx(tx);
+        const isDebtExcluded = state.excludeDebtTransferFromStats !== false && isDebtTransferExcludedTx(tx);
+        const debtBadgeHtml = isDebtTx
+          ? (isDebtExcluded
+            ? '<span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold whitespace-nowrap">🛡️ 이중집계 제외</span>'
+            : '<span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold whitespace-nowrap">🏦 부채·상환</span>')
+          : '';
         const safeId = escapeHtml(tx.id);
         const selectable = Boolean(opts && typeof opts === 'object' && opts.selectable);
         const selected = selectable && Boolean(opts.selected);
@@ -5186,6 +5593,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button type="button" data-action="view-tx-detail" data-id="${safeId}" class="text-sm font-semibold text-slate-900 hover:text-indigo-600 active:opacity-70 text-left truncate max-w-full cursor-pointer transition py-0.5 -my-0.5 rounded" title="${selectable ? '탭하여 선택 전환' : (useCleanDisplay ? `원본: ${escapeHtml(tx.title)} · 탭하여 상세 보기` : '탭하여 상세 보기')}">${escapeHtml(displayTitle)}</button>
                   <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${getMemberBadgeClass(tx.member)}">${escapeHtml(getMemberLabel(tx.member))}</span>
+                  ${debtBadgeHtml}
                   ${canSuggestInst ? `<button type="button" data-action="edit-tx-installment" data-id="${safeId}" data-months="${scInfo.detectedMonths}" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 text-[10px] font-bold transition whitespace-nowrap" title="탭하여 ${scInfo.detectedMonths}개월 할부 분할 및 가맹점명 정리 적용">✨ ${scInfo.detectedMonths}개월 할부 분할</button>` : ''}
                 </div>
                 <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
@@ -5203,7 +5611,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
               </div>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <span class="text-sm sm:text-base font-bold num-tabular ${isInc ? 'text-emerald-600' : 'text-slate-900'}">
+              <span class="text-sm sm:text-base font-bold num-tabular ${isDebtExcluded ? 'text-slate-400 line-through' : (isInc ? 'text-emerald-600' : 'text-slate-900')}">
                 ${isInc ? '+' : '-'}${formatKRW(tx.amount)}
               </span>
               <div class="flex items-center gap-0.5 sm:gap-1">
@@ -5223,6 +5631,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
 
       function matchesQuickTag(tx, tag) {
         if (!tag || tag === 'all') return true;
+        if (tag === 'debt_transfer') return isDebtTransferTx(tx) || isDebtTransferExcludedTx(tx);
         const hay = `${tx.title || ''} ${tx.memo || ''} ${tx.subCategory || ''} ${tx.category || ''} ${tx.payment || ''}`.toLowerCase();
         if (tag === 'installment') return /할부|0?\d{1,2}\s*개월/.test(hay);
         if (tag === 'subscription') return /통신|kt|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|렌탈|유튜브|넷플릭스/.test(hay);
@@ -5324,6 +5733,14 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
             ? 'tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-indigo-600 text-white shadow-xs'
             : 'tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200';
         });
+        const debtExclBtn = document.getElementById('toggleExcludeDebtStatsBtn');
+        if (debtExclBtn) {
+          const exclOn = state.excludeDebtTransferFromStats !== false;
+          debtExclBtn.textContent = exclOn ? '🛡️ 이중집계 제외 ON' : '이중집계 제외 OFF';
+          debtExclBtn.className = exclOn
+            ? 'px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
+            : 'px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200';
+        }
         const cleanToggleBtn = document.getElementById('toggleCleanShortcutTitleBtn');
         if (cleanToggleBtn) {
           const on = state.cleanShortcutTitles !== false;
@@ -5337,12 +5754,16 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
           resetBtn.classList.toggle('hidden', !hasFilter);
         }
 
-        const incSum = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-        const expSum = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+        const exclStatsOn = state.excludeDebtTransferFromStats !== false;
+        const statTxs = exclStatsOn ? txs.filter(t => !isDebtTransferExcludedTx(t)) : txs;
+        const excludedCount = txs.length - statTxs.length;
+        const incSum = statTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const expSum = statTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
         const scopeBadge = txAllMonthsScope ? '<span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold mr-1.5">전체 기간</span>' : '';
+        const exclBadge = excludedCount > 0 ? `<span class="text-slate-400 ml-1">· 상환·이체 ${excludedCount}건 합계 제외</span>` : '';
         const sortLabel = sortOrder === 'amount_desc' ? ' · 금액 높은순' : sortOrder === 'amount_asc' ? ' · 금액 낮은순' : '';
         document.getElementById('txSummaryStrip').innerHTML = `
-          <span>${scopeBadge}총 <strong>${txs.length}건</strong> 조회됨<span class="text-indigo-600 font-semibold">${sortLabel}</span></span>
+          <span>${scopeBadge}총 <strong>${txs.length}건</strong> 조회됨<span class="text-indigo-600 font-semibold">${sortLabel}</span>${exclBadge}</span>
           <div class="flex items-center gap-3 num-tabular">
             <span class="text-emerald-600 font-semibold">수입 +${formatKRW(incSum)}</span>
             <span class="text-rose-600 font-semibold">지출 -${formatKRW(expSum)}</span>
@@ -5926,6 +6347,7 @@ function doPost(e) {
         }
 
         renderFixedExpensesView();
+        renderDebtView();
       }
 
       function getExpenseCategoriesForMode(mode) {
@@ -6124,18 +6546,20 @@ function doPost(e) {
       }
 
       function renderFixedExpensesView() {
-        const subtab = state.budgetSubTab === 'fixed' ? 'fixed' : 'overview';
+        const subtab = ['overview', 'fixed', 'debt'].includes(state.budgetSubTab) ? state.budgetSubTab : 'overview';
         const overviewPane = document.getElementById('budgetOverviewPane');
         const fixedPane = document.getElementById('budgetFixedPane');
+        const debtPane = document.getElementById('budgetDebtPane');
         if (overviewPane) overviewPane.classList.toggle('hidden', subtab !== 'overview');
         if (fixedPane) fixedPane.classList.toggle('hidden', subtab !== 'fixed');
+        if (debtPane) debtPane.classList.toggle('hidden', subtab !== 'debt');
 
         document.querySelectorAll('.budget-subtab-btn').forEach(btn => {
           const active = btn.dataset.budgetSubtab === subtab;
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
           btn.className = active
-            ? 'budget-subtab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap bg-indigo-600 text-white shadow-xs'
-            : 'budget-subtab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap text-slate-600 hover:bg-slate-100';
+            ? 'budget-subtab-btn px-2 sm:px-3 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap bg-indigo-600 text-white shadow-xs'
+            : 'budget-subtab-btn px-2 sm:px-3 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition flex items-center justify-center gap-1 whitespace-nowrap text-slate-600 hover:bg-slate-100';
         });
 
         const allEvaluated = evaluateFixedExpensesForMonth(state.currentMonth);
@@ -6418,6 +6842,740 @@ function doPost(e) {
           sel.value = selectedCat;
         } else if (cats.length > 0) {
           sel.value = mode === 'salon' ? cats[0].id : (cats.some(c => c.id === '주거/통신') ? '주거/통신' : cats[0].id);
+        }
+      }
+
+      // ========================
+      // DEBT & OVERDRAFT INTEGRATED MANAGEMENT
+      // ========================
+      function computeDebtMetrics(debt, refMonth = state.currentMonth) {
+        const d = normalizeDebtAccount(debt);
+        const today = getLocalTodayDate();
+        const monthlyRate = (d.annualRate || 0) / 100 / 12;
+        const monthlyInterest = Math.round(d.balance * monthlyRate);
+        const daily30Interest = Math.round(d.balance * ((d.annualRate || 0) / 100) / 365 * 30);
+
+        let remainingMonths = d.repayMethod === 'bullet' ? 12 : 36;
+        if (d.maturityDate) {
+          const mat = parseLocalDateOnly(d.maturityDate);
+          if (mat) {
+            const diffM = (mat.getFullYear() - today.getFullYear()) * 12 + (mat.getMonth() - today.getMonth());
+            remainingMonths = Math.max(1, Math.min(480, diffM));
+          }
+        }
+
+        let scheduledPayment = monthlyInterest;
+        if (d.balance > 0) {
+          if (d.repayMethod === 'equal_pmt') {
+            if (monthlyRate <= 0) {
+              scheduledPayment = Math.round(d.balance / remainingMonths);
+            } else {
+              const pow = Math.pow(1 + monthlyRate, remainingMonths);
+              scheduledPayment = Math.round(d.balance * monthlyRate * pow / (pow - 1));
+            }
+          } else if (d.repayMethod === 'equal_prin') {
+            scheduledPayment = Math.round((d.balance / remainingMonths) + (d.balance * monthlyRate));
+          }
+        }
+
+        const utilPct = d.limitOrPrincipal > 0 ? Math.round((d.balance / d.limitOrPrincipal) * 100) : 0;
+        const remainingLimit = d.type === 'overdraft' ? Math.max(0, d.limitOrPrincipal - d.balance) : 0;
+
+        // Next payment day D-Day relative to today
+        const curDim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+        let dueYear = today.getFullYear();
+        let dueMonth = today.getMonth();
+        let dueDay = Math.min(d.paymentDay, curDim);
+        if (dueDay < today.getDate()) {
+          dueMonth += 1;
+          if (dueMonth > 11) { dueMonth = 0; dueYear += 1; }
+          const nextDim = new Date(dueYear, dueMonth + 1, 0).getDate();
+          dueDay = Math.min(d.paymentDay, nextDim);
+        }
+        const dueDateObj = new Date(dueYear, dueMonth, dueDay);
+        const daysUntil = Math.round((dueDateObj - today) / 86400000);
+        const dDayLabel = daysUntil === 0 ? 'D-Day' : `D-${Math.max(0, daysUntil)}`;
+        const dueDateStr = formatDateYMD(dueDateObj);
+
+        const momDelta = d.balance - (d.prevMonthBalance ?? d.balance);
+
+        return {
+          debt: d,
+          monthlyRate,
+          monthlyInterest,
+          daily30Interest,
+          remainingMonths,
+          scheduledPayment,
+          utilPct,
+          remainingLimit,
+          daysUntil,
+          dDayLabel,
+          dueDateStr,
+          momDelta,
+        };
+      }
+
+      function getDebtMonthlyTxStats(debt, refMonth = state.currentMonth) {
+        const d = normalizeDebtAccount(debt);
+        const ym = String(refMonth || state.currentMonth || '').slice(0, 7);
+        const allTxs = getActiveTransactionsArray();
+        const mapped = allTxs.filter(t => {
+          if (!t || !String(t.date || '').startsWith(ym)) return false;
+          if (t.debtId && t.debtId === d.id) return true;
+          if (d.mappedPaymentMethod && t.payment === d.mappedPaymentMethod) return true;
+          return false;
+        });
+
+        let drawSpend = 0;
+        let repayAmt = 0;
+        let interestPaid = 0;
+        mapped.forEach(t => {
+          const amt = Number(t.amount) || 0;
+          const isInt = /이자/.test(`${t.title || ''} ${t.memo || ''} ${t.category || ''}`);
+          if (isInt && t.type === 'expense') {
+            interestPaid += amt;
+          }
+          if (t.debtAction === 'repay' || (t.type === 'income' && t.debtAction !== 'draw')) {
+            repayAmt += amt;
+          } else if (t.debtAction === 'draw' || t.type === 'expense') {
+            drawSpend += amt;
+          }
+        });
+
+        return {
+          count: mapped.length,
+          drawSpend,
+          repayAmt,
+          interestPaid,
+          netChange: drawSpend - repayAmt,
+        };
+      }
+
+      function computeDebtPortfolioSummary() {
+        const debts = normalizeDebtsList(state.debts).filter(d => d.active !== false);
+        const metrics = debts.map(d => computeDebtMetrics(d));
+
+        let totalBalance = 0;
+        let totalPrevBalance = 0;
+        let overdraftLimit = 0;
+        let overdraftUsed = 0;
+        let totalMonthlyInterest = 0;
+        let totalOverdraftDaily30 = 0;
+        let totalScheduledPayment = 0;
+        let rateWeightedSum = 0;
+
+        metrics.forEach(m => {
+          const d = m.debt;
+          totalBalance += d.balance;
+          totalPrevBalance += d.prevMonthBalance;
+          totalMonthlyInterest += m.monthlyInterest;
+          totalScheduledPayment += m.scheduledPayment;
+          rateWeightedSum += d.balance * (d.annualRate || 0);
+          if (d.type === 'overdraft') {
+            overdraftLimit += d.limitOrPrincipal;
+            overdraftUsed += d.balance;
+            totalOverdraftDaily30 += m.daily30Interest;
+          }
+        });
+
+        const overdraftRemaining = Math.max(0, overdraftLimit - overdraftUsed);
+        const overdraftUtilPct = overdraftLimit > 0 ? Math.round((overdraftUsed / overdraftLimit) * 100) : 0;
+        const weightedAvgRate = totalBalance > 0 ? Math.round((rateWeightedSum / totalBalance) * 100) / 100 : 0;
+        const momDelta = totalBalance - totalPrevBalance;
+
+        const dueSorted = [...metrics].filter(m => m.debt.balance > 0).sort((a, b) => a.daysUntil - b.daysUntil);
+        const nextDue = dueSorted[0] || metrics[0] || null;
+        const activeWithBalance = debts.filter(d => d.balance > 0);
+        let avalancheBestId = '';
+        let snowballBestId = '';
+        if (activeWithBalance.length >= 2) {
+          avalancheBestId = [...activeWithBalance].sort((a, b) => (b.annualRate - a.annualRate) || (b.balance - a.balance))[0].id;
+          snowballBestId = [...activeWithBalance].sort((a, b) => (a.balance - b.balance) || (b.annualRate - a.annualRate))[0].id;
+        }
+
+        return {
+          debts,
+          metrics,
+          totalBalance,
+          totalPrevBalance,
+          momDelta,
+          overdraftLimit,
+          overdraftUsed,
+          overdraftRemaining,
+          overdraftUtilPct,
+          totalMonthlyInterest,
+          totalOverdraftDaily30,
+          totalScheduledPayment,
+          weightedAvgRate,
+          nextDue,
+          avalancheBestId,
+          snowballBestId,
+        };
+      }
+
+      function simulateDebtPayoff(rawDebts, extraMonthly = 0, strategy = 'avalanche', targetDebtId = 'all') {
+        const all = normalizeDebtsList(rawDebts).filter(d => d.active !== false && d.balance > 0);
+        const selected = (targetDebtId && targetDebtId !== 'all')
+          ? all.filter(d => d.id === targetDebtId)
+          : all;
+
+        const extra = Math.max(0, Math.round(Number(extraMonthly) || 0));
+        if (selected.length === 0) {
+          return { hasDebt: false, months: 0, totalInterest: 0, baseMonths: 0, baseInterest: 0, savedInterest: 0, hasPrincipalSchedule: false };
+        }
+
+        const runSim = (extraAmt) => {
+          const items = selected.map(d => {
+            const m = computeDebtMetrics(d);
+            const r = (d.annualRate || 0) / 100 / 12;
+            const minPrincipal = d.repayMethod === 'bullet' ? 0 : Math.max(0, m.scheduledPayment - Math.round(d.balance * r));
+            return {
+              id: d.id,
+              bal: d.balance,
+              r,
+              repayMethod: d.repayMethod,
+              basePayment: m.scheduledPayment,
+              hasAmortization: d.repayMethod !== 'bullet' && minPrincipal > 0,
+            };
+          });
+
+          const totalBaseBudget = items.reduce((s, it) => s + it.basePayment, 0) + extraAmt;
+          const totalInitialMonthlyInt = items.reduce((s, it) => s + (it.bal * it.r), 0);
+          const anyAmortizing = items.some(it => it.hasAmortization);
+          if (extraAmt === 0 && !anyAmortizing) {
+            return { paidOff: false, months: 0, totalInterest: Math.round(totalInitialMonthlyInt * 36), interestOnlyHorizon: 36 };
+          }
+
+          let month = 0;
+          let totalInterest = 0;
+          const maxMonths = 360;
+          while (month < maxMonths && items.some(it => it.bal > 0.5)) {
+            month++;
+            let budget = 0;
+            // Recompute freed base budgets into pool for snowball/avalanche rollover
+            budget = totalBaseBudget;
+
+            // 1) Pay interest + required minimum principal on active debts
+            const active = items.filter(it => it.bal > 0.5);
+            active.forEach(it => {
+              const intr = it.bal * it.r;
+              totalInterest += intr;
+              it._monthIntr = intr;
+              it.bal += intr;
+              const reqMin = it.hasAmortization ? Math.min(it.bal, Math.max(intr, it.basePayment)) : Math.min(it.bal, intr);
+              const paid = Math.min(it.bal, Math.min(budget, reqMin));
+              it.bal -= paid;
+              budget -= paid;
+            });
+
+            // 2) Direct remaining extra + freed snowball cashflow to priority queue
+            if (budget > 0.5) {
+              const ordered = items
+                .filter(it => it.bal > 0.5)
+                .sort((a, b) => strategy === 'snowball'
+                  ? (a.bal - b.bal) || (b.r - a.r)
+                  : (b.r - a.r) || (a.bal - b.bal));
+              for (const it of ordered) {
+                if (budget <= 0.5) break;
+                const extraPay = Math.min(it.bal, budget);
+                it.bal -= extraPay;
+                budget -= extraPay;
+              }
+            }
+          }
+
+          const paidOff = !items.some(it => it.bal > 1);
+          return { paidOff, months: month, totalInterest: Math.round(totalInterest), interestOnlyHorizon: month };
+        };
+
+        const baseRes = runSim(0);
+        const accelRes = runSim(extra);
+        const horizonForBullet = Math.max(36, accelRes.months || 36);
+        const baseIntComparable = baseRes.paidOff
+          ? baseRes.totalInterest
+          : Math.round(selected.reduce((s, d) => s + (d.balance * ((d.annualRate || 0) / 100 / 12)), 0) * horizonForBullet);
+
+        return {
+          hasDebt: true,
+          paidOff: accelRes.paidOff,
+          months: accelRes.months,
+          totalInterest: accelRes.totalInterest,
+          basePaidOff: baseRes.paidOff,
+          baseMonths: baseRes.months,
+          baseInterest: baseIntComparable,
+          horizonForBullet,
+          savedInterest: accelRes.paidOff ? Math.max(0, baseIntComparable - accelRes.totalInterest) : 0,
+        };
+      }
+
+      function populateDebtModalAccountSelects(linkedVal = '신한은행(급여통장)', mappedVal = '') {
+        const linkedSel = document.getElementById('debtLinkedAccount');
+        const mappedSel = document.getElementById('debtMappedPayment');
+        if (linkedSel) {
+          const ordered = [...KNOWN_PAYMENT_METHODS];
+          if (linkedVal && !ordered.includes(linkedVal)) ordered.unshift(linkedVal);
+          linkedSel.innerHTML = ordered.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+          linkedSel.value = linkedVal && ordered.includes(linkedVal) ? linkedVal : (ordered.includes('신한은행(급여통장)') ? '신한은행(급여통장)' : ordered[0]);
+        }
+        if (mappedSel) {
+          const orderedMap = ['', ...KNOWN_PAYMENT_METHODS];
+          if (mappedVal && !orderedMap.includes(mappedVal)) orderedMap.splice(1, 0, mappedVal);
+          mappedSel.innerHTML = orderedMap.map(p => `<option value="${escapeHtml(p)}">${p ? escapeHtml(p) : '미매핑 (수동 관리만)'}</option>`).join('');
+          mappedSel.value = mappedVal && orderedMap.includes(mappedVal) ? mappedVal : '';
+        }
+      }
+
+      function openDebtModal(debt = null, templatePreset = null) {
+        const modal = document.getElementById('debtModal');
+        if (!modal) return;
+        const normalized = debt ? normalizeDebtAccount(debt) : (templatePreset ? normalizeDebtAccount(templatePreset) : null);
+        const isEdit = Boolean(debt && debt.id);
+
+        document.getElementById('debtModalTitle').textContent = isEdit ? '부채 · 마이너스통장 수정' : '부채 · 마이너스통장 추가';
+        document.getElementById('debtEditId').value = isEdit ? normalized.id : '';
+        document.getElementById('debtName').value = normalized ? normalized.name : '';
+        document.getElementById('debtType').value = normalized ? normalized.type : 'overdraft';
+        const memSel = document.getElementById('debtMember');
+        if (memSel && memSel.options.length >= 3) {
+          memSel.options[1].textContent = getMemberLabel('husband');
+          memSel.options[2].textContent = getMemberLabel('wife');
+          memSel.value = normalized ? normalized.member : 'shared';
+        }
+        document.getElementById('debtLimitOrPrincipal').value = normalized && normalized.limitOrPrincipal > 0 ? String(normalized.limitOrPrincipal) : '';
+        document.getElementById('debtBalance').value = normalized ? String(normalized.balance) : '';
+        document.getElementById('debtPrevMonthBalance').value = isEdit && normalized ? String(normalized.prevMonthBalance) : '';
+        document.getElementById('debtAnnualRate').value = normalized && normalized.annualRate > 0 ? String(normalized.annualRate) : '';
+        document.getElementById('debtRateNote').value = normalized ? normalized.rateNote : '';
+        document.getElementById('debtRepayMethod').value = normalized ? normalized.repayMethod : 'bullet';
+        document.getElementById('debtPaymentDay').value = normalized ? String(normalized.paymentDay) : '25';
+        document.getElementById('debtMaturityDate').value = normalized ? normalized.maturityDate : '';
+        populateDebtModalAccountSelects(
+          normalized ? normalized.linkedAccount : '신한은행(급여통장)',
+          normalized ? normalized.mappedPaymentMethod : '신한은행(마이너스통장)'
+        );
+        document.getElementById('debtMemo').value = normalized ? normalized.memo : '';
+
+        const typeSel = document.getElementById('debtType');
+        const limitLbl = document.getElementById('debtLimitLabel');
+        if (typeSel && limitLbl) {
+          limitLbl.textContent = typeSel.value === 'overdraft' ? '총 한도 (원)' : '대출 원금 (원)';
+        }
+
+        modal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('debtName')?.focus(), 50);
+      }
+
+      function closeDebtModal() {
+        document.getElementById('debtModal')?.classList.add('hidden');
+      }
+
+      function setDebtAdjustModeUi(mode) {
+        const action = mode === 'draw' ? 'draw' : 'repay';
+        const input = document.getElementById('debtAdjustAction');
+        if (input) input.value = action;
+        document.querySelectorAll('.debt-adjust-mode-btn').forEach(btn => {
+          const active = btn.dataset.debtAdjustMode === action;
+          btn.className = active
+            ? 'debt-adjust-mode-btn py-2 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-xs'
+            : 'debt-adjust-mode-btn py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        });
+      }
+
+      function openDebtAdjustModal(debtId, initialMode = 'repay') {
+        const debt = (state.debts || []).find(d => d.id === debtId);
+        if (!debt) return;
+        const norm = normalizeDebtAccount(debt);
+        const modal = document.getElementById('debtAdjustModal');
+        if (!modal) return;
+
+        document.getElementById('debtAdjustId').value = norm.id;
+        document.getElementById('debtAdjustSubTitle').textContent = `${norm.name} · 현재 잔액 ${formatKRW(norm.balance)}`;
+        document.getElementById('debtAdjustAmount').value = '';
+        document.getElementById('debtAdjustDate').value = getLocalTodayStr();
+        document.getElementById('debtAdjustMemo').value = '';
+        document.getElementById('debtAdjustRecordTxCheck').checked = true;
+        document.getElementById('debtAdjustExcludeStatsCheck').checked = true;
+        document.getElementById('debtAdjustExcludeWrap')?.classList.remove('hidden');
+        setDebtAdjustModeUi(initialMode);
+        modal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('debtAdjustAmount')?.focus(), 50);
+      }
+
+      function closeDebtAdjustModal() {
+        document.getElementById('debtAdjustModal')?.classList.add('hidden');
+      }
+
+      function renderDashboardDebtSummary() {
+        const el = document.getElementById('dashboardDebtSummaryCard');
+        if (!el) return;
+        const summary = computeDebtPortfolioSummary();
+
+        if (summary.debts.length === 0) {
+          el.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 text-lg">🏦</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900">마이너스 통장 · 부채 통합 관리</div>
+                  <div class="text-xs text-slate-500 truncate">마통 한도·월 예상 이자·상환 시뮬레이션을 한눈에 관리해 보세요.</div>
+                </div>
+              </div>
+              <button type="button" data-action="go-debt-tab" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold whitespace-nowrap self-start sm:self-auto transition">계좌 등록하기 →</button>
+            </div>`;
+          return;
+        }
+
+        const momBadge = summary.momDelta === 0
+          ? '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold whitespace-nowrap">전월 동일</span>'
+          : summary.momDelta < 0
+            ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold num-tabular whitespace-nowrap">전월 대비 ▼ -${formatKRW(Math.abs(summary.momDelta))}</span>`
+            : `<span class="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold num-tabular whitespace-nowrap">전월 대비 ▲ +${formatKRW(summary.momDelta)}</span>`;
+
+        const utilBarCls = summary.overdraftUtilPct >= 85
+          ? 'bg-rose-500'
+          : summary.overdraftUtilPct >= 70
+            ? 'bg-amber-500'
+            : 'bg-indigo-600';
+        const utilBadgeCls = summary.overdraftUtilPct >= 85
+          ? 'bg-rose-100 text-rose-700'
+          : summary.overdraftUtilPct >= 70
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-indigo-50 text-indigo-700';
+
+        const duePill = summary.nextDue
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold num-tabular whitespace-nowrap ${summary.nextDue.daysUntil <= 3 ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-700'}">다음 납부 ${escapeHtml(summary.nextDue.dDayLabel)} (${escapeHtml(summary.nextDue.debt.name)})</span>`
+          : '';
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
+                <span>🏦</span>
+                <span>마통 · 부채 현황 요약</span>
+              </h2>
+              ${momBadge}
+              ${duePill}
+            </div>
+            <button type="button" data-action="go-debt-tab" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap">상세 · 시뮬레이터 →</button>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-[11px] text-slate-500">총 부채 잔액 (${summary.debts.length}개)</div>
+              <div class="text-base sm:text-lg font-extrabold text-slate-900 num-tabular mt-0.5">${formatKRW(summary.totalBalance)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="flex items-center justify-between gap-1 text-[11px] text-slate-500">
+                <span>마통 잔여 한도</span>
+                ${summary.overdraftLimit > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular ${utilBadgeCls}">${summary.overdraftUtilPct}% 사용</span>` : ''}
+              </div>
+              <div class="text-base sm:text-lg font-extrabold text-indigo-700 num-tabular mt-0.5">${summary.overdraftLimit > 0 ? formatKRW(summary.overdraftRemaining) : '미등록'}</div>
+              ${summary.overdraftLimit > 0 ? `<div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1.5"><div class="h-full ${utilBarCls} rounded-full transition-all" style="width:${Math.min(100, summary.overdraftUtilPct)}%"></div></div>` : ''}
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-[11px] text-slate-500">예상 월 이자 · 평균 금리</div>
+              <div class="text-base sm:text-lg font-extrabold text-rose-600 num-tabular mt-0.5">${formatKRW(summary.totalMonthlyInterest)}</div>
+              <div class="text-[10px] text-slate-400 num-tabular mt-0.5">가중평균 연 ${summary.weightedAvgRate.toFixed(2)}%</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-[11px] text-slate-500">월 예상 납부 합계</div>
+              <div class="text-base sm:text-lg font-extrabold text-slate-900 num-tabular mt-0.5">${formatKRW(summary.totalScheduledPayment)}</div>
+              <div class="text-[10px] text-slate-400 truncate mt-0.5">${summary.nextDue ? `매월 ${summary.nextDue.debt.paymentDay}일 납부 예정` : ''}</div>
+            </div>
+          </div>`;
+      }
+
+      function renderDebtSimulator() {
+        const selectEl = document.getElementById('debtSimTargetSelect');
+        const outEl = document.getElementById('debtSimulatorOutput');
+        const pillEl = document.getElementById('debtStrategyPill');
+        const extraInput = document.getElementById('debtSimExtraInput');
+        if (!selectEl || !outEl) return;
+
+        const activeDebts = normalizeDebtsList(state.debts).filter(d => d.active !== false && d.balance > 0);
+        const prevChoice = selectEl.value || 'all:avalanche';
+        const optionsHtml = [
+          '<option value="all:avalanche">전체 부채 · 눈사태 전략 (고금리 우선)</option>',
+          '<option value="all:snowball">전체 부채 · 눈덩이 전략 (잔액 적은 순)</option>',
+          ...activeDebts.map(d => `<option value="${escapeHtml(d.id)}:avalanche">개별: ${escapeHtml(d.name)} (${d.annualRate}% · ${formatKRW(d.balance)})</option>`),
+        ];
+        selectEl.innerHTML = optionsHtml.join('');
+        if (Array.from(selectEl.options).some(o => o.value === prevChoice)) {
+          selectEl.value = prevChoice;
+        }
+
+        const [targetId, strategy] = (selectEl.value || 'all:avalanche').split(':');
+        const extraVal = Math.max(0, parseInt(extraInput?.value, 10) || 0);
+        if (pillEl) {
+          pillEl.textContent = strategy === 'snowball' ? '❄️ 잔액 작은 순으로 빠르게 완납' : '🔥 금리 높은 순으로 총 이자 최소화';
+        }
+
+        if (activeDebts.length === 0) {
+          outEl.innerHTML = '<div class="p-3.5 rounded-xl bg-slate-50 text-xs text-slate-500 text-center">잔액이 있는 부채 계좌를 추가하면 상환 시뮬레이션이 자동으로 계산됩니다.</div>';
+          return;
+        }
+
+        const sim = simulateDebtPayoff(activeDebts, extraVal, strategy, targetId);
+        const avalSim = simulateDebtPayoff(activeDebts, extraVal, 'avalanche', 'all');
+        const snowSim = simulateDebtPayoff(activeDebts, extraVal, 'snowball', 'all');
+        const betterStrategyTip = (activeDebts.length >= 2 && extraVal > 0 && avalSim.paidOff && snowSim.paidOff)
+          ? (avalSim.totalInterest <= snowSim.totalInterest
+            ? `💡 <strong>고금리 우선(눈사태)</strong> 방식이 눈덩이 방식보다 이자를 <strong>${formatKRW(Math.max(0, snowSim.totalInterest - avalSim.totalInterest))}</strong> 더 아낄 수 있어요.`
+            : `💡 두 전략의 총 이자 차이가 크지 않아 <strong>소액 우선(눈덩이)</strong>으로 성취감을 먼저 높이는 것도 좋아요.`)
+          : '💡 매달 여유 자금을 조금씩 더해 상환하면 이자 복리 부담이 빠르게 줄어듭니다.';
+
+        if (!sim.paidOff && extraVal === 0 && !sim.basePaidOff) {
+          outEl.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900">
+              만기일시상환·마이너스통장은 원금 상환 없이 이자만 납부됩니다. 위에서 <strong>월 추가 상환액</strong>을 설정해 완납 기간과 이자 절감액을 확인해 보세요.
+            </div>`;
+          return;
+        }
+
+        const baseLabel = sim.basePaidOff
+          ? `${sim.baseMonths}개월 (${formatKRW(sim.baseInterest)} 이자)`
+          : `이자만 납부 (${sim.horizonForBullet}개월 기준 ${formatKRW(sim.baseInterest)})`;
+        const accelLabel = sim.paidOff
+          ? `${sim.months}개월 (${Math.floor(sim.months / 12) > 0 ? `${Math.floor(sim.months / 12)}년 ` : ''}${sim.months % 12}개월)`
+          : '30년 이상';
+        const monthSavedBadge = (sim.basePaidOff && sim.paidOff && sim.baseMonths > sim.months)
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">-${sim.baseMonths - sim.months}개월 단축</span>`
+          : '';
+
+        outEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-medium text-indigo-800">예상 완납 기간</span>
+                ${monthSavedBadge}
+              </div>
+              <div class="text-base sm:text-lg font-extrabold text-indigo-700 num-tabular mt-1">${accelLabel}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5 num-tabular">기본: ${baseLabel}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+              <div class="text-[11px] font-medium text-emerald-800">예상 절감 이자</div>
+              <div class="text-base sm:text-lg font-extrabold text-emerald-700 num-tabular mt-1">${formatKRW(sim.savedInterest)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5 num-tabular">${sim.basePaidOff ? '기존 상환 대비' : `${sim.horizonForBullet}개월 단순 이자 대비`}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="text-[11px] font-medium text-slate-600">완납까지 예상 총 이자</div>
+              <div class="text-base sm:text-lg font-extrabold text-slate-900 num-tabular mt-1">${formatKRW(sim.totalInterest)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5 num-tabular">월 추가 상환 +${formatKRW(extraVal)} 적용</div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">${betterStrategyTip}</div>`;
+      }
+
+      function renderDebtView() {
+        const subtab = ['overview', 'fixed', 'debt'].includes(state.budgetSubTab) ? state.budgetSubTab : 'overview';
+        const summary = computeDebtPortfolioSummary();
+
+        // Update subtab badge cleanly from any Budget subtab
+        const badgeEl = document.getElementById('debtSubtabBadge');
+        if (badgeEl) {
+          if (summary.debts.length === 0) {
+            badgeEl.classList.add('hidden');
+          } else if (summary.nextDue && summary.nextDue.daysUntil <= 3) {
+            badgeEl.classList.remove('hidden');
+            badgeEl.className = subtab === 'debt'
+              ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-rose-100 text-rose-700'
+              : 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-rose-500 text-white';
+            badgeEl.textContent = summary.nextDue.dDayLabel;
+          } else {
+            badgeEl.classList.remove('hidden');
+            badgeEl.className = subtab === 'debt'
+              ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-white/20 text-white'
+              : 'px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular bg-indigo-50 text-indigo-700';
+            badgeEl.textContent = `${summary.debts.length}`;
+          }
+        }
+
+        const monthPill = document.getElementById('debtMonthPill');
+        if (monthPill) {
+          const [y, m] = String(state.currentMonth || '').split('-');
+          monthPill.textContent = (y && m) ? `${y}년 ${Number(m)}월 연동` : state.currentMonth;
+        }
+
+        const summaryEl = document.getElementById('debtSummaryCards');
+        const listEl = document.getElementById('debtAccountsList');
+        const histEl = document.getElementById('debtHistoryList');
+        if (!summaryEl || !listEl) return;
+
+        // 4 Top Summary Cards
+        const momBadge = summary.momDelta === 0
+          ? '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">전월 동일</span>'
+          : summary.momDelta < 0
+            ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold num-tabular">▼ -${formatKRW(Math.abs(summary.momDelta))}</span>`
+            : `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold num-tabular">▲ +${formatKRW(summary.momDelta)}</span>`;
+
+        const utilBarCls = summary.overdraftUtilPct >= 85
+          ? 'bg-rose-500'
+          : summary.overdraftUtilPct >= 70
+            ? 'bg-amber-500'
+            : 'bg-indigo-600';
+        const utilTextCls = summary.overdraftUtilPct >= 85
+          ? 'text-rose-600'
+          : summary.overdraftUtilPct >= 70
+            ? 'text-amber-600'
+            : 'text-indigo-700';
+
+        summaryEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-medium text-slate-500">총 부채 잔액</span>
+              ${summary.debts.length > 0 ? momBadge : ''}
+            </div>
+            <div class="text-lg font-extrabold text-slate-900 num-tabular">${formatKRW(summary.totalBalance)}</div>
+            <div class="text-[11px] text-slate-400 num-tabular">활성 계좌 ${summary.debts.length}개</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-medium text-slate-500">마통 한도 · 사용률</span>
+              ${summary.overdraftLimit > 0 ? `<span class="text-[11px] font-bold num-tabular ${utilTextCls}">${summary.overdraftUtilPct}%${summary.overdraftUtilPct >= 85 ? ' 경고' : (summary.overdraftUtilPct >= 70 ? ' 주의' : '')}</span>` : ''}
+            </div>
+            <div class="text-lg font-extrabold text-indigo-700 num-tabular">${summary.overdraftLimit > 0 ? formatKRW(summary.overdraftRemaining) : '마통 미등록'}</div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full ${utilBarCls} rounded-full transition-all" style="width:${Math.min(100, summary.overdraftUtilPct)}%"></div>
+            </div>
+            <div class="text-[10px] text-slate-400 num-tabular">${summary.overdraftLimit > 0 ? `총 한도 ${formatKRW(summary.overdraftLimit)} · 사용 ${formatKRW(summary.overdraftUsed)}` : '마이너스통장 추가 시 한도 게이지 표시'}</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div class="text-[11px] font-medium text-slate-500">예상 월 이자 · 평균 금리</div>
+            <div class="text-lg font-extrabold text-rose-600 num-tabular">${formatKRW(summary.totalMonthlyInterest)}</div>
+            <div class="text-[10px] text-slate-400 num-tabular">가중평균 연 ${summary.weightedAvgRate.toFixed(2)}%${summary.totalOverdraftDaily30 > 0 ? ` · 마통 일할(30일) ${formatKRW(summary.totalOverdraftDaily30)}` : ''}</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-medium text-slate-500">다음 납부일 · 예상 납부액</span>
+              ${summary.nextDue ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold num-tabular ${summary.nextDue.daysUntil <= 3 ? 'bg-rose-500 text-white' : 'bg-indigo-100 text-indigo-700'}">${escapeHtml(summary.nextDue.dDayLabel)}</span>` : ''}
+            </div>
+            <div class="text-lg font-extrabold text-slate-900 num-tabular">${formatKRW(summary.totalScheduledPayment)}</div>
+            <div class="text-[10px] text-slate-400 truncate">${summary.nextDue ? `${escapeHtml(summary.nextDue.debt.name)} · 매월 ${summary.nextDue.debt.paymentDay}일` : '납부 예정 없음'}</div>
+          </div>`;
+
+        // Empty State + Onboarding Guide
+        const allDebts = normalizeDebtsList(state.debts);
+        if (allDebts.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-sm text-center space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-2xl">🏦</div>
+              <div class="space-y-1">
+                <h3 class="text-base font-bold text-slate-900">등록된 마이너스 통장 · 부채가 아직 없어요</h3>
+                <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">마이너스 통장 한도 관리부터 대출 월 이자, 원탭 상환·추가사용, 거래내역 이중집계 방지까지 한 번에 관리할 수 있어요.</p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button type="button" data-action="add-debt-template" data-template="overdraft" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">+ 마이너스통장 등록 가이드</button>
+                <button type="button" data-action="add-debt-template" data-template="credit" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">+ 일반 대출·할부 등록 가이드</button>
+              </div>
+            </div>`;
+        } else {
+          listEl.innerHTML = allDebts.map(d => {
+            const m = computeDebtMetrics(d);
+            const txStats = getDebtMonthlyTxStats(d, state.currentMonth);
+            const typeMeta = DEBT_TYPE_META[d.type] || DEBT_TYPE_META.other;
+            const repayLabel = DEBT_REPAY_META[d.repayMethod] || '만기일시상환';
+            const isOverdraft = d.type === 'overdraft';
+            const barCls = m.utilPct >= 85 ? 'bg-rose-500' : m.utilPct >= 70 ? 'bg-amber-500' : 'bg-indigo-600';
+            const isAvalancheBest = summary.avalancheBestId && summary.avalancheBestId === d.id;
+            const isSnowballBest = summary.snowballBestId && summary.snowballBestId === d.id;
+
+            const priorityBadges = [];
+            if (isAvalancheBest) {
+              priorityBadges.push('<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">🔥 고금리 우선(눈사태)</span>');
+            }
+            if (isSnowballBest) {
+              priorityBadges.push('<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">❄️ 소액 우선(눈덩이)</span>');
+            }
+
+            const dDayCls = m.daysUntil <= 3
+              ? 'bg-rose-100 text-rose-700 border border-rose-200'
+              : 'bg-slate-100 text-slate-700 border border-slate-200';
+
+            const netChangeBadge = txStats.netChange === 0
+              ? '<span class="text-slate-400">순변동 0원</span>'
+              : txStats.netChange > 0
+                ? `<span class="text-rose-600 font-semibold">이번 달 ▲ +${formatKRW(txStats.netChange)}</span>`
+                : `<span class="text-emerald-600 font-semibold">이번 달 ▼ -${formatKRW(Math.abs(txStats.netChange))}</span>`;
+
+            return `
+              <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3 fintech-card" data-debt-card="${escapeHtml(d.id)}">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${typeMeta.badgeCls}">${escapeHtml(typeMeta.label)}</span>
+                      <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${getMemberBadgeClass(d.member)}">${escapeHtml(getMemberLabel(d.member))}</span>
+                      <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold num-tabular ${dDayCls}">납부 ${escapeHtml(m.dDayLabel)} (매월 ${d.paymentDay}일)</span>
+                      ${priorityBadges.join('')}
+                    </div>
+                    <div class="text-base font-bold text-slate-900 truncate">${escapeHtml(d.name)}</div>
+                    <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 num-tabular">
+                      <span>연 <strong>${d.annualRate.toFixed(2)}%</strong>${d.rateNote ? ` (${escapeHtml(d.rateNote)})` : ''}</span>
+                      <span>·</span>
+                      <span>${escapeHtml(repayLabel)}</span>
+                      ${d.maturityDate ? `<span>· 만기 ${escapeHtml(d.maturityDate)}</span>` : ''}
+                      ${d.linkedAccount ? `<span>· 출금 ${escapeHtml(d.linkedAccount)}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="sm:text-right shrink-0">
+                    <div class="text-[11px] text-slate-400">${isOverdraft ? '현재 사용액' : '남은 부채 잔액'}</div>
+                    <div class="text-lg sm:text-xl font-extrabold text-slate-900 num-tabular">${formatKRW(d.balance)}</div>
+                    ${d.limitOrPrincipal > 0 ? `<div class="text-[11px] text-slate-500 num-tabular">${escapeHtml(typeMeta.limitLabel)} ${formatKRW(d.limitOrPrincipal)} (${m.utilPct}%)</div>` : ''}
+                  </div>
+                </div>
+
+                ${d.limitOrPrincipal > 0 ? `
+                <div class="space-y-1">
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${barCls} rounded-full transition-all duration-300" style="width:${Math.min(100, m.utilPct)}%"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-500 num-tabular">
+                    <span>${isOverdraft ? `잔여 한도 ${formatKRW(m.remainingLimit)}` : `상환 진행 ${Math.max(0, 100 - m.utilPct)}%`}</span>
+                    <span>예상 월 이자 ${formatKRW(m.monthlyInterest)}${isOverdraft ? ` (일할 30일 ${formatKRW(m.daily30Interest)})` : ` · 월 납부 ${formatKRW(m.scheduledPayment)}`}</span>
+                  </div>
+                </div>` : ''}
+
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 num-tabular">
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                    <span>거래 연동(${escapeHtml(d.mappedPaymentMethod || '미매핑')}):</span>
+                    ${netChangeBadge}
+                    <span>· 누적 납부이자 <strong>${formatKRW(txStats.interestPaid)}</strong></span>
+                  </div>
+                  ${d.memo ? `<span class="text-slate-400 truncate max-w-[200px]">${escapeHtml(d.memo)}</span>` : ''}
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" data-action="debt-repay" data-id="${escapeHtml(d.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">+ 상환</button>
+                    <button type="button" data-action="debt-draw" data-id="${escapeHtml(d.id)}" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold transition">+ 추가 사용</button>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-action="edit-debt" data-id="${escapeHtml(d.id)}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 transition">수정</button>
+                    <button type="button" data-action="delete-debt" data-id="${escapeHtml(d.id)}" class="px-2.5 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-medium text-rose-600 transition">삭제</button>
+                  </div>
+                </div>
+              </div>`;
+          }).join('');
+        }
+
+        renderDebtSimulator();
+
+        if (histEl) {
+          const hist = normalizeDebtHistoryList(state.debtHistory).slice(0, 12);
+          histEl.innerHTML = hist.length === 0
+            ? '<div class="py-4 text-center text-xs text-slate-400">아직 상환 또는 추가 사용 기록이 없습니다.</div>'
+            : hist.map(h => {
+              const isRepay = h.action === 'repay';
+              return `
+                <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-800 truncate">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold mr-1 ${isRepay ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isRepay ? '상환' : '추가사용'}</span>
+                      ${escapeHtml(h.debtName || '부채')}
+                    </div>
+                    <div class="text-[11px] text-slate-400 num-tabular mt-0.5">${escapeHtml(h.date)} · ${formatKRW(h.prevBalance)} → ${formatKRW(h.nextBalance)}${h.note ? ` · ${escapeHtml(h.note)}` : ''}</div>
+                  </div>
+                  <div class="font-bold num-tabular shrink-0 ${isRepay ? 'text-emerald-600' : 'text-rose-600'}">${isRepay ? '-' : '+'}${formatKRW(h.amount)}</div>
+                </div>`;
+            }).join('');
         }
       }
 
@@ -8047,6 +9205,7 @@ function doPost(e) {
           try { renderWeeklyDigestAndAnomalies(); } catch (_) {}
           try { renderDashboard(); } catch (_) {}
           try { renderDashboardCardSummary(); } catch (_) {}
+          try { renderDashboardDebtSummary(); } catch (_) {}
           try { renderCharts(getMonthTransactions(false)); } catch (_) {}
           try { renderCardBenefits(); } catch (_) {}
           try { renderCalendarView(); } catch (_) {}
@@ -8089,6 +9248,7 @@ function doPost(e) {
         safe('weeklyDigest', () => renderWeeklyDigestAndAnomalies());
         safe('dashboard', () => renderDashboard());
         safe('cardSummary', () => renderDashboardCardSummary());
+        safe('debtSummary', () => renderDashboardDebtSummary());
         safe('installments', () => renderInstallmentAndRecurring());
         safe('cardReco', () => renderCardRecommender());
         safe('cardBenefits', () => renderCardBenefits());
@@ -8479,11 +9639,12 @@ function doPost(e) {
           });
         });
 
-        // Budget Subtabs (예산·목표 / 고정지출)
+        // Budget Subtabs (예산·목표 / 고정지출 / 부채·마통)
         document.querySelectorAll('[data-budget-subtab]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeTab = 'budget';
-            state.budgetSubTab = btn.dataset.budgetSubtab === 'fixed' ? 'fixed' : 'overview';
+            const nextSub = btn.dataset.budgetSubtab;
+            state.budgetSubTab = ['overview', 'fixed', 'debt'].includes(nextSub) ? nextSub : 'overview';
             saveState(true);
             renderHeaderAndNav();
             renderBudgetView();
@@ -10227,6 +11388,262 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             : '원본 가맹점명을 그대로 표시합니다.');
         });
 
+        document.getElementById('toggleExcludeDebtStatsBtn')?.addEventListener('click', () => {
+          state.excludeDebtTransferFromStats = state.excludeDebtTransferFromStats === false ? true : false;
+          saveState(true);
+          renderAll(true);
+          scheduleChartAndLabelRefresh();
+          showToast(state.excludeDebtTransferFromStats
+            ? '🛡️ 부채 상환·대출 인출 이체를 월 지출/수입 합계에서 제외합니다.'
+            : '부채 상환·대출 인출 이체도 월 지출/수입 합계에 포함합니다.');
+        });
+
+        // Debt & Overdraft Management Event Handlers
+        document.getElementById('dashboardDebtSummaryCard')?.addEventListener('click', (e) => {
+          if (e.target.closest('[data-action="go-debt-tab"]')) {
+            state.activeTab = 'budget';
+            state.budgetSubTab = 'debt';
+            saveState(true);
+            renderAll(false);
+          }
+        });
+
+        document.getElementById('openDebtModalBtn')?.addEventListener('click', () => openDebtModal());
+        document.getElementById('closeDebtModalBtn')?.addEventListener('click', closeDebtModal);
+        document.getElementById('cancelDebtModalBtn')?.addEventListener('click', closeDebtModal);
+
+        document.getElementById('debtType')?.addEventListener('change', (e) => {
+          const limitLbl = document.getElementById('debtLimitLabel');
+          if (limitLbl) limitLbl.textContent = e.target.value === 'overdraft' ? '총 한도 (원)' : '대출 원금 (원)';
+          const repaySel = document.getElementById('debtRepayMethod');
+          if (repaySel && !document.getElementById('debtEditId')?.value) {
+            repaySel.value = e.target.value === 'overdraft' ? 'bullet' : 'equal_pmt';
+          }
+        });
+
+        document.getElementById('debtForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('debtEditId').value;
+          const prevRaw = document.getElementById('debtPrevMonthBalance').value;
+          const balanceVal = parseSafeAmount(document.getElementById('debtBalance').value);
+          const draft = normalizeDebtAccount({
+            id: editId || ('d_' + Date.now()),
+            name: document.getElementById('debtName').value.trim(),
+            type: document.getElementById('debtType').value,
+            member: document.getElementById('debtMember').value,
+            limitOrPrincipal: document.getElementById('debtLimitOrPrincipal').value,
+            balance: balanceVal,
+            prevMonthBalance: prevRaw !== '' ? prevRaw : balanceVal,
+            annualRate: document.getElementById('debtAnnualRate').value,
+            rateNote: document.getElementById('debtRateNote').value.trim(),
+            repayMethod: document.getElementById('debtRepayMethod').value,
+            paymentDay: document.getElementById('debtPaymentDay').value,
+            maturityDate: document.getElementById('debtMaturityDate').value,
+            linkedAccount: document.getElementById('debtLinkedAccount').value,
+            mappedPaymentMethod: document.getElementById('debtMappedPayment').value,
+            memo: document.getElementById('debtMemo').value.trim(),
+            active: true,
+            updatedAt: new Date().toISOString(),
+          });
+
+          if (!Array.isArray(state.debts)) state.debts = [];
+          const existingIdx = editId ? state.debts.findIndex(d => d.id === editId) : -1;
+          if (existingIdx >= 0) {
+            state.debts[existingIdx] = draft;
+          } else {
+            state.debts.unshift(draft);
+          }
+          saveState();
+          closeDebtModal();
+          renderAll(false);
+          showToast(existingIdx >= 0 ? `'${draft.name}' 정보가 수정되었습니다.` : `'${draft.name}' 부채 계좌가 추가되었습니다.`, 'emerald');
+        });
+
+        document.getElementById('debtAccountsList')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+
+          if (action === 'add-debt-template') {
+            const tpl = btn.dataset.template === 'credit'
+              ? { name: '신용·생활 대출', type: 'credit', repayMethod: 'equal_pmt', annualRate: 4.8, balance: 0, limitOrPrincipal: 0, mappedPaymentMethod: '' }
+              : { name: '생활 비상금 마이너스통장', type: 'overdraft', repayMethod: 'bullet', annualRate: 4.5, balance: 0, limitOrPrincipal: 0, mappedPaymentMethod: '신한은행(마이너스통장)' };
+            openDebtModal(null, tpl);
+            return;
+          }
+
+          if (action === 'debt-repay') { openDebtAdjustModal(id, 'repay'); return; }
+          if (action === 'debt-draw') { openDebtAdjustModal(id, 'draw'); return; }
+
+          const target = (state.debts || []).find(d => d.id === id);
+          if (!target) return;
+
+          if (action === 'edit-debt') {
+            openDebtModal(target);
+            return;
+          }
+
+          if (action === 'delete-debt') {
+            const idx = state.debts.findIndex(d => d.id === id);
+            if (idx < 0) return;
+            const removed = state.debts.splice(idx, 1)[0];
+            saveState();
+            renderAll(false);
+            showUndoToast(`'${removed.name}' 계좌를 삭제했어요.`, () => {
+              if (!Array.isArray(state.debts)) state.debts = [];
+              if (!state.debts.some(d => d.id === removed.id)) {
+                state.debts.splice(Math.min(idx, state.debts.length), 0, removed);
+                saveState();
+                renderAll(false);
+                showToast(`'${removed.name}' 계좌를 복원했어요.`);
+              }
+            });
+          }
+        });
+
+        document.getElementById('closeDebtAdjustModalBtn')?.addEventListener('click', closeDebtAdjustModal);
+        document.getElementById('cancelDebtAdjustModalBtn')?.addEventListener('click', closeDebtAdjustModal);
+        document.querySelectorAll('.debt-adjust-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => setDebtAdjustModeUi(btn.dataset.debtAdjustMode));
+        });
+        document.querySelectorAll('.debt-adj-amt-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const amtEl = document.getElementById('debtAdjustAmount');
+            if (!amtEl) return;
+            const cur = parseInt(amtEl.value, 10) || 0;
+            amtEl.value = String(cur + (parseInt(btn.dataset.debtAdjAmt, 10) || 0));
+          });
+        });
+        document.getElementById('debtAdjFullBalanceBtn')?.addEventListener('click', () => {
+          const id = document.getElementById('debtAdjustId')?.value;
+          const debt = (state.debts || []).find(d => d.id === id);
+          if (debt) {
+            document.getElementById('debtAdjustAmount').value = String(parseSafeAmount(debt.balance));
+          }
+        });
+        document.getElementById('debtAdjustRecordTxCheck')?.addEventListener('change', (e) => {
+          document.getElementById('debtAdjustExcludeWrap')?.classList.toggle('hidden', !e.target.checked);
+        });
+
+        document.getElementById('debtAdjustForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const debtId = document.getElementById('debtAdjustId').value;
+          const action = document.getElementById('debtAdjustAction').value === 'draw' ? 'draw' : 'repay';
+          const amount = Math.max(1, parseInt(document.getElementById('debtAdjustAmount').value, 10) || 0);
+          const dateStr = document.getElementById('debtAdjustDate').value || getLocalTodayStr();
+          const note = document.getElementById('debtAdjustMemo').value.trim();
+          const recordTx = Boolean(document.getElementById('debtAdjustRecordTxCheck')?.checked);
+          const excludeFromStats = Boolean(document.getElementById('debtAdjustExcludeStatsCheck')?.checked);
+
+          const debtIdx = (state.debts || []).findIndex(d => d.id === debtId);
+          if (debtIdx < 0 || amount <= 0) return;
+          const debt = normalizeDebtAccount(state.debts[debtIdx]);
+          const prevBalance = debt.balance;
+          const nextBalance = action === 'repay'
+            ? Math.max(0, prevBalance - amount)
+            : prevBalance + amount;
+
+          debt.balance = nextBalance;
+          debt.updatedAt = new Date().toISOString();
+          state.debts[debtIdx] = debt;
+
+          const stamp = Date.now();
+          let linkedTxId = '';
+          const targetMode = isSalonMode() ? 'salon' : 'home';
+          if (recordTx) {
+            linkedTxId = `t${stamp}_debt_${action}`;
+            const txArr = getTransactionsArrayByLedgerMode(targetMode);
+            txArr.unshift({
+              id: linkedTxId,
+              date: dateStr,
+              time: getLocalNowTimeStr(),
+              type: action === 'repay' ? 'expense' : 'income',
+              amount,
+              title: action === 'repay' ? `[부채상환] ${debt.name}` : `[대출인출] ${debt.name}`,
+              category: action === 'repay' ? '기타' : '기타 수입',
+              member: debt.member,
+              payment: action === 'repay' ? debt.linkedAccount : (debt.mappedPaymentMethod || debt.linkedAccount),
+              splitShared: debt.member === 'shared',
+              memo: note ? `${action === 'repay' ? '부채 상환' : '추가 사용'} · ${note}` : (action === 'repay' ? '부채 상환' : '추가 사용'),
+              debtId: debt.id,
+              debtAction: action,
+              excludeFromStats,
+            });
+          }
+
+          if (!Array.isArray(state.debtHistory)) state.debtHistory = [];
+          const histId = `dh_${stamp}`;
+          state.debtHistory.unshift(normalizeDebtHistoryEntry({
+            id: histId,
+            debtId: debt.id,
+            debtName: debt.name,
+            action,
+            amount,
+            prevBalance,
+            nextBalance,
+            date: dateStr,
+            txId: linkedTxId,
+            linkedTxRecorded: recordTx,
+            note,
+          }));
+          state.debtHistory = state.debtHistory.slice(0, 300);
+
+          saveState();
+          closeDebtAdjustModal();
+          renderAll(true);
+          scheduleChartAndLabelRefresh();
+
+          const verb = action === 'repay' ? '상환' : '추가 사용';
+          showUndoToast(`🏦 '${debt.name}' ${formatKRW(amount)} ${verb} 반영! (잔액 ${formatKRW(nextBalance)})`, () => {
+            const idx = (state.debts || []).findIndex(d => d.id === debt.id);
+            if (idx >= 0) {
+              state.debts[idx].balance = prevBalance;
+              state.debts[idx].updatedAt = new Date().toISOString();
+            }
+            if (Array.isArray(state.debtHistory)) {
+              const hIdx = state.debtHistory.findIndex(h => h.id === histId);
+              if (hIdx >= 0) state.debtHistory.splice(hIdx, 1);
+            }
+            if (linkedTxId) {
+              const arr = getTransactionsArrayByLedgerMode(targetMode);
+              const tIdx = arr.findIndex(t => t.id === linkedTxId);
+              if (tIdx >= 0) {
+                const removed = arr.splice(tIdx, 1)[0];
+                if (targetMode !== 'salon' && removed) markTxDeletedLocally(removed);
+              }
+            }
+            saveState();
+            renderAll(true);
+            scheduleChartAndLabelRefresh();
+            showToast(`'${debt.name}' ${verb} 기록을 되돌렸어요.`);
+          });
+        });
+
+        // Simulator Live Controls
+        document.getElementById('debtSimTargetSelect')?.addEventListener('change', renderDebtSimulator);
+        document.getElementById('debtSimExtraRange')?.addEventListener('input', (e) => {
+          const inp = document.getElementById('debtSimExtraInput');
+          if (inp) inp.value = e.target.value;
+          renderDebtSimulator();
+        });
+        document.getElementById('debtSimExtraInput')?.addEventListener('input', (e) => {
+          const range = document.getElementById('debtSimExtraRange');
+          const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+          if (range) range.value = String(Math.min(5000000, val));
+          renderDebtSimulator();
+        });
+        document.querySelectorAll('.debt-sim-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const val = btn.dataset.debtSimAmt || '0';
+            const inp = document.getElementById('debtSimExtraInput');
+            const range = document.getElementById('debtSimExtraRange');
+            if (inp) inp.value = val;
+            if (range) range.value = String(Math.min(5000000, parseInt(val, 10) || 0));
+            renderDebtSimulator();
+          });
+        });
+
         // Add/Edit Tx Modal
         document.getElementById('openAddModalBtn').addEventListener('click', () => openTxModal());
         document.getElementById('mobileAddBtn').addEventListener('click', () => openTxModal());
@@ -10903,6 +12320,9 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             customCategories: state.customCategories,
             fixedExpenses: state.fixedExpenses,
             goals: state.goals,
+            debts: state.debts,
+            debtHistory: state.debtHistory,
+            excludeDebtTransferFromStats: state.excludeDebtTransferFromStats !== false,
             favorites: state.favorites,
             rules: state.rules,
             appsScriptUrl: state.appsScriptUrl,
@@ -10928,7 +12348,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             try {
               const p = JSON.parse(reader.result);
               if (!p || typeof p !== 'object') throw new Error('invalid');
-              const keys = ['profile', 'coupleDDay', 'settlementRatio', 'budgets', 'cardBenefits', 'customCategories', 'fixedExpenses', 'goals', 'favorites', 'rules', 'darkMode', 'privacyMode'];
+              const keys = ['profile', 'coupleDDay', 'settlementRatio', 'budgets', 'cardBenefits', 'customCategories', 'fixedExpenses', 'goals', 'debts', 'debtHistory', 'excludeDebtTransferFromStats', 'favorites', 'rules', 'darkMode', 'privacyMode'];
               keys.forEach(k => {
                 if (p[k] !== undefined && p[k] !== null) state[k] = p[k];
               });
