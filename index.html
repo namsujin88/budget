@@ -952,6 +952,7 @@
               <option value="우리카드(넥센타이어)">우리카드(넥센타이어)</option>
               <option value="신한은행(급여통장)">신한은행(급여통장)</option>
               <option value="신한은행(마이너스통장)">신한은행(마이너스통장)</option>
+              <option value="우리은행(주담대)">우리은행(주담대)</option>
             </select>
             <button type="submit" class="col-span-12 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-1.5 transition">+ 매월 고정비 항목 추가</button>
           </form>
@@ -1496,6 +1497,7 @@
               <optgroup label="은행 계좌">
                 <option value="신한은행(급여통장)">신한은행(급여통장)</option>
                 <option value="신한은행(마이너스통장)">신한은행(마이너스통장)</option>
+                <option value="우리은행(주담대)">우리은행(주담대)</option>
               </optgroup>
               <optgroup label="기타 결제수단">
                 <option value="현금/계좌이체">현금/계좌이체</option>
@@ -1624,6 +1626,7 @@
               <optgroup label="은행 계좌">
                 <option value="신한은행(급여통장)">신한은행(급여통장)</option>
                 <option value="신한은행(마이너스통장)">신한은행(마이너스통장)</option>
+                <option value="우리은행(주담대)">우리은행(주담대)</option>
               </optgroup>
               <optgroup label="기타 결제수단">
                 <option value="현금/계좌이체">현금/계좌이체</option>
@@ -2021,6 +2024,26 @@
         <div id="customCategoriesList" class="flex flex-wrap gap-1.5 pt-1"></div>
       </div>
 
+      <!-- Custom Payment Methods Manager -->
+      <div class="space-y-2.5 pt-3 border-t border-slate-100">
+        <div>
+          <h4 class="text-sm font-bold text-slate-800">결제수단 (계좌 · 카드) 직접 추가 · 관리</h4>
+          <p class="text-xs text-slate-500 mt-0.5">추가·삭제한 결제수단은 거래 입력, 필터, 은행내역, 부채·고정지출 드롭다운에 바로 반영됩니다.</p>
+        </div>
+        <form id="customPaymentForm" class="grid grid-cols-12 gap-2">
+          <select id="customPayGroup" aria-label="결제수단 유형" class="col-span-4 min-w-0 w-full rounded-xl border border-slate-200 px-2 py-2 text-xs bg-white">
+            <option value="bank">🏦 은행 계좌</option>
+            <option value="credit">💳 신용카드</option>
+            <option value="check">🪪 체크카드</option>
+            <option value="other">💵 기타</option>
+          </select>
+          <input id="customPayName" type="text" maxlength="40" required placeholder="새 계좌/카드 이름 (예: OO은행 적금, OO카드)" class="col-span-5 min-w-0 w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs sm:text-sm" />
+          <button type="submit" class="col-span-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 transition whitespace-nowrap">+ 추가</button>
+        </form>
+        <div id="customPaymentMethodsList" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        <div id="defaultPaymentMethodsSummary" class="text-[11px] text-slate-400 leading-relaxed"></div>
+      </div>
+
       <!-- Google Sheets Real-time Sync -->
       <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -2231,6 +2254,7 @@
             home: { expense: [], income: [] },
             salon: { expense: [], income: [] },
           },
+          customPaymentMethods: [],
           budgets: {
             '식비': 1000000,
             '생활비': 500000,
@@ -2295,6 +2319,92 @@
       const LEGACY_PAY_MAP = {
         '공동 생활비 카드': '삼성카드', '남편 카드': '삼성카드', '아내 카드': '우리카드(루틴)', '계좌이체': '신한은행(급여통장)', '현금': '현금/계좌이체',
       };
+      const PAYMENT_GROUP_META = {
+        credit: { label: '신용카드', icon: '💳' },
+        check: { label: '체크카드', icon: '🪪' },
+        bank: { label: '은행 계좌', icon: '🏦' },
+        other: { label: '기타 결제수단', icon: '💵' },
+      };
+      const DEFAULT_PAYMENT_GROUPS = {
+        credit: [
+          '삼성카드', '현대카드(스타벅스)', '현대카드(하이패스)',
+          '우리카드(넥센타이어)', '우리카드(루틴)', '신한카드', '국민카드',
+        ],
+        check: [
+          '체크카드(카카오뱅크)', '체크카드(우리네이버카드)', '체크카드(신한은행)',
+          '체크카드(토스뱅크)', '체크카드(케이뱅크)',
+        ],
+        bank: [
+          '신한은행(급여통장)', '신한은행(마이너스통장)', '우리은행(주담대)',
+        ],
+        other: [
+          '현금/계좌이체', '지역화폐/상품권',
+        ],
+      };
+      const DEFAULT_PAYMENT_METHODS = [
+        ...DEFAULT_PAYMENT_GROUPS.credit,
+        ...DEFAULT_PAYMENT_GROUPS.bank,
+        ...DEFAULT_PAYMENT_GROUPS.check,
+        ...DEFAULT_PAYMENT_GROUPS.other,
+      ];
+
+      function normalizeCustomPaymentMethods(list) {
+        if (!Array.isArray(list)) return [];
+        const seen = new Set();
+        const out = [];
+        list.forEach((item, idx) => {
+          const rawName = (typeof item === 'string') ? item : (item && (item.name ?? item.id));
+          const name = String(rawName || '').trim().slice(0, 40);
+          if (!name) return;
+          const mapped = LEGACY_PAY_MAP[name] || name;
+          if (DEFAULT_PAYMENT_METHODS.includes(mapped) || seen.has(mapped)) return;
+          seen.add(mapped);
+          const rawGroup = (item && typeof item === 'object') ? String(item.group || '').trim() : '';
+          const group = Object.prototype.hasOwnProperty.call(PAYMENT_GROUP_META, rawGroup)
+            ? rawGroup
+            : (/체크/.test(mapped) ? 'check' : (/은행|통장|주담대|대출|계좌|적금|예금/.test(mapped) ? 'bank' : (/카드/.test(mapped) ? 'credit' : 'other')));
+          out.push({
+            id: String((item && item.id) || ('pm_' + Date.now() + '_' + idx)),
+            name: mapped,
+            group,
+          });
+        });
+        return out;
+      }
+
+      function mergeCustomPaymentMethodsForSync(localList, remoteList) {
+        const safeLocal = normalizeCustomPaymentMethods(localList);
+        const safeRemote = normalizeCustomPaymentMethods(remoteList);
+        const map = new Map();
+        safeRemote.forEach(item => map.set(item.name, item));
+        safeLocal.forEach(item => map.set(item.name, item));
+        return Array.from(map.values());
+      }
+
+      function getActivePaymentGroups() {
+        const customList = (typeof state !== 'undefined' && state) ? normalizeCustomPaymentMethods(state.customPaymentMethods) : [];
+        const groups = {
+          credit: [...DEFAULT_PAYMENT_GROUPS.credit],
+          check: [...DEFAULT_PAYMENT_GROUPS.check],
+          bank: [...DEFAULT_PAYMENT_GROUPS.bank],
+          other: [...DEFAULT_PAYMENT_GROUPS.other],
+        };
+        customList.forEach(item => {
+          const grp = Object.prototype.hasOwnProperty.call(groups, item.group) ? item.group : 'other';
+          if (!groups[grp].includes(item.name)) groups[grp].push(item.name);
+        });
+        return groups;
+      }
+
+      function getActivePaymentMethods() {
+        const groups = getActivePaymentGroups();
+        return [
+          ...groups.credit,
+          ...groups.bank,
+          ...groups.check,
+          ...groups.other,
+        ];
+      }
 
       function normalizeFixedExpense(f, idx = 0) {
         const src = (f && typeof f === 'object') ? f : {};
@@ -2589,6 +2699,7 @@
             income: (rawCC.salon && Array.isArray(rawCC.salon.income)) ? rawCC.salon.income.filter(c => c && c.id) : [],
           },
         };
+        target.customPaymentMethods = normalizeCustomPaymentMethods(target.customPaymentMethods);
         target.fixedExpenses = normalizeFixedExpensesList(target.fixedExpenses);
         target.debts = normalizeDebtsList(target.debts);
         target.debtHistory = normalizeDebtHistoryList(target.debtHistory);
@@ -3219,6 +3330,8 @@
               rules: (Array.isArray(prevState.rules) && prevState.rules.length > 0) ? prevState.rules : ((Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : defaults.rules),
               fixedExpenses: normalizeFixedExpensesList((Array.isArray(prevState.fixedExpenses) && prevState.fixedExpenses.length > 0) ? prevState.fixedExpenses : ((Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : defaults.fixedExpenses)),
               goals: (Array.isArray(prevState.goals) && prevState.goals.length > 0) ? prevState.goals : ((Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : defaults.goals),
+              customCategories: (prevState.customCategories && typeof prevState.customCategories === 'object') ? prevState.customCategories : (remote.customCategories || defaults.customCategories),
+              customPaymentMethods: mergeCustomPaymentMethodsForSync(prevState.customPaymentMethods, remote.customPaymentMethods),
               debts: mergeDebtsForSync(prevState.debts, remote.debts),
               debtHistory: normalizeDebtHistoryList((Array.isArray(prevState.debtHistory) && prevState.debtHistory.length > 0) ? prevState.debtHistory : (remote.debtHistory || defaults.debtHistory)),
               excludeDebtTransferFromStats: typeof prevState.excludeDebtTransferFromStats === 'boolean' ? prevState.excludeDebtTransferFromStats : defaults.excludeDebtTransferFromStats,
@@ -3248,7 +3361,7 @@
             saveState(true);
             syncSettingsModalInputsIfOpen();
             populateCategorySelects();
-            populatePaymentFilterSelect();
+            populateAllPaymentSelects();
             renderAll(true);
             scheduleChartAndLabelRefresh();
             renderSheetSyncUi();
@@ -3270,6 +3383,9 @@
               rules: (Array.isArray(remote.rules) && remote.rules.length > 0) ? remote.rules : (prevState.rules || defaults.rules),
               fixedExpenses: normalizeFixedExpensesList((Array.isArray(remote.fixedExpenses) && remote.fixedExpenses.length > 0) ? remote.fixedExpenses : (prevState.fixedExpenses || defaults.fixedExpenses)),
               goals: (Array.isArray(remote.goals) && remote.goals.length > 0) ? remote.goals : (prevState.goals || defaults.goals),
+              customPaymentMethods: (Array.isArray(remote.customPaymentMethods) && remote.customPaymentMethods.length > 0)
+                ? mergeCustomPaymentMethodsForSync(prevState.customPaymentMethods, remote.customPaymentMethods)
+                : normalizeCustomPaymentMethods(prevState.customPaymentMethods || defaults.customPaymentMethods),
               debts: (Array.isArray(remote.debts) && remote.debts.length > 0) ? mergeDebtsForSync(prevState.debts, remote.debts) : normalizeDebtsList(prevState.debts || defaults.debts),
               debtHistory: (Array.isArray(remote.debtHistory) && remote.debtHistory.length > 0) ? normalizeDebtHistoryList(remote.debtHistory) : normalizeDebtHistoryList(prevState.debtHistory || defaults.debtHistory),
               excludeDebtTransferFromStats: typeof prevState.excludeDebtTransferFromStats === 'boolean' ? prevState.excludeDebtTransferFromStats : defaults.excludeDebtTransferFromStats,
@@ -3313,7 +3429,7 @@
             saveState(true);
             syncSettingsModalInputsIfOpen();
             populateCategorySelects();
-            populatePaymentFilterSelect();
+            populateAllPaymentSelects();
             renderAll(true);
             scheduleChartAndLabelRefresh();
             renderSheetSyncUi();
@@ -3469,6 +3585,7 @@
               rules: state.rules,
               fixedExpenses: state.fixedExpenses,
               goals: state.goals,
+              customPaymentMethods: normalizeCustomPaymentMethods(state.customPaymentMethods),
               debts: state.debts,
               debtHistory: state.debtHistory,
               excludeDebtTransferFromStats: state.excludeDebtTransferFromStats !== false,
@@ -3552,7 +3669,7 @@
           saveState(true);
           if (absorbedFromRemoteCount > 0) {
             populateCategorySelects();
-            populatePaymentFilterSelect();
+            populateAllPaymentSelects();
             renderAll(true);
             scheduleChartAndLabelRefresh();
           }
@@ -3575,7 +3692,7 @@
           saveState(true);
           if (absorbedFromRemoteCount > 0) {
             populateCategorySelects();
-            populatePaymentFilterSelect();
+            populateAllPaymentSelects();
             renderAll(true);
             scheduleChartAndLabelRefresh();
           }
@@ -4050,7 +4167,8 @@
 
         const rawPay = String(src.payment || '').trim();
         const mappedPay = LEGACY_PAY_MAP[rawPay] || rawPay;
-        const payment = KNOWN_PAYMENT_METHODS.includes(mappedPay)
+        const activePays = getActivePaymentMethods();
+        const payment = activePays.includes(mappedPay)
           ? mappedPay
           : inferPaymentMethodDetailed(mappedPay || title);
 
@@ -4077,7 +4195,7 @@
 가능한 지출 카테고리: ${getActiveExpenseCategories().map(c => c.id).join(', ')}
 가능한 수입 카테고리: ${getActiveIncomeCategories().map(c => c.id).join(', ')}
 분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 수입은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 수입은 수입(income) '미용실 수입', 미용재료·약품·샴푸·염모제·펌제·미용기기·매장임대·매장비품·헤어재료 지출은 지출(expense) '미용실 지출'.
-가능한 결제수단: ${KNOWN_PAYMENT_METHODS.join(', ')}
+가능한 결제수단: ${getActivePaymentMethods().join(', ')}
 JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"expense|income","amount":숫자,"title":"가맹점 또는 요약","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true|false,"memo":""}`;
             const raw = await callGeminiAPI(prompt);
             const parsed = extractJsonFromText(raw);
@@ -4093,14 +4211,6 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
         }
         return { data: localParseNaturalText(text, 'shared'), source: '스마트 AI 자동 분석 완료' };
       }
-
-      const KNOWN_PAYMENT_METHODS = [
-        '삼성카드', '우리카드(루틴)', '우리카드(넥센타이어)',
-        '현대카드(스타벅스)', '현대카드(하이패스)', '신한카드', '국민카드',
-        '신한은행(급여통장)', '신한은행(마이너스통장)',
-        '체크카드(카카오뱅크)', '체크카드(우리네이버카드)', '체크카드(신한은행)',
-        '체크카드(토스뱅크)', '체크카드(케이뱅크)', '현금/계좌이체', '지역화폐/상품권'
-      ];
 
       function normalizeMerchantKey(str) {
         return String(str || '')
@@ -4160,6 +4270,13 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
 
       function inferPaymentMethodDetailed(text) {
         const t = String(text || '');
+        const customNames = (typeof state !== 'undefined' && state)
+          ? normalizeCustomPaymentMethods(state.customPaymentMethods).map(x => x.name).sort((a, b) => b.length - a.length)
+          : [];
+        for (const cname of customNames) {
+          if (cname && t.includes(cname)) return cname;
+        }
+        if (/우리.*주담대|주담대.*우리|우리은행.*주택담보|주택담보.*우리은행/.test(t)) return '우리은행(주담대)';
         if (/마이너스통장|마통|한도대출/.test(t)) return '신한은행(마이너스통장)';
         if (/신한은행|신한\s*sol|급여통장|신한\s*입금|신한\s*출금/i.test(t)) return '신한은행(급여통장)';
         if (/카카오뱅크|카뱅/.test(t)) return '체크카드(카카오뱅크)';
@@ -4188,7 +4305,7 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
         // First split by blank lines (KakaoTalk Alimtalk blocks)
         const blocks = cleaned.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
         const chunks = [];
-        const headerStartRe = /^(\[Web발신\]|\[?(삼성카드|우리카드|우리체크|우리\s*\(\d{3,4}\)|현대카드|신한카드|KB국민|국민카드|신한은행|카카오뱅크|토스뱅크|케이뱅크)[^\n]*)/i;
+        const headerStartRe = /^(\[Web발신\]|\[?(삼성카드|우리카드|우리체크|우리\s*\(\d{3,4}\)|현대카드|신한카드|KB국민|국민카드|신한은행|우리은행|카카오뱅크|토스뱅크|케이뱅크)[^\n]*)/i;
         blocks.forEach(block => {
           const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
           // Check if each line looks like an independent single-line SMS (has an amount)
@@ -4364,7 +4481,7 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
           try {
             const prompt = `당신은 한국어 카드/은행 문자 및 카카오톡 알림톡 파서입니다. 아래 알림 목록을 각각 JSON 배열로 정확히 추출하세요.
 기준 연도: ${(state.currentMonth || '2026-11').split('-')[0]}년, 기본 사용자: ${defaultMember}
-결제수단은 반드시 다음 목록 중 가장 일치하는 항목을 선택하세요: ${KNOWN_PAYMENT_METHODS.join(', ')}
+결제수단은 반드시 다음 목록 중 가장 일치하는 항목을 선택하세요: ${getActivePaymentMethods().join(', ')}
 지출 카테고리: ${getActiveExpenseCategories().map(c => c.id).join(', ')}
 수입 카테고리: ${getActiveIncomeCategories().map(c => c.id).join(', ')}
 분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 입금은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 입금·정산은 수입(income) '미용실 수입', 미용재료·약품·샴푸·염모제·펌제·미용기기·매장임대·매장비품·헤어재료 결제는 지출(expense) '미용실 지출'.
@@ -4418,9 +4535,13 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         const sel = document.getElementById('bankDefaultAccount');
         if (!sel) return;
         const prevVal = sel.value;
-        const priorityAccounts = KNOWN_PAYMENT_METHODS.filter(p => /은행|체크카드|현금/.test(p));
-        const otherMethods = KNOWN_PAYMENT_METHODS.filter(p => !priorityAccounts.includes(p));
-        const ordered = [...priorityAccounts, ...otherMethods];
+        const groups = getActivePaymentGroups();
+        const ordered = Array.from(new Set([
+          ...groups.bank,
+          ...groups.check,
+          ...groups.other,
+          ...groups.credit,
+        ]));
         sel.innerHTML = ordered
           .map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
           .join('');
@@ -5086,26 +5207,77 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
       let lastFrequentQuickEntries = [];
       let lastModalQuickEntries = [];
 
+      function populateGroupedPaymentSelect(sel, selectedVal = '', opts = {}) {
+        if (!sel) return;
+        const grouped = opts.grouped !== false;
+        const fallback = opts.defaultFallback || '삼성카드';
+        const groups = getActivePaymentGroups();
+        const order = ['credit', 'check', 'bank', 'other'];
+        const allActive = order.flatMap(k => groups[k] || []);
+        if (grouped) {
+          sel.innerHTML = order.map(k => {
+            const list = groups[k] || [];
+            if (list.length === 0) return '';
+            const label = (PAYMENT_GROUP_META[k] && PAYMENT_GROUP_META[k].label) || k;
+            return `<optgroup label="${escapeHtml(label)}">${list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}</optgroup>`;
+          }).join('');
+        } else {
+          const flat = [...(groups.credit || []), ...(groups.bank || []), ...(groups.check || []), ...(groups.other || [])];
+          sel.innerHTML = flat.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        }
+        const desired = String(selectedVal || '').trim() || (allActive.includes(fallback) ? fallback : (allActive[0] || ''));
+        if (desired) {
+          if (!allActive.includes(desired)) {
+            const opt = document.createElement('option');
+            opt.value = desired;
+            opt.textContent = desired;
+            opt.dataset.tempPayment = 'true';
+            sel.appendChild(opt);
+          }
+          sel.value = desired;
+        }
+      }
+
       function populatePaymentFilterSelect() {
         const sel = document.getElementById('txPaymentFilter');
         if (!sel) return;
         const prev = sel.value || 'all';
-        const baseOrder = [
-          '삼성카드', '우리카드(루틴)', '우리카드(넥센타이어)',
-          '현대카드(스타벅스)', '현대카드(하이패스)', '신한카드', '국민카드',
-          '신한은행(급여통장)', '신한은행(마이너스통장)',
-          '체크카드(카카오뱅크)', '체크카드(우리네이버카드)', '체크카드(신한은행)',
-          '체크카드(토스뱅크)', '체크카드(케이뱅크)', '현금/계좌이체', '지역화폐/상품권'
-        ];
-        const fromTxs = new Set(getActiveTransactionsArray().map(t => (t.payment || '').trim()).filter(Boolean));
-        const ordered = [];
-        baseOrder.forEach(p => {
-          if (fromTxs.has(p) || baseOrder.indexOf(p) < 9) ordered.push(p);
-        });
+        const activeMethods = getActivePaymentMethods();
+        const fromTxs = Array.from(new Set(getActiveTransactionsArray().map(t => (t.payment || '').trim()).filter(Boolean)));
+        const ordered = [...activeMethods];
         fromTxs.forEach(p => { if (!ordered.includes(p)) ordered.push(p); });
         sel.innerHTML = '<option value="all">전체 결제수단</option>' +
           ordered.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
         if (prev && (prev === 'all' || ordered.includes(prev))) sel.value = prev;
+      }
+
+      function populateAllPaymentSelects() {
+        const txPay = document.getElementById('txPayment');
+        if (txPay) populateGroupedPaymentSelect(txPay, txPay.value || '삼성카드', { defaultFallback: '삼성카드', grouped: true });
+
+        const fxPay = document.getElementById('fxPayment');
+        if (fxPay) populateGroupedPaymentSelect(fxPay, fxPay.value || '우리카드(루틴)', { defaultFallback: '우리카드(루틴)', grouped: true });
+
+        const fixedQuickPay = document.getElementById('fixedPaymentInput');
+        if (fixedQuickPay) populateGroupedPaymentSelect(fixedQuickPay, fixedQuickPay.value || '우리카드(루틴)', { defaultFallback: '우리카드(루틴)', grouped: false });
+
+        populatePaymentFilterSelect();
+        populateBankAccountSelect();
+
+        const debtLinked = document.getElementById('debtLinkedAccount');
+        const debtMapped = document.getElementById('debtMappedPayment');
+        if (debtLinked || debtMapped) {
+          populateDebtModalAccountSelects(
+            (debtLinked && debtLinked.value) ? debtLinked.value : '신한은행(급여통장)',
+            debtMapped ? debtMapped.value : ''
+          );
+        }
+        if (typeof smsParsedItems !== 'undefined' && Array.isArray(smsParsedItems) && smsParsedItems.length > 0 && typeof renderSmsParsedList === 'function') {
+          renderSmsParsedList();
+        }
+        if (typeof bankParsedItems !== 'undefined' && Array.isArray(bankParsedItems) && bankParsedItems.length > 0 && typeof renderBankParsedList === 'function') {
+          renderBankParsedList();
+        }
       }
 
       function renderHeaderAndNav() {
@@ -6278,7 +6450,8 @@ function doPost(e) {
       }
     }
     if (!timeStr) timeStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm');
-    var payment = /우리\s*\(\s*[\d*]{4}\s*\)[\s\S]*?(?:체크\s*승인|체크\s*결제|체크|네이버)|(?:우리|우리카드|우리체크)[\s\S]*?(?:체크|네이버)|(?:체크|네이버)[\s\S]*?(?:우리카드|우리체크|우리\s*\(\s*[\d*]{3,4}\s*\)|우리\s*\d{3,4})/i.test(txt) ? '체크카드(우리네이버카드)'
+    var payment = /우리.*주담대|주담대.*우리|우리은행.*주택담보|주택담보.*우리은행/.test(txt) ? '우리은행(주담대)'
+      : /우리\s*\(\s*[\d*]{4}\s*\)[\s\S]*?(?:체크\s*승인|체크\s*결제|체크|네이버)|(?:우리|우리카드|우리체크)[\s\S]*?(?:체크|네이버)|(?:체크|네이버)[\s\S]*?(?:우리카드|우리체크|우리\s*\(\s*[\d*]{3,4}\s*\)|우리\s*\d{3,4})/i.test(txt) ? '체크카드(우리네이버카드)'
       : /넥센/.test(txt) ? '우리카드(넥센타이어)'
       : /우리\s*\(\s*[\d*]{4}\s*\)|루틴|우리카드|우리체크|우리\s*\(?\s*\d{3,4}|우리\s*(?:체크|신용)?\s*(?:승인|결제|출금|취소)|^(?:\[Web발신\]|\[웹발신\]|\[국외발신\])?\s*\[?\s*우리/i.test(txt) ? '우리카드(루틴)'
       : /카카오뱅크|카뱅/.test(txt) ? '체크카드(카카오뱅크)'
@@ -7379,14 +7552,21 @@ function doPost(e) {
       function populateDebtModalAccountSelects(linkedVal = '신한은행(급여통장)', mappedVal = '') {
         const linkedSel = document.getElementById('debtLinkedAccount');
         const mappedSel = document.getElementById('debtMappedPayment');
+        const groups = getActivePaymentGroups();
+        const bankFirst = Array.from(new Set([
+          ...(groups.bank || []),
+          ...(groups.other || []),
+          ...(groups.check || []),
+          ...(groups.credit || []),
+        ]));
         if (linkedSel) {
-          const ordered = [...KNOWN_PAYMENT_METHODS];
+          const ordered = [...bankFirst];
           if (linkedVal && !ordered.includes(linkedVal)) ordered.unshift(linkedVal);
           linkedSel.innerHTML = ordered.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
           linkedSel.value = linkedVal && ordered.includes(linkedVal) ? linkedVal : (ordered.includes('신한은행(급여통장)') ? '신한은행(급여통장)' : ordered[0]);
         }
         if (mappedSel) {
-          const orderedMap = ['', ...KNOWN_PAYMENT_METHODS];
+          const orderedMap = ['', ...bankFirst];
           if (mappedVal && !orderedMap.includes(mappedVal)) orderedMap.splice(1, 0, mappedVal);
           mappedSel.innerHTML = orderedMap.map(p => `<option value="${escapeHtml(p)}">${p ? escapeHtml(p) : '미매핑 (수동 관리만)'}</option>`).join('');
           mappedSel.value = mappedVal && orderedMap.includes(mappedVal) ? mappedVal : '';
@@ -7874,14 +8054,7 @@ function doPost(e) {
         const paySel = document.getElementById('fxPayment');
         const payVal = normalized ? normalized.payment : '우리카드(루틴)';
         if (paySel) {
-          const hasPay = Array.from(paySel.options).some(o => o.value === payVal);
-          if (!hasPay && payVal) {
-            const opt = document.createElement('option');
-            opt.value = payVal;
-            opt.textContent = payVal;
-            paySel.appendChild(opt);
-          }
-          paySel.value = payVal;
+          populateGroupedPaymentSelect(paySel, payVal, { defaultFallback: '우리카드(루틴)', grouped: true });
         }
 
         const memSel = document.getElementById('fxMember');
@@ -7999,6 +8172,29 @@ function doPost(e) {
             <button type="button" data-action="delete-custom-cat" data-mode="${item.mode}" data-type="${item.type}" data-id="${escapeHtml(item.id)}" class="text-slate-400 hover:text-rose-600 font-bold" aria-label="카테고리 삭제">×</button>
           </span>
         `).join('');
+      }
+
+      function renderCustomPaymentMethodsList() {
+        const wrap = document.getElementById('customPaymentMethodsList');
+        const summaryEl = document.getElementById('defaultPaymentMethodsSummary');
+        const customList = normalizeCustomPaymentMethods(state.customPaymentMethods);
+        if (wrap) {
+          if (customList.length === 0) {
+            wrap.innerHTML = '<span class="text-xs text-slate-400">아직 직접 추가한 계좌·카드가 없어요.</span>';
+          } else {
+            wrap.innerHTML = customList.map(item => {
+              const meta = PAYMENT_GROUP_META[item.group] || PAYMENT_GROUP_META.other;
+              return `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
+                  <span>${meta.icon} ${escapeHtml(meta.label)} · ${escapeHtml(item.name)}</span>
+                  <button type="button" data-action="delete-custom-payment" data-name="${escapeHtml(item.name)}" class="text-slate-400 hover:text-rose-600 font-bold" aria-label="결제수단 삭제">×</button>
+                </span>`;
+            }).join('');
+          }
+        }
+        if (summaryEl) {
+          summaryEl.textContent = `기본 포함(${DEFAULT_PAYMENT_METHODS.length}개): ${DEFAULT_PAYMENT_GROUPS.bank.join(', ')} 등`;
+        }
       }
 
       function getFrequentQuickEntries({ minCount = 2, includeRecentFallback = false, limit = 6 } = {}) {
@@ -9323,7 +9519,7 @@ function doPost(e) {
           const monthInterest = getMonthTransactions(true)
             .filter(t => t.type === 'expense' && t.category === '대출이자')
             .reduce((s, t) => s + (Number(t.amount) || 0), 0);
-          const minusAcc = KNOWN_PAYMENT_METHODS.find(p => p.includes('마이너스통장')) || '';
+          const minusAcc = getActivePaymentMethods().find(p => p.includes('마이너스통장')) || '';
           const isMinusSelected = minusAcc && currentPay === minusAcc;
           hintEl.classList.remove('hidden');
           hintEl.innerHTML = `
@@ -9535,6 +9731,7 @@ function doPost(e) {
         safe('theme', () => applyTheme());
         safe('header', () => renderHeaderAndNav());
         safe('customCats', () => renderCustomCategoriesList());
+        safe('customPays', () => renderCustomPaymentMethodsList());
         safe('favs', () => renderFavoritesBar());
         safe('hero', () => renderCoupleHero());
         safe('dailySafe', () => renderDailySafeStrip());
@@ -10847,16 +11044,8 @@ function doPost(e) {
         populateTxModalCategories(entry.type || 'expense', entry.category);
         document.getElementById('txMember').value = entry.member || 'shared';
         const paySel = document.getElementById('txPayment');
-        Array.from(paySel.querySelectorAll('option[data-temp-payment="true"]')).forEach(o => o.remove());
         const desiredPay = String(entry.payment || '삼성카드').trim() || '삼성카드';
-        if (!Array.from(paySel.options).some(o => o.value === desiredPay)) {
-          const opt = document.createElement('option');
-          opt.value = desiredPay;
-          opt.textContent = desiredPay;
-          opt.dataset.tempPayment = 'true';
-          paySel.appendChild(opt);
-        }
-        paySel.value = desiredPay;
+        populateGroupedPaymentSelect(paySel, desiredPay, { defaultFallback: '삼성카드', grouped: true });
         document.getElementById('txSplitShared').value = String(entry.splitShared !== false);
         const otherInput = document.getElementById('txOtherDetail');
         if (otherInput) otherInput.value = (entry.category === '기타') ? (entry.subCategory || '') : '';
@@ -10898,17 +11087,8 @@ function doPost(e) {
         populateTxModalCategories(data.type || 'expense', data.category);
         document.getElementById('txMember').value = data.member || 'husband';
         const paySel = document.getElementById('txPayment');
-        Array.from(paySel.querySelectorAll('option[data-temp-payment="true"]')).forEach(o => o.remove());
         const desiredPay = String(data.payment || '삼성카드').trim() || '삼성카드';
-        const hasOpt = Array.from(paySel.options).some(o => o.value === desiredPay);
-        if (!hasOpt) {
-          const opt = document.createElement('option');
-          opt.value = desiredPay;
-          opt.textContent = desiredPay;
-          opt.dataset.tempPayment = 'true';
-          paySel.appendChild(opt);
-        }
-        paySel.value = desiredPay;
+        populateGroupedPaymentSelect(paySel, desiredPay, { defaultFallback: '삼성카드', grouped: true });
         document.getElementById('txSplitShared').value = String(data.splitShared !== false);
         const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(data);
         const otherInput = document.getElementById('txOtherDetail');
@@ -11250,7 +11430,8 @@ function doPost(e) {
           listEl.innerHTML = smsParsedItems.map((item, idx) => {
             const catOpts = (item.type === 'income' ? incCats : expCats)
               .map(c => `<option value="${escapeHtml(c)}" ${item.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
-            const payOpts = KNOWN_PAYMENT_METHODS
+            const activePays = getActivePaymentMethods();
+            const payOpts = (activePays.includes(item.payment) ? activePays : [item.payment, ...activePays])
               .map(p => `<option value="${escapeHtml(p)}" ${item.payment === p ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('');
             const instBadge = item.installmentMonths >= 2
               ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">할부 ${item.installmentMonths}개월</span>`
@@ -11476,7 +11657,7 @@ function doPost(e) {
 - 구독/멤버십/정기결제/스트리밍/OTT/클라우드/AI 요금제 -> 지출(expense) "구독료"
 - 미용실/헤어/컷/펌/염색/시술/매장매출/카드정산 입금 -> 수입(income) "미용실 수입"
 - 미용재료/약품/샴푸/염모제/펌제/미용기기/매장임대/매장비품/헤어재료 -> 지출(expense) "미용실 지출"
-가능한 결제수단: ${KNOWN_PAYMENT_METHODS.join(', ')}
+가능한 결제수단: ${getActivePaymentMethods().join(', ')}
 JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가맹점 또는 적요명","category":"카테고리","member":"shared","payment":"삼성카드","splitShared":true,"memo":"영수증·명세서 AI 스캔"}`;
               const raw = await callGeminiAPI(prompt, receiptImageBase64, receiptImageMime);
               const parsed = extractJsonFromText(raw);
@@ -11673,7 +11854,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             const catOpts = (cats.includes(item.category) ? cats : [item.category, ...cats])
               .map(c => `<option value="${escapeHtml(c)}" ${item.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`)
               .join('');
-            const payOpts = (KNOWN_PAYMENT_METHODS.includes(item.payment) ? KNOWN_PAYMENT_METHODS : [item.payment, ...KNOWN_PAYMENT_METHODS])
+            const activePays = getActivePaymentMethods();
+            const payOpts = (activePays.includes(item.payment) ? activePays : [item.payment, ...activePays])
               .map(p => `<option value="${escapeHtml(p)}" ${item.payment === p ? 'selected' : ''}>${escapeHtml(p)}</option>`)
               .join('');
 
@@ -12815,6 +12997,26 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               renderAll(false);
               showToast(`'${id}' 카테고리를 삭제했습니다.`);
             }
+          } else if (action === 'delete-custom-payment') {
+            const targetName = String(btn.dataset.name || '').trim();
+            const prevList = normalizeCustomPaymentMethods(state.customPaymentMethods);
+            const removedItem = prevList.find(x => x.name === targetName);
+            if (removedItem) {
+              state.customPaymentMethods = prevList.filter(x => x.name !== targetName);
+              saveState();
+              populateAllPaymentSelects();
+              renderAll(false);
+              showUndoToast(`'${targetName}' 결제수단을 삭제했어요.`, () => {
+                const curList = normalizeCustomPaymentMethods(state.customPaymentMethods);
+                if (!curList.some(x => x.name === removedItem.name)) {
+                  state.customPaymentMethods = [...curList, removedItem];
+                  saveState();
+                  populateAllPaymentSelects();
+                  renderAll(false);
+                  showToast(`'${removedItem.name}' 결제수단을 복구했어요!`, 'emerald');
+                }
+              });
+            }
           } else if (action === 'delete-card-benefit') {
             state.cardBenefits = (state.cardBenefits || []).filter(x => x.id !== id);
             saveState();
@@ -13424,6 +13626,30 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           showToast(`${icon} '${name}' 카테고리가 추가되었어요!`, 'emerald');
         });
 
+        document.getElementById('customPaymentForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const groupEl = document.getElementById('customPayGroup');
+          const nameEl = document.getElementById('customPayName');
+          const rawGroup = groupEl ? groupEl.value : 'bank';
+          const group = Object.prototype.hasOwnProperty.call(PAYMENT_GROUP_META, rawGroup) ? rawGroup : 'bank';
+          const rawName = (nameEl ? nameEl.value : '').trim().slice(0, 40);
+          const name = LEGACY_PAY_MAP[rawName] || rawName;
+          if (!name) return;
+          const active = getActivePaymentMethods();
+          if (active.includes(name)) {
+            showToast('이미 등록된 결제수단 이름이에요.', 'rose');
+            return;
+          }
+          const curList = normalizeCustomPaymentMethods(state.customPaymentMethods);
+          state.customPaymentMethods = [...curList, { id: 'pm_' + Date.now(), name, group }];
+          saveState();
+          populateAllPaymentSelects();
+          if (nameEl) nameEl.value = '';
+          renderAll(false);
+          const meta = PAYMENT_GROUP_META[group] || PAYMENT_GROUP_META.other;
+          showToast(`${meta.icon} '${name}' 결제수단이 추가되었어요!`, 'emerald');
+        });
+
         document.getElementById('cardBenefitForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const name = document.getElementById('cardNameInput').value.trim();
@@ -13893,7 +14119,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 if (dDateInput && state.coupleDDay) dDateInput.value = state.coupleDDay.date || '';
               }
               populateCategorySelects();
-              populatePaymentFilterSelect();
+              populateAllPaymentSelects();
               renderAll(true);
               scheduleChartAndLabelRefresh();
               showToast(`백업 복구 완료! 거래 내역 ${state.transactions.length}건을 불러왔어요.`, 'emerald');
@@ -13963,6 +14189,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             budgets: state.budgets,
             cardBenefits: state.cardBenefits,
             customCategories: state.customCategories,
+            customPaymentMethods: normalizeCustomPaymentMethods(state.customPaymentMethods),
             fixedExpenses: state.fixedExpenses,
             goals: state.goals,
             debts: state.debts,
@@ -13993,7 +14220,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             try {
               const p = JSON.parse(reader.result);
               if (!p || typeof p !== 'object') throw new Error('invalid');
-              const keys = ['profile', 'coupleDDay', 'settlementRatio', 'budgets', 'cardBenefits', 'customCategories', 'fixedExpenses', 'goals', 'debts', 'debtHistory', 'excludeDebtTransferFromStats', 'favorites', 'rules', 'darkMode', 'privacyMode'];
+              const keys = ['profile', 'coupleDDay', 'settlementRatio', 'budgets', 'cardBenefits', 'customCategories', 'customPaymentMethods', 'fixedExpenses', 'goals', 'debts', 'debtHistory', 'excludeDebtTransferFromStats', 'favorites', 'rules', 'darkMode', 'privacyMode'];
               keys.forEach(k => {
                 if (p[k] !== undefined && p[k] !== null) state[k] = p[k];
               });
@@ -14034,7 +14261,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
                 if (dDateInput && state.coupleDDay) dDateInput.value = state.coupleDDay.date || '';
               }
               populateCategorySelects();
-              populatePaymentFilterSelect();
+              populateAllPaymentSelects();
               renderAll(true);
               scheduleChartAndLabelRefresh();
               showToast(restoredTxCount > 0
@@ -14099,7 +14326,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               if (wInput) wInput.value = state.profile.wife;
             }
             populateCategorySelects();
-            populatePaymentFilterSelect();
+            populateAllPaymentSelects();
             renderAll(true);
             scheduleChartAndLabelRefresh();
             showToast('배우자의 가계부 데이터와 동기화되었습니다!', 'emerald');
@@ -14117,6 +14344,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             saveState(true);
             document.getElementById('settingsModal').classList.add('hidden');
             populateCategorySelects();
+            populateAllPaymentSelects();
             renderAll(true);
             scheduleChartAndLabelRefresh();
             showToast('초기 상태로 복원되었습니다.');
@@ -14196,6 +14424,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
       // Init (PWA icons are embedded directly in <head>)
       updateMacWebAppHeaderSafeArea();
       populateCategorySelects();
+      populateAllPaymentSelects();
       bindEvents();
       renderAll(true);
       scheduleChartAndLabelRefresh();
