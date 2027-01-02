@@ -780,6 +780,73 @@
         </div>
       </div>
 
+      <!-- Bank Statement Photo / PDF Multimodal Batch Importer -->
+      <div id="bankStatementImportCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4 fintech-card">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Gemini 멀티모달</span>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-600 shrink-0"></i>
+                <span>은행 거래내역 사진 · PDF 일괄 분석 및 기입</span>
+              </h2>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">은행 거래내역 캡처(JPG/PNG 여러 장) 또는 PDF 파일을 올리면 표의 각 행을 추출합니다. 기존 시트 중복 의심 건과 카드대금 출금·내부이체·이자 의심 건은 기본 체크 해제되어 이중 집계를 방지합니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select id="bankDefaultAccount" aria-label="기본 결제 계좌 선택" class="min-h-[36px] text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white font-semibold text-slate-700 max-w-[185px]"></select>
+            <select id="bankDefaultMember" aria-label="기본 사용자 선택" class="min-h-[36px] text-xs border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white font-semibold text-slate-700">
+              <option value="husband">남편</option>
+              <option value="wife">아내</option>
+              <option value="shared">공동</option>
+            </select>
+          </div>
+        </div>
+
+        <label id="bankDropZone" for="bankFileInput" class="block border-2 border-dashed border-slate-200 hover:border-indigo-400 rounded-2xl p-5 sm:p-6 text-center cursor-pointer transition bg-slate-50/70">
+          <input id="bankFileInput" type="file" accept="image/*,.pdf,application/pdf" multiple class="hidden" />
+          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="files" class="w-5 h-5"></i>
+          </div>
+          <div class="text-sm font-semibold text-slate-700">은행 거래내역 사진(여러 장) 또는 PDF 선택 / 드래그</div>
+          <div class="text-xs text-slate-400 mt-1">JPG, PNG, WEBP, PDF 지원 · 연동된 Gemini API로 표 행 단위 자동 추출</div>
+        </label>
+
+        <div id="bankFileQueueWrap" class="hidden space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="bankFileQueueSummary" class="text-xs font-semibold text-slate-600">0개 파일 선택됨</span>
+            <button id="clearBankFilesBtn" type="button" class="text-xs text-slate-500 hover:text-rose-600 font-medium transition">목록 비우기</button>
+          </div>
+          <div id="bankFileQueueList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="bankAnalyzeStatus" class="text-xs text-slate-500"></div>
+          <button id="analyzeBankBtn" type="button" class="min-h-[40px] px-4 py-2 rounded-xl ai-gradient text-white text-sm font-semibold hover:opacity-95 transition inline-flex items-center gap-1.5 disabled:opacity-60">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>사진/PDF 표 일괄 추출하기</span>
+          </button>
+        </div>
+
+        <div id="bankResultContainer" class="hidden pt-3 border-t border-slate-100 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="bankResultCount" class="text-xs font-bold text-indigo-700">0건 추출됨</span>
+              <span id="bankDupSummaryBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold"></span>
+              <span id="bankCautionSummaryBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold"></span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="selectSafeBankBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition">권장 항목만 선택</button>
+              <button id="selectAllBankBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition">전체 선택</button>
+              <button id="unselectAllBankBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition">전체 해제</button>
+              <button id="importBankBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">선택 항목 일괄 등록</button>
+            </div>
+          </div>
+          <div id="bankSelectedTotalsBar" class="flex flex-wrap items-center gap-3 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 num-tabular"></div>
+          <div id="bankResultTableWrap" class="space-y-2 max-h-[520px] overflow-y-auto pr-0.5"></div>
+        </div>
+      </div>
+
       <!-- Auto-Categorization Rules + Fixed Expenses -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Auto Rules -->
@@ -2027,6 +2094,8 @@
       let state = loadState();
       let quickAiDraft = null;
       let smsParsedItems = [];
+      let bankSelectedFiles = [];
+      let bankParsedItems = [];
       let receiptParsedDraft = null;
       let receiptImageBase64 = null;
       let receiptImageMime = 'image/jpeg';
@@ -3193,9 +3262,19 @@
         const apiKey = String(overrideKey !== null ? overrideKey : (state.geminiApiKey || '')).trim();
         if (!apiKey) return null;
         const parts = [{ text: prompt }];
-        if (imageBase64) {
+        const isMultiAttach = Array.isArray(imageBase64);
+        if (isMultiAttach) {
+          imageBase64.forEach(att => {
+            if (att && att.base64) {
+              parts.push({ inline_data: { mime_type: att.mimeType || 'image/jpeg', data: att.base64 } });
+            }
+          });
+        } else if (imageBase64) {
           parts.push({ inline_data: { mime_type: imageMime, data: imageBase64 } });
         }
+        const genConfig = isMultiAttach
+          ? { temperature: 0.1, maxOutputTokens: 8192 }
+          : { temperature: 0.2 };
 
         let lastErr = null;
         for (const model of GEMINI_FALLBACK_MODELS) {
@@ -3207,7 +3286,7 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contents: [{ parts }],
-                generationConfig: { temperature: 0.2 }
+                generationConfig: genConfig
               })
             });
           } catch (netErr) {
@@ -3254,7 +3333,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   contents: [{ parts }],
-                  generationConfig: { temperature: 0.2 }
+                  generationConfig: genConfig
                 })
               });
               if (dynRes.ok) {
@@ -3270,7 +3349,8 @@
       }
 
       function extractJsonFromText(text) {
-        const match = text.match(/```json\s*([\s\S]*?)```/) || text.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+        const str = String(text || '');
+        const match = str.match(/```(?:json)?\s*([\s\S]*?)```/i) || str.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
         if (!match) return null;
         try {
           return JSON.parse(match[1]);
@@ -3758,6 +3838,264 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         return { items: enriched, engine };
       }
 
+      function populateBankAccountSelect() {
+        const sel = document.getElementById('bankDefaultAccount');
+        if (!sel) return;
+        const prevVal = sel.value;
+        const priorityAccounts = KNOWN_PAYMENT_METHODS.filter(p => /은행|체크카드|현금/.test(p));
+        const otherMethods = KNOWN_PAYMENT_METHODS.filter(p => !priorityAccounts.includes(p));
+        const ordered = [...priorityAccounts, ...otherMethods];
+        sel.innerHTML = ordered
+          .map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
+          .join('');
+        const defaultAcc = ordered.includes(prevVal)
+          ? prevVal
+          : (ordered.includes('신한은행(급여통장)') ? '신한은행(급여통장)' : (ordered[0] || ''));
+        if (defaultAcc) sel.value = defaultAcc;
+      }
+
+      function normalizeBankDateStr(rawDate) {
+        const s = String(rawDate || '').trim();
+        if (!s) return getDefaultDateForCurrentMonth();
+        const refYear = parseInt((state.currentMonth || '2027-01').split('-')[0], 10) || new Date().getFullYear();
+
+        const compact = s.replace(/[^\d]/g, '');
+        if (/^20\d{6}$/.test(compact)) {
+          const m = Math.min(12, Math.max(1, parseInt(compact.slice(4, 6), 10)));
+          const d = Math.min(31, Math.max(1, parseInt(compact.slice(6, 8), 10)));
+          return `${compact.slice(0, 4)}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+
+        const ymd = s.match(/(20\d{2})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);
+        if (ymd) {
+          const m = Math.min(12, Math.max(1, parseInt(ymd[2], 10)));
+          const d = Math.min(31, Math.max(1, parseInt(ymd[3], 10)));
+          return `${ymd[1]}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+
+        const y2md = s.match(/^(\d{2})[-./](\d{1,2})[-./](\d{1,2})$/);
+        if (y2md) {
+          const m = Math.min(12, Math.max(1, parseInt(y2md[2], 10)));
+          const d = Math.min(31, Math.max(1, parseInt(y2md[3], 10)));
+          return `20${y2md[1]}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+
+        const md = s.match(/(\d{1,2})[-./월\s]+(\d{1,2})/);
+        if (md) {
+          const m = Math.min(12, Math.max(1, parseInt(md[1], 10)));
+          const d = Math.min(31, Math.max(1, parseInt(md[2], 10)));
+          return `${refYear}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+        return getDefaultDateForCurrentMonth();
+      }
+
+      function normalizeBankTimeStr(rawTime) {
+        const direct = normalizeTxTime(rawTime);
+        if (direct) return direct;
+        const compact = String(rawTime || '').trim();
+        const m6 = compact.match(/^(\d{2})(\d{2})(\d{2})$/);
+        if (m6) {
+          return normalizeTxTime(`${m6[1]}:${m6[2]}`);
+        }
+        return '';
+      }
+
+      function classifyBankCautionRow(row) {
+        const summary = String((row && row.summary) || '').trim();
+        const title = String((row && row.title) || '').trim();
+        const combined = `${summary} ${title}`.trim();
+        if (!combined) return { cautionType: '', cautionLabel: '' };
+
+        if (/(?:카드\s*(?:대금|결제|이용대금|청구|출금|선결제)|fb\s*카드|결제\s*대금|체크\s*결제\s*대금|신용\s*카드\s*결제|(?:삼성|신한|현대|국민|kb|우리|롯데|하나|농협|nh|bc)\s*카드\s*(?:결제|대금|출금|청구))/i.test(combined)) {
+          return { cautionType: 'card_bill', cautionLabel: '카드대금 출금 (이중집계 방지)' };
+        }
+
+        if (/(?:예금|결산|정기|대출|신용|마이너스|연체|세후|세전)\s*이자|이자\s*(?:입금|지급|출금|결산|소득)|^이자$/i.test(combined) || /^이자$/i.test(summary)) {
+          return { cautionType: 'interest', cautionLabel: '이자 입출금 확인' };
+        }
+
+        const spouseNames = [
+          state.profile && state.profile.husband,
+          state.profile && state.profile.wife,
+        ].map(n => String(n || '').trim()).filter(n => n.length >= 2 && n !== '남편' && n !== '아내');
+
+        const isSelfTransferText = /(?:본인\s*이체|내부\s*이체|계좌\s*간\s*이체|자행\s*이체|오픈\s*뱅킹|머니\s*충전|페이\s*충전|적금\s*(?:이체|불입|납입)|청약\s*(?:이체|납입)|예금\s*가입)/i.test(combined);
+        const hasTransferSummary = /(?:이체|입금|출금|송금)/.test(summary);
+        const hasSpouseTarget = spouseNames.some(name => title === name || (hasTransferSummary && title.includes(name)));
+        if (isSelfTransferText || hasSpouseTarget) {
+          return { cautionType: 'internal_transfer', cautionLabel: '내부이체 의심 (이중집계 방지)' };
+        }
+
+        return { cautionType: '', cautionLabel: '' };
+      }
+
+      function areTxTitlesSimilar(titleA, titleB) {
+        const kA = normalizeMerchantKey(titleA);
+        const kB = normalizeMerchantKey(titleB);
+        if (!kA || !kB) return false;
+        if (kA.includes(kB) || kB.includes(kA)) return true;
+
+        const minLen = Math.min(kA.length, kB.length);
+        if (minLen >= 3) {
+          let prefix = 0;
+          while (prefix < minLen && kA[prefix] === kB[prefix]) prefix++;
+          if (prefix >= 3) return true;
+        }
+
+        const tokensA = String(titleA || '').toLowerCase().split(/[\s/()·\-_,]+/).filter(t => t.length >= 2);
+        const tokensB = String(titleB || '').toLowerCase().split(/[\s/()·\-_,]+/).filter(t => t.length >= 2);
+        return tokensA.some(tok => tokensB.includes(tok));
+      }
+
+      function detectBankDuplicateTx(candidate, priorParsed = []) {
+        const existing = getActiveTransactionsArray();
+        const candAmt = Number(candidate.amount) || 0;
+        const candTime = normalizeTxTime(candidate.time);
+
+        for (const tx of existing) {
+          if (tx.date === candidate.date && Number(tx.amount) === candAmt && candAmt > 0) {
+            if (areTxTitlesSimilar(candidate.title, tx.title)) {
+              return { isDuplicate: true, reason: `기존 내역과 날짜·금액·내용 유사 (${tx.title})` };
+            }
+            const txTime = getEffectiveTxTime(tx);
+            if (candTime && txTime && candTime === txTime) {
+              return { isDuplicate: true, reason: `기존 내역과 날짜·시간·금액 일치 (${tx.title})` };
+            }
+          }
+        }
+
+        for (const prev of priorParsed) {
+          if (prev.date === candidate.date && Number(prev.amount) === candAmt && candAmt > 0) {
+            if (areTxTitlesSimilar(candidate.title, prev.title)) {
+              const prevTime = normalizeTxTime(prev.time);
+              if (!candTime || !prevTime || candTime === prevTime) {
+                return { isDuplicate: true, reason: '추출 목록 내 중복 의심 행' };
+              }
+            }
+          }
+        }
+
+        return { isDuplicate: false, reason: '' };
+      }
+
+      function normalizeBankStatementRow(raw, opts = {}) {
+        const src = (raw && typeof raw === 'object') ? raw : {};
+        const defaultAccount = String(opts.defaultAccount || '신한은행(급여통장)').trim() || '신한은행(급여통장)';
+        const defaultMember = ['husband', 'wife', 'shared'].includes(opts.defaultMember) ? opts.defaultMember : 'husband';
+
+        const parseAmt = (v) => {
+          if (typeof v === 'number') return Math.max(0, Math.round(v));
+          const cleaned = String(v || '').replace(/[^\d.-]/g, '');
+          return Math.max(0, Math.round(Number(cleaned) || 0));
+        };
+
+        const withdrawalAmt = parseAmt(src.withdrawal ?? src.outAmount ?? src.debit);
+        const depositAmt = parseAmt(src.deposit ?? src.inAmount ?? src.credit);
+        const rawAmt = parseAmt(src.amount);
+
+        let type = src.type === 'income' || src.type === '입금' ? 'income' : 'expense';
+        let amount = rawAmt;
+        if (withdrawalAmt > 0 && depositAmt === 0) {
+          type = 'expense';
+          amount = withdrawalAmt;
+        } else if (depositAmt > 0 && withdrawalAmt === 0) {
+          type = 'income';
+          amount = depositAmt;
+        }
+
+        const date = normalizeBankDateStr(src.date);
+        const time = normalizeBankTimeStr(src.time);
+        const summary = String(src.summary || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+        const rawTitle = String(src.title || src.merchant || src.counterparty || '').replace(/\s+/g, ' ').trim();
+        const title = (rawTitle || summary || (type === 'income' ? '입금 내역' : '출금 내역')).slice(0, 40);
+        const branch = String(src.branch || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+        const balNum = parseAmt(src.balance);
+
+        const combinedText = `${title} ${summary} ${branch}`.trim();
+        let category = inferCategoryLocal(combinedText, type);
+        let member = defaultMember;
+        const ruled = applyAutoRules(combinedText, category, member);
+        category = mapToActiveCategory(ruled.category, combinedText, type);
+        if (ruled.member) member = ruled.member;
+
+        const memoParts = [];
+        if (summary) memoParts.push(`적요: ${summary}`);
+        if (branch) memoParts.push(`거래점: ${branch}`);
+        if (balNum > 0) memoParts.push(`잔액 ${formatKRW(balNum)}`);
+
+        return {
+          date,
+          time,
+          summary,
+          branch,
+          balance: balNum,
+          type,
+          amount,
+          title,
+          category,
+          member,
+          payment: defaultAccount,
+          splitShared: !/개인|용돈/.test(combinedText),
+          memo: memoParts.join(' · '),
+        };
+      }
+
+      async function extractBankRowsFromAttachments(attachments, opts = {}) {
+        const list = Array.isArray(attachments) ? attachments.filter(a => a && a.base64) : [];
+        if (list.length === 0) return [];
+
+        const expCats = getActiveExpenseCategories().map(c => c.id).join(', ');
+        const incCats = getActiveIncomeCategories().map(c => c.id).join(', ');
+        const prompt = `당신은 한국 은행 거래내역서(입출금 내역 캡처 이미지 및 PDF 표) 정밀 추출 파서입니다.
+첨부된 이미지/PDF의 표에 보이는 모든 개별 거래 행을 누락 없이 순서대로 JSON 배열 하나로만 반환하세요.
+규칙:
+1. 표 머리글, 합계/요약 줄, 페이지 번호는 제외하고 실제 거래 행만 추출하세요.
+2. date: 거래일자를 "YYYY-MM-DD" 형식으로 변환하세요 (예: YYYYMMDD -> YYYY-MM-DD).
+3. time: 거래시간을 "HH:MM" 형식으로 변환하세요 (초 HH:MM:SS는 제거하고, 시간이 없으면 "").
+4. summary: 적요 열 텍스트 (예: 체크승인, 타행이체, 자동이체, 입금, 이자, 카드결제 등. 없으면 "").
+5. type: 출금/지급 금액이면 "expense", 입금 금액이면 "income".
+6. amount: 거래 금액을 쉼표 없는 양의 정수로 추출하세요.
+7. title: 내용(가맹점명 또는 거래상대방). 비어 있으면 적요를 넣으세요.
+8. balance: 거래 후 잔액 정수(없으면 0).
+9. branch: 거래점/취급점 문자열(없으면 "").
+참고 지출 카테고리: ${expCats}
+참고 수입 카테고리: ${incCats}
+반환 형식(오직 JSON 배열만):
+[{"date":"YYYY-MM-DD","time":"HH:MM","summary":"적요","type":"expense|income","amount":숫자,"title":"내용","balance":숫자,"branch":"거래점"}]`;
+
+        const rawRows = [];
+        const batchSize = 4;
+        for (let i = 0; i < list.length; i += batchSize) {
+          const batch = list.slice(i, i + batchSize);
+          const rawText = await callGeminiAPI(prompt, batch);
+          const parsed = extractJsonFromText(rawText);
+          const rows = Array.isArray(parsed)
+            ? parsed
+            : (parsed && Array.isArray(parsed.rows || parsed.transactions || parsed.items))
+              ? (parsed.rows || parsed.transactions || parsed.items)
+              : [];
+          rawRows.push(...rows);
+        }
+
+        const enriched = [];
+        rawRows.forEach((rawRow, idx) => {
+          const norm = normalizeBankStatementRow(rawRow, opts);
+          if (norm.amount <= 0) return;
+          const dup = detectBankDuplicateTx(norm, enriched);
+          const caution = classifyBankCautionRow(norm);
+          enriched.push({
+            ...norm,
+            isDuplicate: dup.isDuplicate,
+            duplicateReason: dup.reason,
+            cautionType: caution.cautionType,
+            cautionLabel: caution.cautionLabel,
+            checked: !dup.isDuplicate && !caution.cautionType,
+            _idx: idx,
+          });
+        });
+        return enriched;
+      }
+
       async function generateAiReportText() {
         const txs = getMonthTransactions(true);
         const income = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
@@ -3989,7 +4327,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         document.querySelectorAll('.husband-name').forEach(el => { el.textContent = hName; });
         document.querySelectorAll('.wife-name').forEach(el => { el.textContent = wName; });
 
-        ['txMember', 'smsDefaultMember', 'ruleMemberSelect', 'shortcutUserSelect'].forEach(selId => {
+        ['txMember', 'smsDefaultMember', 'bankDefaultMember', 'ruleMemberSelect', 'shortcutUserSelect'].forEach(selId => {
           const sel = document.getElementById(selId);
           if (!sel) return;
           Array.from(sel.options).forEach(opt => {
@@ -3997,6 +4335,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
             else if (opt.value === 'wife') opt.textContent = wName;
           });
         });
+        populateBankAccountSelect();
 
         const wishSel = document.getElementById('wishMemberSelect');
         if (wishSel) {
@@ -8561,6 +8900,386 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           document.getElementById('receiptResultBox').classList.add('hidden');
           renderAll(true);
           showToast('영수증 내역이 가계부에 등록되었습니다!', 'emerald');
+        });
+
+        // Bank Statement Photo / PDF Multimodal Importer
+        function updateBankTotalsBar() {
+          const countEl = document.getElementById('bankResultCount');
+          const dupBadge = document.getElementById('bankDupSummaryBadge');
+          const cautionBadge = document.getElementById('bankCautionSummaryBadge');
+          const totalsEl = document.getElementById('bankSelectedTotalsBar');
+          if (!countEl || !totalsEl) return;
+
+          const total = bankParsedItems.length;
+          const selected = bankParsedItems.filter(x => x && x.checked);
+          const dupCount = bankParsedItems.filter(x => x && x.isDuplicate).length;
+          const cautionCount = bankParsedItems.filter(x => x && !x.isDuplicate && x.cautionType).length;
+
+          countEl.textContent = `총 ${total}건 추출 (선택 ${selected.length}건)`;
+          if (dupBadge) {
+            if (dupCount > 0) {
+              dupBadge.textContent = `중복 의심 ${dupCount}건 (자동 해제)`;
+              dupBadge.classList.remove('hidden');
+            } else {
+              dupBadge.classList.add('hidden');
+            }
+          }
+          if (cautionBadge) {
+            if (cautionCount > 0) {
+              cautionBadge.textContent = `카드대금·이체·이자 ${cautionCount}건 (자동 해제)`;
+              cautionBadge.classList.remove('hidden');
+            } else {
+              cautionBadge.classList.add('hidden');
+            }
+          }
+
+          const selExpense = selected.filter(x => x.type !== 'income').reduce((s, x) => s + (Number(x.amount) || 0), 0);
+          const selIncome = selected.filter(x => x.type === 'income').reduce((s, x) => s + (Number(x.amount) || 0), 0);
+          totalsEl.innerHTML = `
+            <span class="font-semibold text-slate-700">선택 합계</span>
+            <span class="text-rose-600 font-bold">지출 -${formatKRW(selExpense)}</span>
+            <span class="text-emerald-600 font-bold">수입 +${formatKRW(selIncome)}</span>
+          `;
+        }
+
+        function renderBankFileQueue() {
+          const wrap = document.getElementById('bankFileQueueWrap');
+          const summary = document.getElementById('bankFileQueueSummary');
+          const listEl = document.getElementById('bankFileQueueList');
+          if (!wrap || !summary || !listEl) return;
+
+          if (bankSelectedFiles.length === 0) {
+            wrap.classList.add('hidden');
+            listEl.innerHTML = '';
+            return;
+          }
+          wrap.classList.remove('hidden');
+          summary.textContent = `총 ${bankSelectedFiles.length}개 파일 선택됨 (이미지·PDF)`;
+          listEl.innerHTML = bankSelectedFiles.map((f, idx) => {
+            const isPdf = f.mimeType === 'application/pdf';
+            const sizeKb = Math.max(1, Math.round((f.size || 0) / 1024));
+            return `
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200/80 text-xs text-slate-700 max-w-full">
+                <span>${isPdf ? '📄' : '🖼️'}</span>
+                <span class="truncate max-w-[140px] font-medium">${escapeHtml(f.name)}</span>
+                <span class="text-[10px] text-slate-400 shrink-0">${sizeKb}KB</span>
+                <button type="button" data-remove-bank-file="${idx}" class="p-0.5 text-slate-400 hover:text-rose-600 shrink-0" aria-label="파일 제거">×</button>
+              </div>`;
+          }).join('');
+
+          listEl.querySelectorAll('[data-remove-bank-file]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.dataset.removeBankFile);
+              bankSelectedFiles.splice(idx, 1);
+              renderBankFileQueue();
+            });
+          });
+        }
+
+        function handleBankFilesAdded(fileList) {
+          const files = Array.from(fileList || []);
+          if (files.length === 0) return;
+
+          let rejected = 0;
+          const pending = [];
+          files.forEach(file => {
+            const nameLower = String(file.name || '').toLowerCase();
+            const isPdf = file.type === 'application/pdf' || nameLower.endsWith('.pdf');
+            const isImg = (file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|heic)$/i.test(nameLower);
+            if (!isPdf && !isImg) {
+              rejected++;
+              return;
+            }
+            if (file.size > 20 * 1024 * 1024) {
+              rejected++;
+              return;
+            }
+            if (bankSelectedFiles.some(x => x.name === file.name && x.size === file.size)) return;
+            pending.push({ file, mimeType: isPdf ? 'application/pdf' : (file.type || 'image/jpeg') });
+          });
+
+          if (rejected > 0) {
+            showToast('지원하지 않는 형식이거나 20MB를 초과한 파일은 제외했어요.', 'amber');
+          }
+          if (pending.length === 0) return;
+
+          const room = Math.max(0, 10 - bankSelectedFiles.length);
+          const toLoad = pending.slice(0, room);
+          if (pending.length > room) {
+            showToast('한 번에 최대 10개 파일까지 선택할 수 있어요.', 'amber');
+          }
+
+          let doneCount = 0;
+          toLoad.forEach(entry => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const base64 = String(reader.result || '').split(',')[1] || '';
+              if (base64) {
+                bankSelectedFiles.push({
+                  name: entry.file.name || 'statement',
+                  mimeType: entry.mimeType,
+                  size: entry.file.size || 0,
+                  base64,
+                });
+              }
+              doneCount++;
+              if (doneCount === toLoad.length) {
+                renderBankFileQueue();
+              }
+            };
+            reader.readAsDataURL(entry.file);
+          });
+        }
+
+        function renderBankPreviewTable() {
+          const wrap = document.getElementById('bankResultTableWrap');
+          if (!wrap) return;
+          updateBankTotalsBar();
+
+          const expCats = getActiveExpenseCategories().map(c => c.id);
+          const incCats = getActiveIncomeCategories().map(c => c.id);
+
+          if (bankParsedItems.length === 0) {
+            wrap.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">추출된 거래 행이 없습니다.</div>';
+            return;
+          }
+
+          wrap.innerHTML = bankParsedItems.map((item, idx) => {
+            const cats = item.type === 'income' ? incCats : expCats;
+            const catOpts = (cats.includes(item.category) ? cats : [item.category, ...cats])
+              .map(c => `<option value="${escapeHtml(c)}" ${item.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`)
+              .join('');
+            const payOpts = (KNOWN_PAYMENT_METHODS.includes(item.payment) ? KNOWN_PAYMENT_METHODS : [item.payment, ...KNOWN_PAYMENT_METHODS])
+              .map(p => `<option value="${escapeHtml(p)}" ${item.payment === p ? 'selected' : ''}>${escapeHtml(p)}</option>`)
+              .join('');
+
+            const isWarn = item.isDuplicate || Boolean(item.cautionType);
+            const rowTone = item.isDuplicate
+              ? 'bg-amber-50/70 border-amber-300/80'
+              : item.cautionType
+                ? 'bg-rose-50/70 border-rose-300/80'
+                : 'bg-slate-50/90 border-slate-200/80';
+
+            const badges = [];
+            if (item.isDuplicate) {
+              badges.push(`<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">중복 의심: ${escapeHtml(item.duplicateReason)}</span>`);
+            }
+            if (item.cautionLabel) {
+              badges.push(`<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold">${escapeHtml(item.cautionLabel)}</span>`);
+            }
+
+            return `
+              <div class="p-3 rounded-xl border text-xs transition ${rowTone}" data-bank-row="${idx}">
+                <div class="flex items-start gap-2.5">
+                  <input type="checkbox" data-bank-check="${idx}" ${item.checked ? 'checked' : ''} class="bank-row-check mt-1 rounded border-slate-300 text-indigo-600 shrink-0" aria-label="행 선택" />
+                  <div class="flex-1 min-w-0 space-y-2">
+                    ${badges.length ? `<div class="flex flex-wrap items-center gap-1">${badges.join('')}</div>` : ''}
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <select data-bank-field="type" data-bank-idx="${idx}" class="bank-edit-input rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold ${item.type === 'income' ? 'text-emerald-700' : 'text-rose-700'}" aria-label="입출금 구분">
+                        <option value="expense" ${item.type !== 'income' ? 'selected' : ''}>출금(지출)</option>
+                        <option value="income" ${item.type === 'income' ? 'selected' : ''}>입금(수입)</option>
+                      </select>
+                      <input type="text" data-bank-field="title" data-bank-idx="${idx}" value="${escapeHtml(item.title)}" class="bank-edit-input flex-1 min-w-[120px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-900" aria-label="내용" />
+                      <input type="number" data-bank-field="amount" data-bank-idx="${idx}" value="${item.amount}" class="bank-edit-input w-24 text-right rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-900 num-tabular" aria-label="금액" />
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                      <input type="date" data-bank-field="date" data-bank-idx="${idx}" value="${escapeHtml(item.date)}" class="bank-edit-input min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" aria-label="거래일자" />
+                      <input type="time" data-bank-field="time" data-bank-idx="${idx}" value="${escapeHtml(item.time || '')}" class="bank-edit-input min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" aria-label="거래시간" />
+                      <select data-bank-field="category" data-bank-idx="${idx}" class="bank-edit-input min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" aria-label="카테고리">${catOpts}</select>
+                      <select data-bank-field="payment" data-bank-idx="${idx}" class="bank-edit-input min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" aria-label="결제수단">${payOpts}</select>
+                      <select data-bank-field="member" data-bank-idx="${idx}" class="bank-edit-input min-w-0 w-full col-span-2 sm:col-span-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700" aria-label="사용자">
+                        <option value="husband" ${item.member === 'husband' ? 'selected' : ''}>${escapeHtml(getMemberLabel('husband'))}</option>
+                        <option value="wife" ${item.member === 'wife' ? 'selected' : ''}>${escapeHtml(getMemberLabel('wife'))}</option>
+                        <option value="shared" ${item.member === 'shared' ? 'selected' : ''}>공동</option>
+                      </select>
+                    </div>
+                    <input type="text" data-bank-field="memo" data-bank-idx="${idx}" value="${escapeHtml(item.memo || '')}" placeholder="적요·거래점·잔액 참고 메모" class="bank-edit-input w-full rounded-lg border border-slate-200 bg-white/80 px-2 py-1 text-[11px] text-slate-600" aria-label="참고 메모" />
+                  </div>
+                </div>
+              </div>`;
+          }).join('');
+
+          wrap.querySelectorAll('.bank-row-check').forEach(chk => {
+            chk.addEventListener('change', () => {
+              const i = Number(chk.dataset.bankCheck);
+              if (bankParsedItems[i]) {
+                bankParsedItems[i].checked = chk.checked;
+                updateBankTotalsBar();
+              }
+            });
+          });
+
+          wrap.querySelectorAll('.bank-edit-input').forEach(inp => {
+            const applyBankEdit = (isChange) => {
+              const i = Number(inp.dataset.bankIdx);
+              const f = inp.dataset.bankField;
+              const row = bankParsedItems[i];
+              if (!row) return;
+              if (f === 'amount') {
+                row.amount = Math.max(0, parseInt(inp.value, 10) || 0);
+              } else if (f === 'time') {
+                row.time = normalizeTxTime(inp.value);
+              } else if (f === 'type') {
+                if (!isChange) return;
+                row.type = inp.value === 'income' ? 'income' : 'expense';
+                row.category = mapToActiveCategory('', `${row.title} ${row.summary || ''}`, row.type);
+                renderBankPreviewTable();
+                return;
+              } else {
+                row[f] = inp.value;
+              }
+              updateBankTotalsBar();
+            };
+            inp.addEventListener('input', () => applyBankEdit(false));
+            inp.addEventListener('change', () => applyBankEdit(true));
+          });
+        }
+
+        const bankFileInputEl = document.getElementById('bankFileInput');
+        const bankDropZoneEl = document.getElementById('bankDropZone');
+        if (bankFileInputEl) {
+          bankFileInputEl.addEventListener('change', (e) => {
+            handleBankFilesAdded(e.target.files);
+            e.target.value = '';
+          });
+        }
+        if (bankDropZoneEl) {
+          bankDropZoneEl.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            bankDropZoneEl.classList.add('border-indigo-500', 'bg-indigo-50/40');
+          });
+          bankDropZoneEl.addEventListener('dragleave', () => {
+            bankDropZoneEl.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+          });
+          bankDropZoneEl.addEventListener('drop', (e) => {
+            e.preventDefault();
+            bankDropZoneEl.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+            if (e.dataTransfer?.files?.length) {
+              handleBankFilesAdded(e.dataTransfer.files);
+            }
+          });
+        }
+
+        document.getElementById('clearBankFilesBtn')?.addEventListener('click', () => {
+          bankSelectedFiles = [];
+          renderBankFileQueue();
+        });
+
+        document.getElementById('analyzeBankBtn')?.addEventListener('click', async () => {
+          if (bankSelectedFiles.length === 0) {
+            showToast('먼저 은행 거래내역 사진이나 PDF 파일을 선택해 주세요.', 'rose');
+            return;
+          }
+          if (!state.geminiApiKey) {
+            showToast('먼저 설정(⚙️)에서 Gemini API 키를 등록해 주세요.', 'amber');
+            document.getElementById('openSettingsBtn')?.click();
+            return;
+          }
+          if (navigator.onLine === false) {
+            showToast('오프라인 상태입니다. 인터넷 연결 후 다시 분석해 주세요.', 'rose');
+            return;
+          }
+
+          const btn = document.getElementById('analyzeBankBtn');
+          const statusEl = document.getElementById('bankAnalyzeStatus');
+          btn.disabled = true;
+          if (statusEl) statusEl.textContent = `${bankSelectedFiles.length}개 파일에서 거래 표를 분석하고 있어요...`;
+
+          try {
+            const defaultAccount = document.getElementById('bankDefaultAccount')?.value || '신한은행(급여통장)';
+            const defaultMember = document.getElementById('bankDefaultMember')?.value || 'husband';
+            bankParsedItems = await extractBankRowsFromAttachments(bankSelectedFiles, { defaultAccount, defaultMember });
+            renderBankPreviewTable();
+            document.getElementById('bankResultContainer')?.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            if (bankParsedItems.length === 0) {
+              if (statusEl) statusEl.textContent = '표에서 유효한 거래 행을 찾지 못했습니다. 선명한 사진이나 PDF로 다시 시도해 주세요.';
+              showToast('추출된 거래 행이 없습니다.', 'amber');
+            } else {
+              const safeCount = bankParsedItems.filter(x => x.checked).length;
+              if (statusEl) statusEl.textContent = `총 ${bankParsedItems.length}건 추출 완료 (기본 선택 ${safeCount}건)`;
+              showToast(`총 ${bankParsedItems.length}건의 거래내역을 추출했습니다!`, 'emerald');
+            }
+          } catch (err) {
+            const msg = err && err.message ? err.message : '알 수 없는 오류';
+            if (statusEl) statusEl.textContent = `분석 실패: ${msg}`;
+            showToast(`은행 내역서 분석 실패: ${msg}`, 'rose');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById('selectSafeBankBtn')?.addEventListener('click', () => {
+          bankParsedItems.forEach(item => {
+            item.checked = !item.isDuplicate && !item.cautionType;
+          });
+          renderBankPreviewTable();
+        });
+        document.getElementById('selectAllBankBtn')?.addEventListener('click', () => {
+          bankParsedItems.forEach(item => { item.checked = true; });
+          renderBankPreviewTable();
+        });
+        document.getElementById('unselectAllBankBtn')?.addEventListener('click', () => {
+          bankParsedItems.forEach(item => { item.checked = false; });
+          renderBankPreviewTable();
+        });
+
+        document.getElementById('importBankBtn')?.addEventListener('click', () => {
+          const targetMode = isSalonMode() ? 'salon' : 'home';
+          const targetArr = getTransactionsArrayByLedgerMode(targetMode);
+          const insertedTxs = [];
+          const baseStamp = Date.now();
+
+          bankParsedItems.forEach((item, idx) => {
+            if (!item || !item.checked || Number(item.amount) <= 0) return;
+            const newTx = {
+              id: `t${baseStamp}_bank_${idx}`,
+              date: normalizeBankDateStr(item.date),
+              time: normalizeTxTime(item.time),
+              type: item.type === 'income' ? 'income' : 'expense',
+              amount: Math.max(1, Math.round(Number(item.amount) || 0)),
+              title: String(item.title || '').trim().slice(0, 40) || '은행 거래',
+              category: item.category || (item.type === 'income' ? '기타 수입' : '기타'),
+              member: ['husband', 'wife', 'shared'].includes(item.member) ? item.member : 'husband',
+              payment: String(item.payment || '신한은행(급여통장)').trim(),
+              splitShared: item.splitShared !== false,
+              memo: String(item.memo || '').trim(),
+            };
+            insertedTxs.push(newTx);
+          });
+
+          if (insertedTxs.length === 0) {
+            showToast('등록할 거래 행을 1건 이상 선택해 주세요.', 'rose');
+            return;
+          }
+
+          for (let i = insertedTxs.length - 1; i >= 0; i--) {
+            targetArr.unshift(insertedTxs[i]);
+          }
+          saveState();
+          renderAll(true);
+
+          const insertedIds = new Set(insertedTxs.map(t => t.id));
+          const insertedCount = insertedTxs.length;
+          bankParsedItems = [];
+          bankSelectedFiles = [];
+          renderBankFileQueue();
+          document.getElementById('bankResultContainer')?.classList.add('hidden');
+          const statusEl = document.getElementById('bankAnalyzeStatus');
+          if (statusEl) statusEl.textContent = '';
+
+          showUndoToast(`🏦 은행 거래내역 ${insertedCount}건을 가계부에 등록했어요!`, () => {
+            const arr = getTransactionsArrayByLedgerMode(targetMode);
+            for (let i = arr.length - 1; i >= 0; i--) {
+              if (insertedIds.has(arr[i].id)) {
+                const removed = arr.splice(i, 1)[0];
+                if (targetMode !== 'salon' && removed) markTxDeletedLocally(removed);
+              }
+            }
+            saveState();
+            renderAll(true);
+            showToast(`방금 등록한 은행 내역 ${insertedCount}건을 되돌렸어요.`);
+          });
         });
 
         // Auto Rules
