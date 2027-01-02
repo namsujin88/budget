@@ -67,7 +67,7 @@
       padding-top: var(--header-safe-top, 0px);
     }
     @media (min-width: 640px) {
-      #settingsModal, #txModal, #txDetailModal, #fixedExpenseModal, #goalModal, #confirmModal {
+      #settingsModal, #txModal, #txDetailModal, #fixedExpenseModal, #goalModal, #confirmModal, #monthlyClosingModal, #annualClosingModal {
         padding-top: max(1rem, var(--header-safe-top, 0px));
       }
     }
@@ -211,9 +211,19 @@
       max-width: 100%;
       box-sizing: border-box;
     }
-    body.dark-mode #settingsModal .sticky-modal-head {
+    body.dark-mode #settingsModal .sticky-modal-head,
+    body.dark-mode #monthlyClosingModal .sticky-modal-head,
+    body.dark-mode #annualClosingModal .sticky-modal-head {
       background-color: #111827 !important;
       border-color: #1f2937 !important;
+    }
+    body.dark-mode #monthlyClosingModal .text-emerald-800,
+    body.dark-mode #annualClosingModal .text-emerald-800 {
+      color: #6ee7b7 !important;
+    }
+    body.dark-mode #monthlyClosingModal .text-rose-800,
+    body.dark-mode #annualClosingModal .text-rose-800 {
+      color: #fda4af !important;
     }
     /* High-contrast header action buttons in dark mode */
     body.dark-mode #openAddModalBtn {
@@ -432,6 +442,26 @@
       <div id="coupleHeroBanner" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
       <!-- Salon Mode Quick Profit & Transfer Banner -->
       <div id="salonModeBanner" class="hidden bg-white rounded-2xl p-4 sm:p-5 border border-pink-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+      <!-- Closing Reports Quick Action Strip (Monthly / Annual) -->
+      <div id="closingReportActionBar" class="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base shrink-0">📑</span>
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">가계 결산 리포트 <span id="closingHistoryCountBadge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold num-tabular"></span></div>
+            <div class="text-[11px] text-slate-500 truncate">한 달·한 해 수입·지출·부채·AI 인사이트 한눈에 확인</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button id="dashMonthlyClosingBtn" type="button" data-action="open-monthly-closing" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs whitespace-nowrap inline-flex items-center justify-center gap-1.5">
+            <span>📊</span>
+            <span>월말 결산 보기</span>
+          </button>
+          <button id="dashAnnualClosingBtn" type="button" data-action="open-annual-closing" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-xs whitespace-nowrap inline-flex items-center justify-center gap-1.5">
+            <span>📅</span>
+            <span>연말 결산 보기</span>
+          </button>
+        </div>
+      </div>
       <!-- Daily Safe Spend & Remaining Fixed Bills Strip -->
       <div id="dailySafeStrip" class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4"></div>
       <!-- KPI Grid -->
@@ -1072,6 +1102,25 @@
 
       <!-- SUBTAB 1: BUDGET, GOALS, CARDS, WISHLIST -->
       <div id="budgetOverviewPane" class="space-y-6">
+      <div id="budgetClosingReportBar" class="bg-white rounded-2xl p-3.5 sm:p-4 border border-indigo-200/70 ai-soft-bg shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <span>📑</span>
+            <span>월말 · 연말 결산 리포트</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-0.5 truncate">예산 소진·고정지출·카드 실적·부채 증감을 결산서로 정리하고 다음 목표를 추천받으세요.</p>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button id="budgetMonthlyClosingBtn" type="button" data-action="open-monthly-closing" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition whitespace-nowrap inline-flex items-center justify-center gap-1.5">
+            <span>📊</span>
+            <span>월말 결산 보기</span>
+          </button>
+          <button id="budgetAnnualClosingBtn" type="button" data-action="open-annual-closing" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold transition whitespace-nowrap inline-flex items-center justify-center gap-1.5">
+            <span>📅</span>
+            <span>연말 결산 보기</span>
+          </button>
+        </div>
+      </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Category Budgets -->
         <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
@@ -1819,6 +1868,72 @@
           <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">추가</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Monthly Closing Report -->
+  <div id="monthlyClosingModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="monthlyClosingModalTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-2xl p-4 sm:p-5 pt-0 shadow-xl space-y-4 animate-fade-up max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <div class="sticky-modal-head sticky top-0 z-10 bg-white border-b border-slate-100 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4 pb-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="monthlyClosingModalTitle" class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2 min-w-0">
+            <span>📊</span>
+            <span class="truncate">월말 결산 리포트</span>
+          </h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="switchToAnnualClosingBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition whitespace-nowrap">📅 연말 결산 →</button>
+            <button id="closeMonthlyClosingBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="닫기">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <button id="monthlyClosingPrevBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700" aria-label="이전 달">◀</button>
+            <input id="monthlyClosingMonthInput" type="month" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 num-tabular" aria-label="결산 월 선택" />
+            <button id="monthlyClosingNextBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700" aria-label="다음 달">▶</button>
+          </div>
+          <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 text-[11px] shrink-0">
+            <button type="button" data-closing-scope="home" class="monthly-scope-btn px-2 py-1 rounded-md font-bold transition">🏠 가정</button>
+            <button type="button" data-closing-scope="salon" class="monthly-scope-btn px-2 py-1 rounded-md font-semibold transition">✂️ 미용실</button>
+            <button type="button" data-closing-scope="all" class="monthly-scope-btn px-2 py-1 rounded-md font-semibold transition">🌐 통합</button>
+          </div>
+        </div>
+      </div>
+      <div id="monthlyClosingBody" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Annual Closing Report -->
+  <div id="annualClosingModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="annualClosingModalTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-2xl p-4 sm:p-5 pt-0 shadow-xl space-y-4 animate-fade-up max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <div class="sticky-modal-head sticky top-0 z-10 bg-white border-b border-slate-100 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4 pb-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="annualClosingModalTitle" class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2 min-w-0">
+            <span>📅</span>
+            <span class="truncate">연말 결산 리포트</span>
+          </h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="switchToMonthlyClosingBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition whitespace-nowrap">📊 월말 결산 →</button>
+            <button id="closeAnnualClosingBtn" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="닫기">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <button id="annualClosingPrevBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700" aria-label="이전 연도">◀</button>
+            <select id="annualClosingYearSelect" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 num-tabular" aria-label="결산 연도 선택"></select>
+            <button id="annualClosingNextBtn" type="button" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700" aria-label="다음 연도">▶</button>
+          </div>
+          <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 text-[11px] shrink-0">
+            <button type="button" data-annual-scope="home" class="annual-scope-btn px-2 py-1 rounded-md font-bold transition">🏠 가정</button>
+            <button type="button" data-annual-scope="salon" class="annual-scope-btn px-2 py-1 rounded-md font-semibold transition">✂️ 미용실</button>
+            <button type="button" data-annual-scope="all" class="annual-scope-btn px-2 py-1 rounded-md font-semibold transition">🌐 통합</button>
+          </div>
+        </div>
+      </div>
+      <div id="annualClosingBody" class="space-y-4"></div>
     </div>
   </div>
 
@@ -9436,15 +9551,1163 @@ function doPost(e) {
         safe('transactions', () => renderTransactionsView());
         safe('aiHub', () => renderAiHubView());
         safe('budget', () => renderBudgetView());
+        safe('closingBadges', () => renderClosingActionBadges());
         if (refreshInsights) safe('aiInsights', () => renderAiInsights());
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
           safe('lucide', () => lucide.createIcons());
         }
       }
 
+
+      // ========================
+      // MONTHLY & ANNUAL CLOSING REPORTS (월말 · 연말 결산)
+      // ========================
+      const CLOSING_HISTORY_KEY = 'couple_gemini_closing_history_v1';
+      let monthlyClosingState = { ym: '', scope: 'home', aiLoading: false };
+      let annualClosingState = { year: '', scope: 'home', activeChartMonth: 0, aiLoading: false };
+
+      function formatPlainKRW(v) {
+        const n = Math.round(Number(v) || 0);
+        return `${n.toLocaleString('ko-KR')}원`;
+      }
+
+      function shiftYearMonth(ym, delta) {
+        const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+        const base = m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : getLocalTodayDate();
+        base.setMonth(base.getMonth() + delta);
+        return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function loadClosingHistory() {
+        try {
+          const raw = localStorage.getItem(CLOSING_HISTORY_KEY);
+          if (!raw) return { monthly: {}, annual: {} };
+          const parsed = JSON.parse(raw);
+          return {
+            monthly: (parsed && parsed.monthly && typeof parsed.monthly === 'object') ? parsed.monthly : {},
+            annual: (parsed && parsed.annual && typeof parsed.annual === 'object') ? parsed.annual : {},
+          };
+        } catch (e) {
+          return { monthly: {}, annual: {} };
+        }
+      }
+
+      function saveClosingHistoryStore(store) {
+        try {
+          localStorage.setItem(CLOSING_HISTORY_KEY, JSON.stringify(store));
+        } catch (e) {}
+      }
+
+      function getClosingHistoryKey(period, scope) {
+        return `${period}|${scope || 'home'}`;
+      }
+
+      function saveClosingSnapshot(kind, period, scope, snapshot) {
+        const store = loadClosingHistory();
+        const bucket = kind === 'annual' ? store.annual : store.monthly;
+        const key = getClosingHistoryKey(period, scope);
+        const existing = bucket[key] || {};
+        bucket[key] = {
+          period,
+          scope,
+          savedAt: new Date().toISOString(),
+          summary: snapshot.summary || existing.summary || {},
+          comment: snapshot.comment !== undefined ? snapshot.comment : (existing.comment || ''),
+          commentSource: snapshot.commentSource || existing.commentSource || 'rule',
+        };
+        const keys = Object.keys(bucket).sort((a, b) => (bucket[b].savedAt || '').localeCompare(bucket[a].savedAt || ''));
+        const maxKeep = kind === 'annual' ? 12 : 36;
+        if (keys.length > maxKeep) {
+          keys.slice(maxKeep).forEach(k => delete bucket[k]);
+        }
+        saveClosingHistoryStore(store);
+        renderClosingActionBadges();
+      }
+
+      function getClosingSnapshot(kind, period, scope) {
+        const store = loadClosingHistory();
+        const bucket = kind === 'annual' ? store.annual : store.monthly;
+        return bucket[getClosingHistoryKey(period, scope)] || null;
+      }
+
+      function deleteClosingSnapshot(kind, key) {
+        const store = loadClosingHistory();
+        const bucket = kind === 'annual' ? store.annual : store.monthly;
+        if (bucket && bucket[key]) {
+          delete bucket[key];
+          saveClosingHistoryStore(store);
+          renderClosingActionBadges();
+        }
+      }
+
+      function renderClosingActionBadges() {
+        const store = loadClosingHistory();
+        const totalCnt = Object.keys(store.monthly || {}).length + Object.keys(store.annual || {}).length;
+        const badge = document.getElementById('closingHistoryCountBadge');
+        if (badge) {
+          if (totalCnt > 0) {
+            badge.textContent = `이력 ${totalCnt}건`;
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+      }
+
+      function getScopedTransactionsByPrefix(scope, prefix) {
+        const homeArr = Array.isArray(state.transactions) ? state.transactions : [];
+        const salonArr = Array.isArray(state.salonTransactions) ? state.salonTransactions : [];
+        const raw = scope === 'salon'
+          ? salonArr
+          : scope === 'all'
+            ? [...homeArr, ...salonArr]
+            : homeArr;
+        const exclDebt = state.excludeDebtTransferFromStats !== false;
+        return raw.filter(t => {
+          if (!t || !String(t.date || '').startsWith(prefix)) return false;
+          if (exclDebt && isDebtTransferExcludedTx(t)) return false;
+          return true;
+        });
+      }
+
+      function getClosingScopeLabel(scope) {
+        return scope === 'salon' ? '미용실' : scope === 'all' ? '가정+미용실 통합' : '가정';
+      }
+
+      function computeAreaSummary(arr, prefix) {
+        const exclDebt = state.excludeDebtTransferFromStats !== false;
+        const list = (Array.isArray(arr) ? arr : []).filter(t => {
+          if (!t || !String(t.date || '').startsWith(prefix)) return false;
+          if (exclDebt && isDebtTransferExcludedTx(t)) return false;
+          return true;
+        });
+        let income = 0;
+        let expense = 0;
+        list.forEach(t => {
+          const amt = Number(t.amount) || 0;
+          if (t.type === 'income') income += amt;
+          else expense += amt;
+        });
+        return { income, expense, net: income - expense, count: list.length };
+      }
+
+      function computeDebtPeriodSummary(periodPrefix, isAnnual = false) {
+        const history = normalizeDebtHistoryList(state.debtHistory).filter(h => String(h.date || '').startsWith(periodPrefix));
+        const allDebts = normalizeDebtsList(state.debts);
+        let drawAmt = 0;
+        let repayAmt = 0;
+        let adjustDelta = 0;
+        let historyDelta = 0;
+        let historyInterest = 0;
+        const linkedInterestTxIds = new Set();
+
+        history.forEach(h => {
+          if (h.action === 'draw') drawAmt += h.amount;
+          else if (h.action === 'repay') repayAmt += h.amount;
+          else if (h.action === 'adjust') adjustDelta += (h.nextBalance - h.prevBalance);
+          else if (h.action === 'interest') historyInterest += h.amount;
+          if (h.action !== 'interest') {
+            historyDelta += (h.nextBalance - h.prevBalance);
+          }
+          if (h.action === 'interest' && h.txId) linkedInterestTxIds.add(h.txId);
+        });
+
+        const allHomeAndSalon = [...(state.transactions || []), ...(state.salonTransactions || [])];
+        let txInterest = 0;
+        let mappedDraw = 0;
+        let mappedRepay = 0;
+        allHomeAndSalon.forEach(t => {
+          if (!t || !String(t.date || '').startsWith(periodPrefix)) return;
+          const amt = Number(t.amount) || 0;
+          const isInterestTx = t.debtAction === 'interest' || (t.type === 'expense' && t.category === '대출이자');
+          if (isInterestTx && !linkedInterestTxIds.has(t.id)) {
+            txInterest += amt;
+          }
+          if (!history.some(h => h.txId && h.txId === t.id)) {
+            if (t.debtAction === 'draw') mappedDraw += amt;
+            else if (t.debtAction === 'repay') mappedRepay += amt;
+          }
+        });
+
+        const currentTotalBalance = allDebts.filter(d => d.active !== false).reduce((s, d) => s + d.balance, 0);
+        const currentPrevMonthBalance = allDebts.filter(d => d.active !== false).reduce((s, d) => s + d.prevMonthBalance, 0);
+        const todayYm = getLocalTodayStr().slice(0, 7);
+
+        let netDebtDelta = history.length > 0 ? historyDelta : (mappedDraw - mappedRepay);
+        if (!isAnnual && history.length === 0 && periodPrefix === todayYm && allDebts.length > 0 && netDebtDelta === 0) {
+          netDebtDelta = currentTotalBalance - currentPrevMonthBalance;
+        }
+
+        return {
+          historyCount: history.length,
+          drawAmt: drawAmt + mappedDraw,
+          repayAmt: repayAmt + mappedRepay,
+          adjustDelta,
+          netDebtDelta,
+          interestPaid: historyInterest + txInterest,
+          currentTotalBalance,
+          debtCount: allDebts.filter(d => d.active !== false).length,
+        };
+      }
+
+      function computeMonthlyClosingReport(ym, scope = 'home') {
+        const safeYm = /^\d{4}-\d{2}$/.test(String(ym || '')) ? ym : (state.currentMonth || getLocalTodayStr().slice(0, 7));
+        const prevYm = getPrevMonthKey(safeYm);
+        const txs = getScopedTransactionsByPrefix(scope, safeYm);
+        const prevTxs = getScopedTransactionsByPrefix(scope, prevYm);
+
+        let income = 0;
+        let expense = 0;
+        const byCat = {};
+        const expDaysSet = new Set();
+
+        txs.forEach(t => {
+          const amt = Number(t.amount) || 0;
+          if (t.type === 'income') {
+            income += amt;
+          } else {
+            expense += amt;
+            const cat = t.category || '기타';
+            byCat[cat] = (byCat[cat] || 0) + amt;
+            const dayNum = parseInt(String(t.date || '').split('-')[2], 10);
+            if (dayNum >= 1 && dayNum <= 31) expDaysSet.add(dayNum);
+          }
+        });
+
+        let prevIncome = 0;
+        let prevExpense = 0;
+        const prevByCat = {};
+        prevTxs.forEach(t => {
+          const amt = Number(t.amount) || 0;
+          if (t.type === 'income') {
+            prevIncome += amt;
+          } else {
+            prevExpense += amt;
+            const cat = t.category || '기타';
+            prevByCat[cat] = (prevByCat[cat] || 0) + amt;
+          }
+        });
+
+        const net = income - expense;
+        const prevNet = prevIncome - prevExpense;
+        const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
+
+        const daysInMonth = getDaysInYearMonth(safeYm);
+        const today = getLocalTodayDate();
+        const todayYm = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+        const elapsedDays = safeYm === todayYm ? Math.max(1, today.getDate()) : daysInMonth;
+        const dailyAvgExpense = elapsedDays > 0 ? Math.round(expense / elapsedDays) : 0;
+        let spentDaysCount = 0;
+        for (let d = 1; d <= elapsedDays; d++) {
+          if (expDaysSet.has(d)) spentDaysCount++;
+        }
+        const zeroSpendDays = Math.max(0, elapsedDays - spentDaysCount);
+
+        const allCats = new Set([...Object.keys(byCat), ...Object.keys(prevByCat)]);
+        const catDeltas = Array.from(allCats).map(cat => {
+          const curAmt = byCat[cat] || 0;
+          const prevAmt = prevByCat[cat] || 0;
+          const diff = curAmt - prevAmt;
+          const momPct = prevAmt > 0 ? Math.round((diff / prevAmt) * 100) : null;
+          const sharePct = expense > 0 ? Math.round((curAmt / expense) * 100) : 0;
+          return { cat, amount: curAmt, prevAmt, diff, momPct, sharePct };
+        });
+
+        const top5Categories = catDeltas
+          .filter(c => c.amount > 0)
+          .sort((a, b) => b.amount - a.amount)
+          .slice(0, 5);
+
+        const maxIncreaseCat = catDeltas
+          .filter(c => c.diff > 0)
+          .sort((a, b) => b.diff - a.diff)[0] || null;
+        const maxDecreaseCat = catDeltas
+          .filter(c => c.diff < 0)
+          .sort((a, b) => a.diff - b.diff)[0] || null;
+
+        const homeArea = computeAreaSummary(state.transactions, safeYm);
+        const salonArea = computeAreaSummary(state.salonTransactions, safeYm);
+
+        // Card spending & tier achievement in ym (expense txs)
+        const monthExpenseTxs = txs.filter(t => t.type === 'expense');
+        const cards = Array.isArray(state.cardBenefits) ? state.cardBenefits : [];
+        const cardStats = cards.map(c => {
+          const matched = monthExpenseTxs.filter(t => (t.payment || '').trim() === c.name || (t.payment || '').includes(c.name));
+          const spent = matched.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+          const tiers = [
+            { num: 1, target: Number(c.t1) || 0 },
+            { num: 2, target: Number(c.t2) || 0 },
+            { num: 3, target: Number(c.t3) || 0 },
+          ].filter(x => x.target > 0);
+          const achievedTiers = tiers.filter(x => spent >= x.target);
+          const highestAchieved = achievedTiers.length ? achievedTiers[achievedTiers.length - 1] : null;
+          const nextTier = tiers.find(x => spent < x.target) || null;
+          const maxTarget = tiers.length ? tiers[tiers.length - 1].target : 0;
+          const pct = maxTarget > 0 ? Math.min(100, Math.round((spent / maxTarget) * 100)) : 0;
+          return {
+            name: c.name,
+            spent,
+            count: matched.length,
+            highestAchieved,
+            nextTier,
+            remainingToNext: nextTier ? Math.max(0, nextTier.target - spent) : 0,
+            pct,
+          };
+        }).filter(cs => cs.spent > 0 || scope !== 'salon').sort((a, b) => b.spent - a.spent);
+
+        // Fixed expenses completion for ym
+        const fixedEvals = evaluateFixedExpensesForMonth(safeYm).filter(ev => {
+          if (!ev.item || !ev.item.active) return false;
+          if (scope === 'home') return ev.item.ledgerMode === 'home';
+          if (scope === 'salon') return ev.item.ledgerMode === 'salon';
+          return true;
+        });
+        const fixedDone = fixedEvals.filter(e => e.status === 'done' || e.status === 'changed');
+        const fixedPending = fixedEvals.filter(e => e.status === 'upcoming' || e.status === 'overdue');
+        const fixedDoneAmt = fixedDone.reduce((s, e) => s + (e.actualAmount || e.expectedAmount), 0);
+        const fixedPendingAmt = fixedPending.reduce((s, e) => s + e.expectedAmount, 0);
+
+        const debtSummary = computeDebtPeriodSummary(safeYm, false);
+
+        // Budget comparison for next-month recommendation (home budgets)
+        const budgets = (state.budgets && typeof state.budgets === 'object') ? state.budgets : {};
+        const overBudgetCats = Object.keys(budgets)
+          .map(cat => ({ cat, budget: Number(budgets[cat]) || 0, spent: byCat[cat] || 0 }))
+          .filter(x => x.budget > 0 && x.spent > x.budget)
+          .sort((a, b) => (b.spent - b.budget) - (a.spent - a.budget));
+
+        return {
+          ym: safeYm,
+          prevYm,
+          scope,
+          txCount: txs.length,
+          income,
+          expense,
+          net,
+          savingsRate,
+          prevIncome,
+          prevExpense,
+          prevNet,
+          incDelta: income - prevIncome,
+          expDelta: expense - prevExpense,
+          netDelta: net - prevNet,
+          elapsedDays,
+          daysInMonth,
+          dailyAvgExpense,
+          zeroSpendDays,
+          byCat,
+          top5Categories,
+          maxIncreaseCat,
+          maxDecreaseCat,
+          homeArea,
+          salonArea,
+          cardStats,
+          fixedSummary: {
+            total: fixedEvals.length,
+            doneCount: fixedDone.length,
+            pendingCount: fixedPending.length,
+            doneAmt: fixedDoneAmt,
+            pendingAmt: fixedPendingAmt,
+          },
+          debtSummary,
+          overBudgetCats,
+        };
+      }
+
+      function generateMonthlyClosingFallbackComment(rep) {
+        if (rep.txCount === 0) {
+          return `${rep.ym} (${getClosingScopeLabel(rep.scope)}) 기준 등록된 거래 내역이 아직 없습니다.\n• 내역을 추가하거나 다른 월/영역을 선택해 결산을 확인해 보세요.`;
+        }
+        const bullets = [];
+        // 1) 핵심 인사이트
+        const rateTxt = rep.income > 0 ? `저축률 ${rep.savingsRate}%` : '수입 기록 없음';
+        const momExpTxt = rep.prevExpense > 0
+          ? (rep.expDelta > 0
+            ? `전월 대비 지출이 ${formatPlainKRW(rep.expDelta)} (+${Math.round((rep.expDelta / rep.prevExpense) * 100)}%) 늘었습니다.`
+            : rep.expDelta < 0
+              ? `전월 대비 지출을 ${formatPlainKRW(Math.abs(rep.expDelta))} (${Math.round((rep.expDelta / rep.prevExpense) * 100)}%) 줄였습니다.`
+              : '전월과 지출 규모가 동일합니다.')
+          : '전월 비교 데이터가 없어 이번 달 기준 지표로 집계했습니다.';
+        bullets.push(`1) 핵심 인사이트: ${rep.ym} 총 수입 ${formatPlainKRW(rep.income)}, 총 지출 ${formatPlainKRW(rep.expense)}, 순수익 ${formatPlainKRW(rep.net)}(${rateTxt})이며 일평균 지출은 ${formatPlainKRW(rep.dailyAvgExpense)}입니다. ${momExpTxt}`);
+
+        // 2) 잘한 점
+        const goodParts = [];
+        if (rep.savingsRate >= 30) goodParts.push(`저축률 ${rep.savingsRate}%로 안정적인 흑자 유지`);
+        else if (rep.net > 0) goodParts.push(`순수익 ${formatPlainKRW(rep.net)} 흑자 마감`);
+        if (rep.zeroSpendDays >= Math.max(3, Math.floor(rep.elapsedDays * 0.25))) goodParts.push(`무지출 ${rep.zeroSpendDays}일 달성`);
+        if (rep.maxDecreaseCat) goodParts.push(`'${rep.maxDecreaseCat.cat}' 전월 대비 ${formatPlainKRW(Math.abs(rep.maxDecreaseCat.diff))} 절감`);
+        if (rep.debtSummary.repayAmt > 0) goodParts.push(`부채 원금 ${formatPlainKRW(rep.debtSummary.repayAmt)} 상환`);
+        bullets.push(`2) 잘한 점: ${goodParts.length ? goodParts.join(' · ') : '가계부 거래 내역을 꾸준히 기록하며 현금흐름을 투명하게 관리했습니다.'}`);
+
+        // 3) 줄일 수 있는 항목
+        const trimParts = [];
+        if (rep.overBudgetCats.length > 0) {
+          const topOver = rep.overBudgetCats[0];
+          trimParts.push(`예산 초과 '${topOver.cat}' (${formatPlainKRW(topOver.spent)} / 예산 ${formatPlainKRW(topOver.budget)})`);
+        }
+        if (rep.maxIncreaseCat) {
+          trimParts.push(`전월 대비 급증 '${rep.maxIncreaseCat.cat}' (+${formatPlainKRW(rep.maxIncreaseCat.diff)})`);
+        } else if (rep.top5Categories[0]) {
+          trimParts.push(`지출 비중 1위 '${rep.top5Categories[0].cat}' (${rep.top5Categories[0].sharePct}%)`);
+        }
+        if (rep.fixedSummary.pendingCount > 0) {
+          trimParts.push(`고정지출 미결제/예정 ${rep.fixedSummary.pendingCount}건(${formatPlainKRW(rep.fixedSummary.pendingAmt)}) 확인 필요`);
+        }
+        bullets.push(`3) 줄일 수 있는 항목: ${trimParts.join(' · ')}`);
+
+        // 4) 다음 달 추천 예산
+        const recItems = rep.top5Categories.slice(0, 3).map(c => {
+          const curBud = Number((state.budgets || {})[c.cat]) || 0;
+          const base = c.prevAmt > 0 ? Math.round((c.amount * 0.6 + c.prevAmt * 0.4) / 10000) * 10000 : Math.round(c.amount / 10000) * 10000;
+          const suggested = Math.max(10000, curBud > 0 && c.amount > curBud ? Math.round(((curBud + c.amount) * 0.5) / 10000) * 10000 : base);
+          return `${c.cat} ${formatPlainKRW(suggested)}`;
+        });
+        const recTotal = Math.max(100000, Math.round((rep.expense * 0.95) / 10000) * 10000);
+        bullets.push(`4) 다음 달 추천 예산: 총 ${formatPlainKRW(recTotal)} 목표${recItems.length ? ` (주요: ${recItems.join(', ')})` : ''}`);
+
+        return bullets.join('\n');
+      }
+
+      function buildMonthlyClosingCopyText(rep, commentText = '') {
+        const lines = [
+          `[월말 결산 리포트 · ${rep.ym} · ${getClosingScopeLabel(rep.scope)}]`,
+          `• 총 수입: ${formatPlainKRW(rep.income)} | 총 지출: ${formatPlainKRW(rep.expense)}`,
+          `• 순수익(저축): ${formatPlainKRW(rep.net)} (저축률 ${rep.savingsRate}%)`,
+          `• 일평균 지출: ${formatPlainKRW(rep.dailyAvgExpense)} | 무지출: ${rep.zeroSpendDays}일/${rep.elapsedDays}일`,
+          `• 가정 손익: 수입 ${formatPlainKRW(rep.homeArea.income)} / 지출 ${formatPlainKRW(rep.homeArea.expense)} / 순수익 ${formatPlainKRW(rep.homeArea.net)}`,
+          `• 미용실 손익: 수입 ${formatPlainKRW(rep.salonArea.income)} / 지출 ${formatPlainKRW(rep.salonArea.expense)} / 순수익 ${formatPlainKRW(rep.salonArea.net)}`,
+          `• 고정지출: 완료 ${rep.fixedSummary.doneCount}건(${formatPlainKRW(rep.fixedSummary.doneAmt)}) / 미결제 ${rep.fixedSummary.pendingCount}건(${formatPlainKRW(rep.fixedSummary.pendingAmt)})`,
+          `• 부채·마통: 순증감 ${rep.debtSummary.netDebtDelta >= 0 ? '+' : '-'}${formatPlainKRW(Math.abs(rep.debtSummary.netDebtDelta))} / 납부 이자 ${formatPlainKRW(rep.debtSummary.interestPaid)}`,
+        ];
+        if (rep.top5Categories.length > 0) {
+          lines.push(`• 지출 TOP 5: ${rep.top5Categories.map(c => `${c.cat} ${formatPlainKRW(c.amount)}(${c.sharePct}%)`).join(', ')}`);
+        }
+        if (commentText) {
+          lines.push('', '[결산 코멘트]', commentText);
+        }
+        return lines.join('\n');
+      }
+
+      async function requestGeminiMonthlyComment(rep) {
+        if (!state.geminiApiKey) {
+          return { text: generateMonthlyClosingFallbackComment(rep), source: 'rule' };
+        }
+        try {
+          const payload = {
+            month: rep.ym,
+            scope: getClosingScopeLabel(rep.scope),
+            income: rep.income,
+            expense: rep.expense,
+            net: rep.net,
+            savingsRatePct: rep.savingsRate,
+            prevExpense: rep.prevExpense,
+            dailyAvgExpense: rep.dailyAvgExpense,
+            zeroSpendDays: rep.zeroSpendDays,
+            top5Categories: rep.top5Categories.map(c => ({ category: c.cat, amount: c.amount, sharePct: c.sharePct, momDiff: c.diff })),
+            homeNet: rep.homeArea.net,
+            salonNet: rep.salonArea.net,
+            fixedDoneCount: rep.fixedSummary.doneCount,
+            fixedPendingCount: rep.fixedSummary.pendingCount,
+            debtNetDelta: rep.debtSummary.netDebtDelta,
+            interestPaid: rep.debtSummary.interestPaid,
+          };
+          const prompt = `당신은 가계부 재무 코치입니다. 아래 익명화된 월말 결산 수치만 보고 한국어로 짧고 명확하게 4줄로 작성하세요:
+1) 핵심 인사이트 2) 잘한 점 3) 줄일 수 있는 항목 4) 다음 달 추천 예산(카테고리별 구체 금액).
+결산 데이터: ${JSON.stringify(payload)}`;
+          const raw = await callGeminiAPI(prompt);
+          const text = String(raw || '').trim();
+          if (text) return { text, source: 'gemini' };
+        } catch (e) {}
+        return { text: generateMonthlyClosingFallbackComment(rep), source: 'rule' };
+      }
+
+      function renderMonthlyClosingModal(options = {}) {
+        const bodyEl = document.getElementById('monthlyClosingBody');
+        const monthInp = document.getElementById('monthlyClosingMonthInput');
+        if (!bodyEl) return;
+        const ym = monthlyClosingState.ym || state.currentMonth || getLocalTodayStr().slice(0, 7);
+        monthlyClosingState.ym = ym;
+        const scope = ['home', 'salon', 'all'].includes(monthlyClosingState.scope) ? monthlyClosingState.scope : 'home';
+        monthlyClosingState.scope = scope;
+        if (monthInp && monthInp.value !== ym) monthInp.value = ym;
+
+        document.querySelectorAll('.monthly-scope-btn').forEach(btn => {
+          const active = btn.dataset.closingScope === scope;
+          btn.className = active
+            ? 'monthly-scope-btn px-2 py-1 rounded-md font-bold bg-white text-indigo-700 shadow-xs transition'
+            : 'monthly-scope-btn px-2 py-1 rounded-md font-semibold text-slate-500 hover:text-slate-800 transition';
+        });
+
+        const rep = computeMonthlyClosingReport(ym, scope);
+        const existingSnap = getClosingSnapshot('monthly', ym, scope);
+        const fallbackComment = generateMonthlyClosingFallbackComment(rep);
+        const commentText = (existingSnap && existingSnap.comment) ? existingSnap.comment : fallbackComment;
+        const commentSource = (existingSnap && existingSnap.comment && existingSnap.commentSource === 'gemini') ? 'gemini' : 'rule';
+
+        if (!options.skipCacheSave) {
+          saveClosingSnapshot('monthly', ym, scope, {
+            summary: { income: rep.income, expense: rep.expense, net: rep.net, savingsRate: rep.savingsRate },
+            comment: commentText,
+            commentSource,
+          });
+        }
+
+        const renderMomBadge = (cur, prev, invert = false) => {
+          if (prev <= 0 && cur === 0) return '';
+          if (prev <= 0) return '<span class="text-[10px] font-semibold text-indigo-600">전월 없음</span>';
+          const diff = cur - prev;
+          if (diff === 0) return '<span class="text-[10px] font-semibold text-slate-400">전월 동일</span>';
+          const pct = Math.round((diff / prev) * 100);
+          const isGood = invert ? diff < 0 : diff > 0;
+          const cls = isGood ? 'text-emerald-600' : 'text-rose-600';
+          const arrow = diff > 0 ? '▲' : '▼';
+          return `<span class="text-[10px] font-bold ${cls} num-tabular">${arrow} ${diff > 0 ? '+' : ''}${pct}% (${diff > 0 ? '+' : '-'}${formatKRW(Math.abs(diff))})</span>`;
+        };
+
+        const store = loadClosingHistory();
+        const savedEntries = Object.entries(store.monthly || {})
+          .sort((a, b) => (b[1].period || '').localeCompare(a[1].period || ''))
+          .slice(0, 8);
+
+        const historyBarHtml = savedEntries.length > 0 ? `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600">
+              <span>🗂️ 저장된 월말 결산 이력 (${savedEntries.length}건)</span>
+              <span class="text-[10px] text-slate-400">탭하여 바로 보기</span>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+              ${savedEntries.map(([k, entry]) => {
+                const isCur = k === getClosingHistoryKey(ym, scope);
+                return `
+                  <div class="inline-flex items-center shrink-0 rounded-full border ${isCur ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'} text-[11px] font-semibold">
+                    <button type="button" data-action="load-closing-history" data-kind="monthly" data-period="${escapeHtml(entry.period)}" data-scope="${escapeHtml(entry.scope || 'home')}" class="px-2.5 py-1 whitespace-nowrap">
+                      ${escapeHtml(entry.period)} · ${escapeHtml(getClosingScopeLabel(entry.scope))}
+                    </button>
+                    <button type="button" data-action="delete-closing-history" data-kind="monthly" data-key="${escapeHtml(k)}" class="pr-2 pl-0.5 opacity-70 hover:opacity-100 font-bold" aria-label="이력 삭제">×</button>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>` : '';
+
+        bodyEl.innerHTML = `
+          ${historyBarHtml}
+          <!-- 1. 핵심 요약 -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-0.5">
+              <div class="text-[11px] text-emerald-800 font-semibold">총 수입</div>
+              <div class="text-sm sm:text-base font-extrabold text-emerald-700 num-tabular">${formatKRW(rep.income)}</div>
+              <div>${renderMomBadge(rep.income, rep.prevIncome, false)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 space-y-0.5">
+              <div class="text-[11px] text-rose-800 font-semibold">총 지출</div>
+              <div class="text-sm sm:text-base font-extrabold text-rose-700 num-tabular">${formatKRW(rep.expense)}</div>
+              <div>${renderMomBadge(rep.expense, rep.prevExpense, true)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-0.5">
+              <div class="text-[11px] text-indigo-800 font-semibold">순수익 · 저축률</div>
+              <div class="text-sm sm:text-base font-extrabold ${rep.net >= 0 ? 'text-indigo-700' : 'text-rose-700'} num-tabular">${formatKRW(rep.net)} <span class="text-xs font-bold">(${rep.savingsRate}%)</span></div>
+              <div class="text-[10px] font-semibold ${rep.netDelta >= 0 ? 'text-emerald-600' : 'text-rose-600'} num-tabular">${rep.prevIncome > 0 || rep.prevExpense > 0 ? `전월 대비 ${rep.netDelta >= 0 ? '▲ +' : '▼ -'}${formatKRW(Math.abs(rep.netDelta))}` : ''}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+              <div class="text-[11px] text-slate-500 font-semibold">일평균 지출</div>
+              <div class="text-sm font-bold text-slate-900 num-tabular">${formatKRW(rep.dailyAvgExpense)}</div>
+              <div class="text-[10px] text-slate-400">기준 ${rep.elapsedDays}일</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+              <div class="text-[11px] text-slate-500 font-semibold">무지출 일수</div>
+              <div class="text-sm font-bold text-slate-900 num-tabular">${rep.zeroSpendDays}일 <span class="text-[11px] font-normal text-slate-500">/ ${rep.elapsedDays}일</span></div>
+              <div class="text-[10px] text-slate-400">거래 총 ${rep.txCount}건</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+              <div class="text-[11px] text-slate-500 font-semibold">이중집계 보호</div>
+              <div class="text-xs font-bold ${state.excludeDebtTransferFromStats !== false ? 'text-indigo-700' : 'text-amber-700'}">${state.excludeDebtTransferFromStats !== false ? '🛡️ 부채·이체 제외 ON' : '⚠️ 전체 포함 중'}</div>
+              <div class="text-[10px] text-slate-400">범위: ${escapeHtml(getClosingScopeLabel(scope))}</div>
+            </div>
+          </div>
+
+          <!-- 2. 카테고리 분석 (지출 TOP 5 + 급증/급감) -->
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900">📊 카테고리 지출 TOP 5 &amp; 전월 대비</h4>
+              <div class="flex flex-wrap gap-1">
+                ${rep.maxIncreaseCat ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold num-tabular">▲ 최다 증가: ${escapeHtml(rep.maxIncreaseCat.cat)} +${formatKRW(rep.maxIncreaseCat.diff)}</span>` : ''}
+                ${rep.maxDecreaseCat ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold num-tabular">▼ 최다 절감: ${escapeHtml(rep.maxDecreaseCat.cat)} -${formatKRW(Math.abs(rep.maxDecreaseCat.diff))}</span>` : ''}
+              </div>
+            </div>
+            ${rep.top5Categories.length === 0
+              ? '<div class="text-xs text-slate-400 py-2 text-center">이번 달 지출 내역이 없습니다.</div>'
+              : `<div class="space-y-2">
+                  ${rep.top5Categories.map((c, idx) => {
+                    const meta = getCategoryMeta(c.cat);
+                    const momTag = c.prevAmt > 0
+                      ? (c.diff > 0 ? `<span class="text-rose-600 font-bold">▲+${c.momPct}%</span>` : c.diff < 0 ? `<span class="text-emerald-600 font-bold">▼${c.momPct}%</span>` : '<span class="text-slate-400">동일</span>')
+                      : '<span class="text-indigo-600 font-semibold">신규</span>';
+                    return `
+                      <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-[11px] font-bold text-slate-400 w-4">${idx + 1}</span>
+                            <span>${escapeHtml(meta.icon)}</span>
+                            <span class="font-semibold text-slate-800 truncate">${escapeHtml(c.cat)}</span>
+                            <span class="text-[11px] text-slate-400 num-tabular">${c.sharePct}%</span>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0 num-tabular">
+                            <span class="text-[11px]">${momTag}</span>
+                            <span class="font-bold text-slate-900">${formatKRW(c.amount)}</span>
+                          </div>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div class="h-full rounded-full" style="width:${Math.max(4, Math.min(100, c.sharePct))}%;background-color:${escapeHtml(meta.color || '#6366f1')}"></div>
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>`}
+          </div>
+
+          <!-- 3. 영역·수단별 요약 (가정 vs 미용실, 카드, 고정지출, 부채·마통) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <div class="text-xs font-bold text-slate-900">🏠 가정 vs ✂️ 미용실 분리 집계</div>
+              <div class="space-y-1.5 text-xs num-tabular">
+                <div class="p-2 rounded-lg bg-white border border-slate-200/70 flex items-center justify-between gap-2">
+                  <span class="font-bold text-slate-700">🏠 가정 (${rep.homeArea.count}건)</span>
+                  <div class="text-right">
+                    <div class="text-[11px] text-slate-500">수입 ${formatKRW(rep.homeArea.income)} · 지출 ${formatKRW(rep.homeArea.expense)}</div>
+                    <div class="font-bold ${rep.homeArea.net >= 0 ? 'text-emerald-600' : 'text-rose-600'}">순수익 ${formatKRW(rep.homeArea.net)}</div>
+                  </div>
+                </div>
+                <div class="p-2 rounded-lg bg-white border border-slate-200/70 flex items-center justify-between gap-2">
+                  <span class="font-bold text-slate-700">✂️ 미용실 (${rep.salonArea.count}건)</span>
+                  <div class="text-right">
+                    <div class="text-[11px] text-slate-500">수입 ${formatKRW(rep.salonArea.income)} · 지출 ${formatKRW(rep.salonArea.expense)}</div>
+                    <div class="font-bold ${rep.salonArea.net >= 0 ? 'text-emerald-600' : 'text-rose-600'}">순수익 ${formatKRW(rep.salonArea.net)}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <div class="text-xs font-bold text-slate-900">🔁 고정지출 · 🏦 부채·마통 현황</div>
+              <div class="space-y-1.5 text-xs num-tabular">
+                <div class="p-2 rounded-lg bg-white border border-slate-200/70 space-y-0.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-700">고정지출 (${rep.fixedSummary.total}건)</span>
+                    <span class="font-bold text-emerald-600">완료 ${rep.fixedSummary.doneCount} · 미결제 ${rep.fixedSummary.pendingCount}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500">완료 ${formatKRW(rep.fixedSummary.doneAmt)} · 미결제 ${formatKRW(rep.fixedSummary.pendingAmt)}</div>
+                </div>
+                <div class="p-2 rounded-lg bg-white border border-slate-200/70 space-y-0.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-700">부채·마통 순증감</span>
+                    <span class="font-bold ${rep.debtSummary.netDebtDelta <= 0 ? 'text-emerald-600' : 'text-rose-600'}">${rep.debtSummary.netDebtDelta >= 0 ? '+' : '-'}${formatKRW(Math.abs(rep.debtSummary.netDebtDelta))}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500">납부 이자 ${formatKRW(rep.debtSummary.interestPaid)} · 상환 ${formatKRW(rep.debtSummary.repayAmt)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 카드별 사용액·실적 달성 -->
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2">
+            <div class="text-xs font-bold text-slate-900">💳 카드별 사용액 &amp; 구간 실적 달성 현황</div>
+            ${rep.cardStats.length === 0
+              ? '<div class="text-xs text-slate-400">등록된 카드 실적 내역이 없습니다.</div>'
+              : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${rep.cardStats.slice(0, 6).map(cs => {
+                    const statusBadge = cs.highestAchieved
+                      ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">${cs.highestAchieved.num}구간 달성</span>`
+                      : (cs.nextTier ? `<span class="text-[10px] text-slate-400">${cs.nextTier.num}구간까지 ${formatKRW(cs.remainingToNext)}</span>` : '');
+                    return `
+                      <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70 space-y-1 text-xs">
+                        <div class="flex items-center justify-between gap-1">
+                          <span class="font-semibold text-slate-800 truncate">${escapeHtml(cs.name)}</span>
+                          <span class="font-bold text-slate-900 num-tabular shrink-0">${formatKRW(cs.spent)}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                          <div class="h-full bg-indigo-500 rounded-full" style="width:${Math.max(cs.spent > 0 ? 4 : 0, cs.pct)}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] text-slate-500">
+                          <span>${cs.count}건 결제</span>
+                          <span>${statusBadge}</span>
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>`}
+          </div>
+
+          <!-- 4. 분석 코멘트 (Gemini AI + 규칙 기반 폴백) & 액션 -->
+          <div class="p-3.5 rounded-xl ai-soft-bg border border-indigo-200/80 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">✨</span>
+                <span class="text-xs sm:text-sm font-bold text-indigo-900">결산 인사이트 · 다음 달 추천 예산</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 text-[10px] font-bold">${commentSource === 'gemini' ? 'Gemini AI' : '자동 분석'}</span>
+              </div>
+              <button id="refreshMonthlyAiBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold transition whitespace-nowrap" ${monthlyClosingState.aiLoading ? 'disabled' : ''}>
+                ${monthlyClosingState.aiLoading ? '생성 중...' : (state.geminiApiKey ? '✨ AI 코멘트 생성' : '🔄 분석 새로고침')}
+              </button>
+            </div>
+            <div id="monthlyClosingCommentBox" class="text-xs text-slate-800 leading-relaxed whitespace-pre-line bg-white/90 rounded-lg p-3 border border-indigo-100">${escapeHtml(commentText)}</div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button id="saveMonthlyClosingBtn" type="button" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-bold transition">💾 결산 이력 저장</button>
+              <button id="copyMonthlyClosingBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">📋 결산 요약 복사하기</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function computeAnnualClosingReport(year, scope = 'home') {
+        const safeYear = /^\d{4}$/.test(String(year || '')) ? String(year) : String(getLocalTodayDate().getFullYear());
+        const txs = getScopedTransactionsByPrefix(scope, `${safeYear}-`);
+
+        let income = 0;
+        let expense = 0;
+        const byCat = {};
+        const byPay = {};
+        const merchantMap = new Map();
+        const monthly = Array.from({ length: 12 }, (_, idx) => ({
+          month: idx + 1,
+          ym: `${safeYear}-${String(idx + 1).padStart(2, '0')}`,
+          income: 0,
+          expense: 0,
+          net: 0,
+        }));
+
+        txs.forEach(t => {
+          const amt = Number(t.amount) || 0;
+          const parts = String(t.date || '').split('-');
+          const mIdx = Math.min(11, Math.max(0, (parseInt(parts[1], 10) || 1) - 1));
+          if (t.type === 'income') {
+            income += amt;
+            monthly[mIdx].income += amt;
+          } else {
+            expense += amt;
+            monthly[mIdx].expense += amt;
+            const cat = t.category || '기타';
+            byCat[cat] = (byCat[cat] || 0) + amt;
+            const pay = (t.payment || '미지정').trim() || '미지정';
+            if (!byPay[pay]) byPay[pay] = { sum: 0, count: 0 };
+            byPay[pay].sum += amt;
+            byPay[pay].count += 1;
+
+            const cleanName = (parseShortcutTitleDetails(t.title).cleaned || String(t.title || '').trim()).trim();
+            if (cleanName) {
+              const normKey = cleanName.toLowerCase().replace(/\s+/g, '');
+              const cur = merchantMap.get(normKey);
+              if (!cur) merchantMap.set(normKey, { name: cleanName, count: 1, sum: amt });
+              else {
+                cur.count += 1;
+                cur.sum += amt;
+              }
+            }
+          }
+        });
+
+        monthly.forEach(m => { m.net = m.income - m.expense; });
+
+        const net = income - expense;
+        const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
+        const expMonths = monthly.filter(m => m.expense > 0);
+        const today = getLocalTodayDate();
+        const elapsedMonths = Number(safeYear) === today.getFullYear() ? (today.getMonth() + 1) : 12;
+        const avgBasisMonths = expMonths.length > 0 ? expMonths.length : elapsedMonths;
+        const monthlyAvgExpense = avgBasisMonths > 0 ? Math.round(expense / avgBasisMonths) : 0;
+
+        const peakMonth = expMonths.length ? [...expMonths].sort((a, b) => b.expense - a.expense)[0] : null;
+        const lowestMonth = expMonths.length ? [...expMonths].sort((a, b) => a.expense - b.expense)[0] : null;
+
+        const top5Categories = Object.entries(byCat)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([cat, amount]) => ({
+            cat,
+            amount,
+            sharePct: expense > 0 ? Math.round((amount / expense) * 100) : 0,
+          }));
+
+        const topPayments = Object.entries(byPay)
+          .sort((a, b) => b[1].sum - a[1].sum)
+          .slice(0, 5)
+          .map(([payment, info]) => ({
+            payment,
+            sum: info.sum,
+            count: info.count,
+            sharePct: expense > 0 ? Math.round((info.sum / expense) * 100) : 0,
+          }));
+
+        const topMerchants = Array.from(merchantMap.values())
+          .sort((a, b) => (b.count - a.count) || (b.sum - a.sum))
+          .slice(0, 5);
+
+        const homeArea = computeAreaSummary(state.transactions, `${safeYear}-`);
+        const salonArea = computeAreaSummary(state.salonTransactions, `${safeYear}-`);
+        const debtAnnual = computeDebtPeriodSummary(`${safeYear}-`, true);
+
+        return {
+          year: safeYear,
+          scope,
+          txCount: txs.length,
+          income,
+          expense,
+          net,
+          savingsRate,
+          avgBasisMonths,
+          monthlyAvgExpense,
+          peakMonth,
+          lowestMonth,
+          monthly,
+          top5Categories,
+          topPayments,
+          topMerchants,
+          homeArea,
+          salonArea,
+          debtAnnual,
+        };
+      }
+
+      function generateAnnualClosingFallbackComment(rep) {
+        if (rep.txCount === 0) {
+          return `${rep.year}년 (${getClosingScopeLabel(rep.scope)}) 기준 등록된 거래 내역이 아직 없습니다.\n• 거래 내역이 있는 연도나 영역을 선택하면 연간 결산 분석이 자동으로 생성됩니다.`;
+        }
+        const bullets = [];
+        const peakTxt = rep.peakMonth ? `${rep.peakMonth.month}월(${formatPlainKRW(rep.peakMonth.expense)})` : '없음';
+        const lowTxt = rep.lowestMonth ? `${rep.lowestMonth.month}월(${formatPlainKRW(rep.lowestMonth.expense)})` : '없음';
+        bullets.push(`1) 연간 소비 패턴: ${rep.year}년 총 수입 ${formatPlainKRW(rep.income)}, 총 지출 ${formatPlainKRW(rep.expense)}, 순저축 ${formatPlainKRW(rep.net)}(저축률 ${rep.savingsRate}%)입니다. 최고 지출월은 ${peakTxt}, 최저 지출월은 ${lowTxt}입니다.`);
+        const top1 = rep.top5Categories[0];
+        const top2 = rep.top5Categories[1];
+        bullets.push(`2) 핵심 지출·수단 특징: 최대 지출 항목은 ${top1 ? `'${top1.cat}'(${formatPlainKRW(top1.amount)}, ${top1.sharePct}%)` : '미집계'}${top2 ? `, 이어서 '${top2.cat}'(${top2.sharePct}%)` : ''}입니다. 가정 순손익 ${formatPlainKRW(rep.homeArea.net)}, 미용실 순손익 ${formatPlainKRW(rep.salonArea.net)}이며 연간 누적 이자 지출은 ${formatPlainKRW(rep.debtAnnual.interestPaid)}입니다.`);
+        const nextBudgetAmt = Math.max(100000, Math.round((rep.monthlyAvgExpense * 0.95) / 10000) * 10000);
+        const catSuggestions = rep.top5Categories.slice(0, 3).map(c => {
+          const mAvg = rep.avgBasisMonths > 0 ? Math.round((c.amount / rep.avgBasisMonths * 0.95) / 10000) * 10000 : 100000;
+          return `${c.cat} ${formatPlainKRW(Math.max(10000, mAvg))}`;
+        });
+        bullets.push(`3) 내년 월별 목표 예산 제안: 월평균 지출(${formatPlainKRW(rep.monthlyAvgExpense)}) 대비 5% 절감한 월 총 ${formatPlainKRW(nextBudgetAmt)} 권장${catSuggestions.length ? ` (${catSuggestions.join(', ')})` : ''}.`);
+        return bullets.join('\n');
+      }
+
+      function buildAnnualClosingCopyText(rep, commentText = '') {
+        const lines = [
+          `[연말 결산 리포트 · ${rep.year}년 · ${getClosingScopeLabel(rep.scope)}]`,
+          `• 연간 총 수입: ${formatPlainKRW(rep.income)} | 총 지출: ${formatPlainKRW(rep.expense)}`,
+          `• 연간 순저축: ${formatPlainKRW(rep.net)} (저축률 ${rep.savingsRate}%)`,
+          `• 월평균 지출: ${formatPlainKRW(rep.monthlyAvgExpense)} (${rep.avgBasisMonths}개월 기준)`,
+          `• 최고 지출월: ${rep.peakMonth ? `${rep.peakMonth.month}월 ${formatPlainKRW(rep.peakMonth.expense)}` : '-'} | 최저 지출월: ${rep.lowestMonth ? `${rep.lowestMonth.month}월 ${formatPlainKRW(rep.lowestMonth.expense)}` : '-'}`,
+          `• 가정 연간 손익: 수입 ${formatPlainKRW(rep.homeArea.income)} / 지출 ${formatPlainKRW(rep.homeArea.expense)} / 순수익 ${formatPlainKRW(rep.homeArea.net)}`,
+          `• 미용실 연간 손익: 수입 ${formatPlainKRW(rep.salonArea.income)} / 지출 ${formatPlainKRW(rep.salonArea.expense)} / 순수익 ${formatPlainKRW(rep.salonArea.net)}`,
+          `• 부채·마통 연간 변화: 잔액 증감 ${rep.debtAnnual.netDebtDelta >= 0 ? '+' : '-'}${formatPlainKRW(Math.abs(rep.debtAnnual.netDebtDelta))} / 누적 이자 ${formatPlainKRW(rep.debtAnnual.interestPaid)}`,
+        ];
+        if (rep.top5Categories.length) {
+          lines.push(`• 연간 지출 TOP 5: ${rep.top5Categories.map(c => `${c.cat} ${formatPlainKRW(c.amount)}(${c.sharePct}%)`).join(', ')}`);
+        }
+        if (rep.topMerchants.length) {
+          lines.push(`• 단골 가맹점 TOP 5: ${rep.topMerchants.map(m => `${m.name}(${m.count}회·${formatPlainKRW(m.sum)})`).join(', ')}`);
+        }
+        if (commentText) {
+          lines.push('', '[연간 회고 코멘트]', commentText);
+        }
+        return lines.join('\n');
+      }
+
+      async function requestGeminiAnnualComment(rep) {
+        if (!state.geminiApiKey) {
+          return { text: generateAnnualClosingFallbackComment(rep), source: 'rule' };
+        }
+        try {
+          const payload = {
+            year: rep.year,
+            scope: getClosingScopeLabel(rep.scope),
+            income: rep.income,
+            expense: rep.expense,
+            net: rep.net,
+            savingsRatePct: rep.savingsRate,
+            monthlyAvgExpense: rep.monthlyAvgExpense,
+            peakMonth: rep.peakMonth ? { month: rep.peakMonth.month, expense: rep.peakMonth.expense } : null,
+            lowestMonth: rep.lowestMonth ? { month: rep.lowestMonth.month, expense: rep.lowestMonth.expense } : null,
+            top5Categories: rep.top5Categories,
+            homeNet: rep.homeArea.net,
+            salonNet: rep.salonArea.net,
+            debtNetDelta: rep.debtAnnual.netDebtDelta,
+            annualInterestPaid: rep.debtAnnual.interestPaid,
+          };
+          const prompt = `당신은 가계부 재무 코치입니다. 아래 익명화된 연간 결산 수치를 바탕으로 한국어 3항목(1. 한 해 소비 패턴 특징 2. 영역·부채 요약 및 잘한 점 3. 내년 월별 목표 예산 제안)으로 간결하게 작성하세요.
+연간 결산 데이터: ${JSON.stringify(payload)}`;
+          const raw = await callGeminiAPI(prompt);
+          const text = String(raw || '').trim();
+          if (text) return { text, source: 'gemini' };
+        } catch (e) {}
+        return { text: generateAnnualClosingFallbackComment(rep), source: 'rule' };
+      }
+
+      function populateAnnualClosingYearOptions(selectedYear) {
+        const sel = document.getElementById('annualClosingYearSelect');
+        if (!sel) return;
+        const years = new Set([String(getLocalTodayDate().getFullYear())]);
+        if (state.currentMonth && /^\d{4}/.test(state.currentMonth)) years.add(state.currentMonth.slice(0, 4));
+        [...(state.transactions || []), ...(state.salonTransactions || []), ...(state.debtHistory || [])].forEach(item => {
+          const y = String((item && item.date) || '').slice(0, 4);
+          if (/^\d{4}$/.test(y)) years.add(y);
+        });
+        if (/^\d{4}$/.test(String(selectedYear || ''))) years.add(String(selectedYear));
+        const sorted = Array.from(years).sort((a, b) => Number(b) - Number(a));
+        sel.innerHTML = sorted.map(y => `<option value="${y}">${y}년</option>`).join('');
+        sel.value = String(selectedYear || sorted[0]);
+      }
+
+      function renderAnnualClosingModal(options = {}) {
+        const bodyEl = document.getElementById('annualClosingBody');
+        if (!bodyEl) return;
+        const defaultY = (state.currentMonth || getLocalTodayStr()).slice(0, 4);
+        const year = /^\d{4}$/.test(String(annualClosingState.year || '')) ? String(annualClosingState.year) : defaultY;
+        annualClosingState.year = year;
+        const scope = ['home', 'salon', 'all'].includes(annualClosingState.scope) ? annualClosingState.scope : 'home';
+        annualClosingState.scope = scope;
+        populateAnnualClosingYearOptions(year);
+
+        document.querySelectorAll('.annual-scope-btn').forEach(btn => {
+          const active = btn.dataset.annualScope === scope;
+          btn.className = active
+            ? 'annual-scope-btn px-2 py-1 rounded-md font-bold bg-white text-indigo-700 shadow-xs transition'
+            : 'annual-scope-btn px-2 py-1 rounded-md font-semibold text-slate-500 hover:text-slate-800 transition';
+        });
+
+        const rep = computeAnnualClosingReport(year, scope);
+        const existingSnap = getClosingSnapshot('annual', year, scope);
+        const fallbackComment = generateAnnualClosingFallbackComment(rep);
+        const commentText = (existingSnap && existingSnap.comment) ? existingSnap.comment : fallbackComment;
+        const commentSource = (existingSnap && existingSnap.comment && existingSnap.commentSource === 'gemini') ? 'gemini' : 'rule';
+
+        if (!options.skipCacheSave) {
+          saveClosingSnapshot('annual', year, scope, {
+            summary: { income: rep.income, expense: rep.expense, net: rep.net, savingsRate: rep.savingsRate },
+            comment: commentText,
+            commentSource,
+          });
+        }
+
+        const maxBarVal = Math.max(1, ...rep.monthly.map(m => Math.max(m.income, m.expense)));
+        const selChartMonth = (annualClosingState.activeChartMonth >= 1 && annualClosingState.activeChartMonth <= 12)
+          ? annualClosingState.activeChartMonth
+          : (rep.peakMonth ? rep.peakMonth.month : 1);
+        const focusMonthObj = rep.monthly[selChartMonth - 1] || rep.monthly[0];
+
+        const store = loadClosingHistory();
+        const savedEntries = Object.entries(store.annual || {})
+          .sort((a, b) => (b[1].period || '').localeCompare(a[1].period || ''))
+          .slice(0, 6);
+
+        const historyBarHtml = savedEntries.length > 0 ? `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600">
+              <span>🗂️ 저장된 연말 결산 이력 (${savedEntries.length}건)</span>
+              <span class="text-[10px] text-slate-400">탭하여 바로 보기</span>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+              ${savedEntries.map(([k, entry]) => {
+                const isCur = k === getClosingHistoryKey(year, scope);
+                return `
+                  <div class="inline-flex items-center shrink-0 rounded-full border ${isCur ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'} text-[11px] font-semibold">
+                    <button type="button" data-action="load-closing-history" data-kind="annual" data-period="${escapeHtml(entry.period)}" data-scope="${escapeHtml(entry.scope || 'home')}" class="px-2.5 py-1 whitespace-nowrap">
+                      ${escapeHtml(entry.period)}년 · ${escapeHtml(getClosingScopeLabel(entry.scope))}
+                    </button>
+                    <button type="button" data-action="delete-closing-history" data-kind="annual" data-key="${escapeHtml(k)}" class="pr-2 pl-0.5 opacity-70 hover:opacity-100 font-bold" aria-label="이력 삭제">×</button>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>` : '';
+
+        bodyEl.innerHTML = `
+          ${historyBarHtml}
+          <!-- 1. 연간 핵심 요약 -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-0.5">
+              <div class="text-[11px] text-emerald-800 font-semibold">연간 총 수입</div>
+              <div class="text-sm sm:text-base font-extrabold text-emerald-700 num-tabular">${formatKRW(rep.income)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 space-y-0.5">
+              <div class="text-[11px] text-rose-800 font-semibold">연간 총 지출</div>
+              <div class="text-sm sm:text-base font-extrabold text-rose-700 num-tabular">${formatKRW(rep.expense)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-0.5">
+              <div class="text-[11px] text-indigo-800 font-semibold">연간 순저축 · 저축률</div>
+              <div class="text-sm sm:text-base font-extrabold ${rep.net >= 0 ? 'text-indigo-700' : 'text-rose-700'} num-tabular">${formatKRW(rep.net)} <span class="text-xs">(${rep.savingsRate}%)</span></div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+              <div class="text-[11px] text-slate-500 font-semibold">월평균 지출</div>
+              <div class="text-sm font-bold text-slate-900 num-tabular">${formatKRW(rep.monthlyAvgExpense)}</div>
+              <div class="text-[10px] text-slate-400">활동 ${rep.avgBasisMonths}개월 기준</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+              <div class="text-[11px] text-slate-500 font-semibold">최고 지출월</div>
+              <div class="text-sm font-bold text-rose-600 num-tabular">${rep.peakMonth ? `${rep.peakMonth.month}월 · ${formatKRW(rep.peakMonth.expense)}` : '-'}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+              <div class="text-[11px] text-slate-500 font-semibold">최저 지출월</div>
+              <div class="text-sm font-bold text-emerald-600 num-tabular">${rep.lowestMonth ? `${rep.lowestMonth.month}월 · ${formatKRW(rep.lowestMonth.expense)}` : '-'}</div>
+            </div>
+          </div>
+
+          <!-- 2. 1~12월 월별 추이 차트 (390px overflow-free responsive grid-cols-12) -->
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900">📈 ${escapeHtml(rep.year)}년 1~12월 수입·지출·순저축 추이</h4>
+              <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-emerald-500 inline-block"></span>수입</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-rose-500 inline-block"></span>지출</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-12 gap-1 items-end h-28 pt-2 px-1 bg-slate-50/80 rounded-xl border border-slate-100">
+              ${rep.monthly.map(m => {
+                const incH = m.income > 0 ? Math.max(6, Math.round((m.income / maxBarVal) * 76)) : 2;
+                const expH = m.expense > 0 ? Math.max(6, Math.round((m.expense / maxBarVal) * 76)) : 2;
+                const isSel = m.month === focusMonthObj.month;
+                return `
+                  <button type="button" data-action="focus-annual-month" data-month-num="${m.month}" class="flex flex-col items-center justify-end h-full pb-1 rounded-md transition ${isSel ? 'bg-indigo-100/80 ring-1 ring-indigo-300' : 'hover:bg-slate-100'}" title="${m.month}월 수입 ${formatPlainKRW(m.income)} / 지출 ${formatPlainKRW(m.expense)}">
+                    <div class="flex items-end justify-center gap-0.5 w-full px-0.5" style="height:80px;">
+                      <span class="w-1.5 sm:w-2 rounded-t bg-emerald-500 block" style="height:${incH}px"></span>
+                      <span class="w-1.5 sm:w-2 rounded-t bg-rose-500 block" style="height:${expH}px"></span>
+                    </div>
+                    <span class="text-[9px] sm:text-[10px] font-bold ${isSel ? 'text-indigo-700' : 'text-slate-500'} mt-1 leading-none">${m.month}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-indigo-50/70 border border-indigo-200/70 text-[11px] num-tabular">
+              <div class="font-semibold text-slate-700">
+                <strong class="text-indigo-800">${focusMonthObj.month}월:</strong>
+                수입 <span class="text-emerald-700 font-bold">${formatKRW(focusMonthObj.income)}</span> ·
+                지출 <span class="text-rose-700 font-bold">${formatKRW(focusMonthObj.expense)}</span> ·
+                순저축 <span class="${focusMonthObj.net >= 0 ? 'text-indigo-700' : 'text-rose-700'} font-bold">${formatKRW(focusMonthObj.net)}</span>
+              </div>
+              <button type="button" data-action="jump-monthly-from-annual" data-ym="${escapeHtml(focusMonthObj.ym)}" class="font-bold text-indigo-700 hover:underline shrink-0">${focusMonthObj.month}월 결산 보기 →</button>
+            </div>
+          </div>
+
+          <!-- 3. 연간 TOP 분석 (카테고리 / 결제수단 / 단골 가맹점) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl bg-white border border-slate-200/80 space-y-2">
+              <div class="text-xs font-bold text-slate-900">🏷️ 카테고리 TOP 5</div>
+              ${rep.top5Categories.length === 0
+                ? '<div class="text-[11px] text-slate-400">지출 데이터 없음</div>'
+                : `<div class="space-y-1.5 text-[11px]">
+                    ${rep.top5Categories.map(c => {
+                      const meta = getCategoryMeta(c.cat);
+                      return `
+                        <div class="space-y-0.5">
+                          <div class="flex items-center justify-between gap-1">
+                            <span class="truncate text-slate-700 font-medium">${escapeHtml(meta.icon)} ${escapeHtml(c.cat)}</span>
+                            <span class="font-bold text-slate-900 num-tabular shrink-0">${formatKRW(c.amount)} (${c.sharePct}%)</span>
+                          </div>
+                          <div class="w-full h-1 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${Math.max(4, c.sharePct)}%;background-color:${escapeHtml(meta.color || '#6366f1')}"></div></div>
+                        </div>`;
+                    }).join('')}
+                  </div>`}
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border border-slate-200/80 space-y-2">
+              <div class="text-xs font-bold text-slate-900">💳 결제수단 TOP</div>
+              ${rep.topPayments.length === 0
+                ? '<div class="text-[11px] text-slate-400">결제 데이터 없음</div>'
+                : `<div class="space-y-1.5 text-[11px] num-tabular">
+                    ${rep.topPayments.map((pm, idx) => `
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="truncate text-slate-700 font-medium">${idx + 1}. ${escapeHtml(pm.payment)}</span>
+                        <span class="font-bold text-slate-900 shrink-0">${formatKRW(pm.sum)} <span class="text-slate-400 font-normal">(${pm.sharePct}%)</span></span>
+                      </div>`).join('')}
+                  </div>`}
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border border-slate-200/80 space-y-2">
+              <div class="text-xs font-bold text-slate-900">🏪 단골 가맹점 TOP 5</div>
+              ${rep.topMerchants.length === 0
+                ? '<div class="text-[11px] text-slate-400">가맹점 데이터 없음</div>'
+                : `<div class="space-y-1.5 text-[11px] num-tabular">
+                    ${rep.topMerchants.map((m, idx) => `
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="truncate text-slate-700 font-medium">${idx + 1}. ${escapeHtml(m.name)}</span>
+                        <span class="font-bold text-slate-900 shrink-0">${m.count}회 · ${formatKRW(m.sum)}</span>
+                      </div>`).join('')}
+                  </div>`}
+            </div>
+          </div>
+
+          <!-- 4. 영역·부채 요약 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs num-tabular">
+              <div class="font-bold text-slate-900">🏠 가정 vs ✂️ 미용실 연간 손익</div>
+              <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/70">
+                <span class="font-semibold text-slate-700">🏠 가정</span>
+                <span class="text-right"><span class="text-slate-500 text-[11px]">${formatKRW(rep.homeArea.income)} - ${formatKRW(rep.homeArea.expense)} =</span> <strong class="${rep.homeArea.net >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatKRW(rep.homeArea.net)}</strong></span>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/70">
+                <span class="font-semibold text-slate-700">✂️ 미용실</span>
+                <span class="text-right"><span class="text-slate-500 text-[11px]">${formatKRW(rep.salonArea.income)} - ${formatKRW(rep.salonArea.expense)} =</span> <strong class="${rep.salonArea.net >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatKRW(rep.salonArea.net)}</strong></span>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs num-tabular">
+              <div class="font-bold text-slate-900">🏦 연간 부채·마통 변동 및 누적 이자</div>
+              <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/70">
+                <span class="font-semibold text-slate-700">연간 잔액 변화</span>
+                <strong class="${rep.debtAnnual.netDebtDelta <= 0 ? 'text-emerald-600' : 'text-rose-600'}">${rep.debtAnnual.netDebtDelta >= 0 ? '+' : '-'}${formatKRW(Math.abs(rep.debtAnnual.netDebtDelta))}</strong>
+              </div>
+              <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/70">
+                <span class="font-semibold text-slate-700">누적 납부 이자</span>
+                <strong class="text-rose-600">${formatKRW(rep.debtAnnual.interestPaid)}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. 연간 AI 회고 코멘트 & 복사/저장 -->
+          <div class="p-3.5 rounded-xl ai-soft-bg border border-indigo-200/80 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">✨</span>
+                <span class="text-xs sm:text-sm font-bold text-indigo-900">연간 회고 코멘트 · 내년 목표 예산</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 text-[10px] font-bold">${commentSource === 'gemini' ? 'Gemini AI' : '자동 분석'}</span>
+              </div>
+              <button id="refreshAnnualAiBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-bold transition whitespace-nowrap" ${annualClosingState.aiLoading ? 'disabled' : ''}>
+                ${annualClosingState.aiLoading ? '생성 중...' : (state.geminiApiKey ? '✨ AI 회고 생성' : '🔄 회고 새로고침')}
+              </button>
+            </div>
+            <div id="annualClosingCommentBox" class="text-xs text-slate-800 leading-relaxed whitespace-pre-line bg-white/90 rounded-lg p-3 border border-indigo-100">${escapeHtml(commentText)}</div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button id="saveAnnualClosingBtn" type="button" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-bold transition">💾 연간 결산 저장</button>
+              <button id="copyAnnualClosingBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">📋 연간 결산 요약 복사하기</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function openMonthlyClosingModal(ym = null, scope = null) {
+        monthlyClosingState.ym = /^\d{4}-\d{2}$/.test(String(ym || '')) ? ym : (state.currentMonth || getLocalTodayStr().slice(0, 7));
+        monthlyClosingState.scope = ['home', 'salon', 'all'].includes(scope) ? scope : (isSalonMode() ? 'salon' : 'home');
+        monthlyClosingState.aiLoading = false;
+        closeAnnualClosingModal();
+        renderMonthlyClosingModal();
+        document.getElementById('monthlyClosingModal')?.classList.remove('hidden');
+      }
+
+      function closeMonthlyClosingModal() {
+        document.getElementById('monthlyClosingModal')?.classList.add('hidden');
+      }
+
+      function openAnnualClosingModal(year = null, scope = null) {
+        const defaultY = (state.currentMonth || getLocalTodayStr()).slice(0, 4);
+        annualClosingState.year = /^\d{4}$/.test(String(year || '')) ? String(year) : defaultY;
+        annualClosingState.scope = ['home', 'salon', 'all'].includes(scope) ? scope : (isSalonMode() ? 'salon' : 'home');
+        annualClosingState.activeChartMonth = 0;
+        annualClosingState.aiLoading = false;
+        closeMonthlyClosingModal();
+        renderAnnualClosingModal();
+        document.getElementById('annualClosingModal')?.classList.remove('hidden');
+      }
+
+      function closeAnnualClosingModal() {
+        document.getElementById('annualClosingModal')?.classList.add('hidden');
+      }
+
       // ========================
       // MODAL HELPERS
       // ========================
+
       function setTxInstallmentsValue(months) {
         const sel = document.getElementById('txInstallments');
         if (!sel) return;
@@ -11571,6 +12834,38 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               renderBudgetView();
               showToast('저축 목표가 삭제되었습니다.');
             });
+          } else if (action === 'open-monthly-closing') {
+            openMonthlyClosingModal(btn.dataset.month || null, btn.dataset.scope || null);
+          } else if (action === 'open-annual-closing') {
+            openAnnualClosingModal(btn.dataset.year || null, btn.dataset.scope || null);
+          } else if (action === 'focus-annual-month') {
+            const mn = parseInt(btn.dataset.monthNum, 10) || 1;
+            annualClosingState.activeChartMonth = mn;
+            renderAnnualClosingModal({ skipCacheSave: true });
+          } else if (action === 'jump-monthly-from-annual') {
+            const targetYm = btn.dataset.ym;
+            openMonthlyClosingModal(targetYm, annualClosingState.scope);
+          } else if (action === 'load-closing-history') {
+            const kind = btn.dataset.kind;
+            const period = btn.dataset.period;
+            const scope = btn.dataset.scope || 'home';
+            if (kind === 'annual') {
+              annualClosingState.year = period;
+              annualClosingState.scope = scope;
+              renderAnnualClosingModal({ skipCacheSave: true });
+            } else {
+              monthlyClosingState.ym = period;
+              monthlyClosingState.scope = scope;
+              renderMonthlyClosingModal({ skipCacheSave: true });
+            }
+          } else if (action === 'delete-closing-history') {
+            e.stopPropagation();
+            const kind = btn.dataset.kind;
+            const key = btn.dataset.key;
+            deleteClosingSnapshot(kind, key);
+            if (kind === 'annual') renderAnnualClosingModal({ skipCacheSave: true });
+            else renderMonthlyClosingModal({ skipCacheSave: true });
+            showToast('저장된 결산 이력을 삭제했습니다.');
           }
         });
 
@@ -12340,8 +13635,129 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           });
         }
 
+        // Closing Reports Modal Controls (Monthly & Annual)
+        document.getElementById('closeMonthlyClosingBtn')?.addEventListener('click', closeMonthlyClosingModal);
+        document.getElementById('closeAnnualClosingBtn')?.addEventListener('click', closeAnnualClosingModal);
+        document.getElementById('switchToAnnualClosingBtn')?.addEventListener('click', () => {
+          openAnnualClosingModal(String(monthlyClosingState.ym || '').slice(0, 4), monthlyClosingState.scope);
+        });
+        document.getElementById('switchToMonthlyClosingBtn')?.addEventListener('click', () => {
+          const targetYm = (state.currentMonth || '').startsWith(annualClosingState.year)
+            ? state.currentMonth
+            : `${annualClosingState.year}-12`;
+          openMonthlyClosingModal(targetYm, annualClosingState.scope);
+        });
+        document.getElementById('monthlyClosingMonthInput')?.addEventListener('change', (e) => {
+          if (/^\d{4}-\d{2}$/.test(e.target.value)) {
+            monthlyClosingState.ym = e.target.value;
+            renderMonthlyClosingModal();
+          }
+        });
+        document.getElementById('monthlyClosingPrevBtn')?.addEventListener('click', () => {
+          monthlyClosingState.ym = shiftYearMonth(monthlyClosingState.ym, -1);
+          renderMonthlyClosingModal();
+        });
+        document.getElementById('monthlyClosingNextBtn')?.addEventListener('click', () => {
+          monthlyClosingState.ym = shiftYearMonth(monthlyClosingState.ym, 1);
+          renderMonthlyClosingModal();
+        });
+        document.querySelectorAll('.monthly-scope-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            monthlyClosingState.scope = btn.dataset.closingScope || 'home';
+            renderMonthlyClosingModal();
+          });
+        });
+
+        document.getElementById('annualClosingYearSelect')?.addEventListener('change', (e) => {
+          if (/^\d{4}$/.test(e.target.value)) {
+            annualClosingState.year = e.target.value;
+            annualClosingState.activeChartMonth = 0;
+            renderAnnualClosingModal();
+          }
+        });
+        document.getElementById('annualClosingPrevBtn')?.addEventListener('click', () => {
+          annualClosingState.year = String((parseInt(annualClosingState.year, 10) || getLocalTodayDate().getFullYear()) - 1);
+          annualClosingState.activeChartMonth = 0;
+          renderAnnualClosingModal();
+        });
+        document.getElementById('annualClosingNextBtn')?.addEventListener('click', () => {
+          annualClosingState.year = String((parseInt(annualClosingState.year, 10) || getLocalTodayDate().getFullYear()) + 1);
+          annualClosingState.activeChartMonth = 0;
+          renderAnnualClosingModal();
+        });
+        document.querySelectorAll('.annual-scope-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            annualClosingState.scope = btn.dataset.annualScope || 'home';
+            renderAnnualClosingModal();
+          });
+        });
+
+        document.getElementById('monthlyClosingBody')?.addEventListener('click', async (e) => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          if (btn.id === 'refreshMonthlyAiBtn') {
+            monthlyClosingState.aiLoading = true;
+            renderMonthlyClosingModal({ skipCacheSave: true });
+            const rep = computeMonthlyClosingReport(monthlyClosingState.ym, monthlyClosingState.scope);
+            const res = await requestGeminiMonthlyComment(rep);
+            monthlyClosingState.aiLoading = false;
+            saveClosingSnapshot('monthly', monthlyClosingState.ym, monthlyClosingState.scope, {
+              summary: { income: rep.income, expense: rep.expense, net: rep.net, savingsRate: rep.savingsRate },
+              comment: res.text,
+              commentSource: res.source,
+            });
+            renderMonthlyClosingModal({ skipCacheSave: true });
+            showToast(res.source === 'gemini' ? 'Gemini AI 월말 결산 코멘트를 생성했어요!' : '규칙 기반 월말 결산 분석을 업데이트했어요!', 'emerald');
+          } else if (btn.id === 'saveMonthlyClosingBtn') {
+            const rep = computeMonthlyClosingReport(monthlyClosingState.ym, monthlyClosingState.scope);
+            const commentText = document.getElementById('monthlyClosingCommentBox')?.innerText || generateMonthlyClosingFallbackComment(rep);
+            saveClosingSnapshot('monthly', monthlyClosingState.ym, monthlyClosingState.scope, {
+              summary: { income: rep.income, expense: rep.expense, net: rep.net, savingsRate: rep.savingsRate },
+              comment: commentText,
+            });
+            renderMonthlyClosingModal({ skipCacheSave: true });
+            showToast(`${monthlyClosingState.ym} 월말 결산 이력을 저장했어요!`, 'emerald');
+          } else if (btn.id === 'copyMonthlyClosingBtn') {
+            const rep = computeMonthlyClosingReport(monthlyClosingState.ym, monthlyClosingState.scope);
+            const commentText = document.getElementById('monthlyClosingCommentBox')?.innerText || generateMonthlyClosingFallbackComment(rep);
+            copyTextWithToast(buildMonthlyClosingCopyText(rep, commentText), `${monthlyClosingState.ym} 월말 결산 요약을 복사했어요!`);
+          }
+        });
+
+        document.getElementById('annualClosingBody')?.addEventListener('click', async (e) => {
+          const btn = e.target.closest('button');
+          if (!btn) return;
+          if (btn.id === 'refreshAnnualAiBtn') {
+            annualClosingState.aiLoading = true;
+            renderAnnualClosingModal({ skipCacheSave: true });
+            const rep = computeAnnualClosingReport(annualClosingState.year, annualClosingState.scope);
+            const res = await requestGeminiAnnualComment(rep);
+            annualClosingState.aiLoading = false;
+            saveClosingSnapshot('annual', annualClosingState.year, annualClosingState.scope, {
+              summary: { income: rep.income, expense: rep.expense, net: rep.net, savingsRate: rep.savingsRate },
+              comment: res.text,
+              commentSource: res.source,
+            });
+            renderAnnualClosingModal({ skipCacheSave: true });
+            showToast(res.source === 'gemini' ? 'Gemini AI 연간 회고 코멘트를 생성했어요!' : '규칙 기반 연간 회고를 업데이트했어요!', 'emerald');
+          } else if (btn.id === 'saveAnnualClosingBtn') {
+            const rep = computeAnnualClosingReport(annualClosingState.year, annualClosingState.scope);
+            const commentText = document.getElementById('annualClosingCommentBox')?.innerText || generateAnnualClosingFallbackComment(rep);
+            saveClosingSnapshot('annual', annualClosingState.year, annualClosingState.scope, {
+              summary: { income: rep.income, expense: rep.expense, net: rep.net, savingsRate: rep.savingsRate },
+              comment: commentText,
+            });
+            renderAnnualClosingModal({ skipCacheSave: true });
+            showToast(`${annualClosingState.year}년 연말 결산 이력을 저장했어요!`, 'emerald');
+          } else if (btn.id === 'copyAnnualClosingBtn') {
+            const rep = computeAnnualClosingReport(annualClosingState.year, annualClosingState.scope);
+            const commentText = document.getElementById('annualClosingCommentBox')?.innerText || generateAnnualClosingFallbackComment(rep);
+            copyTextWithToast(buildAnnualClosingCopyText(rep, commentText), `${annualClosingState.year}년 연말 결산 요약을 복사했어요!`);
+          }
+        });
+
         // Tap outside backdrop or press ESC to close any open modal smoothly
-        ['txModal', 'txDetailModal', 'fixedExpenseModal', 'goalModal', 'settingsModal', 'confirmModal'].forEach(mid => {
+        ['txModal', 'txDetailModal', 'fixedExpenseModal', 'goalModal', 'settingsModal', 'confirmModal', 'monthlyClosingModal', 'annualClosingModal'].forEach(mid => {
           const modalEl = document.getElementById(mid);
           if (!modalEl) return;
           modalEl.addEventListener('click', (e) => {
@@ -12351,6 +13767,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               else if (mid === 'fixedExpenseModal') closeFixedModal();
               else if (mid === 'confirmModal') closeConfirm();
               else if (mid === 'settingsModal') closeSettingsModal();
+              else if (mid === 'monthlyClosingModal') closeMonthlyClosingModal();
+              else if (mid === 'annualClosingModal') closeAnnualClosingModal();
               else modalEl.classList.add('hidden');
             }
           });
@@ -12362,6 +13780,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           else if (!document.getElementById('fixedExpenseModal')?.classList.contains('hidden')) closeFixedModal();
           else if (!document.getElementById('txModal').classList.contains('hidden')) closeTxModal();
           else if (!document.getElementById('goalModal').classList.contains('hidden')) document.getElementById('goalModal').classList.add('hidden');
+          else if (!document.getElementById('monthlyClosingModal')?.classList.contains('hidden')) closeMonthlyClosingModal();
+          else if (!document.getElementById('annualClosingModal')?.classList.contains('hidden')) closeAnnualClosingModal();
           else if (!document.getElementById('settingsModal').classList.contains('hidden')) closeSettingsModal();
         });
 
