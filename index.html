@@ -897,6 +897,8 @@
             <input id="fixedDayInput" type="number" inputmode="numeric" min="1" max="31" value="25" placeholder="매월 일" class="col-span-3 rounded-lg border border-emerald-200 bg-white px-2 py-1.5 text-xs num-tabular" />
             <select id="fixedCategoryInput" class="col-span-4 rounded-lg border border-emerald-200 bg-white px-2 py-1.5 text-xs">
               <option value="주거/통신">주거/통신</option>
+              <option value="보험료">보험료</option>
+              <option value="대출이자">대출이자</option>
               <option value="생활비">생활비</option>
               <option value="교육">교육</option>
               <option value="교통/차량">교통/차량</option>
@@ -997,7 +999,8 @@
           <button type="button" data-quick-tag="installment" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">💳 할부</button>
           <button type="button" data-quick-tag="subscription" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🔁 구독·통신</button>
           <button type="button" data-quick-tag="medical" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🏥 병원·약국</button>
-          <button type="button" data-quick-tag="insurance" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛡️ 보험</button>
+          <button type="button" data-quick-tag="insurance" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛡️ 보험료</button>
+          <button type="button" data-quick-tag="loan_interest" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🏦 대출이자</button>
           <button type="button" data-quick-tag="shopping" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛒 쿠팡·마트</button>
           <button type="button" data-quick-tag="dining" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🍽️ 외식·카페</button>
           <button type="button" data-quick-tag="transport" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">⛽ 주유·교통</button>
@@ -1137,6 +1140,8 @@
               <option value="생활비">🧺 생활비</option>
               <option value="주거/통신">🏠 주거/통신</option>
               <option value="교통/차량">🚗 교통/차량</option>
+              <option value="보험료">🛡️ 보험료</option>
+              <option value="대출이자">🏦 대출이자</option>
               <option value="교육">📚 교육</option>
               <option value="문화/여가">✈️ 문화/여가</option>
               <option value="기타">📦 기타/쇼핑</option>
@@ -1721,9 +1726,10 @@
       <form id="debtAdjustForm" class="space-y-3">
         <input id="debtAdjustId" type="hidden" />
         <input id="debtAdjustAction" type="hidden" value="repay" />
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
-          <button type="button" data-debt-adjust-mode="repay" class="debt-adjust-mode-btn py-2 rounded-lg text-xs font-bold transition">💸 상환 (잔액 감소)</button>
-          <button type="button" data-debt-adjust-mode="draw" class="debt-adjust-mode-btn py-2 rounded-lg text-xs font-bold transition">💳 추가 사용 (잔액 증가)</button>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100">
+          <button type="button" data-debt-adjust-mode="repay" class="debt-adjust-mode-btn py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold transition whitespace-nowrap">💸 상환</button>
+          <button type="button" data-debt-adjust-mode="draw" class="debt-adjust-mode-btn py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold transition whitespace-nowrap">💳 추가사용</button>
+          <button type="button" data-debt-adjust-mode="interest" class="debt-adjust-mode-btn py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold transition whitespace-nowrap">🏦 이자납부</button>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -1741,6 +1747,7 @@
           <button type="button" data-debt-adj-amt="100000" class="debt-adj-amt-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 num-tabular">+10만</button>
           <button type="button" data-debt-adj-amt="500000" class="debt-adj-amt-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 num-tabular">+50만</button>
           <button type="button" data-debt-adj-amt="1000000" class="debt-adj-amt-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-semibold text-slate-700 num-tabular">+100만</button>
+          <button type="button" id="debtAdjMonthlyInterestBtn" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700">예상 월이자</button>
           <button type="button" id="debtAdjFullBalanceBtn" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-700">잔액 전액</button>
         </div>
 
@@ -2014,6 +2021,8 @@
         { id: '생활비', icon: '🧺', color: '#14b8a6' },
         { id: '주거/통신', icon: '🏠', color: '#0ea5e9' },
         { id: '교통/차량', icon: '🚗', color: '#f59e0b' },
+        { id: '보험료', icon: '🛡️', color: '#06b6d4' },
+        { id: '대출이자', icon: '🏦', color: '#e11d48' },
         { id: '교육', icon: '📚', color: '#0284c7' },
         { id: '문화/여가', icon: '✈️', color: '#8b5cf6' },
         { id: '저축', icon: '💰', color: '#10b981' },
@@ -2098,6 +2107,8 @@
             '생활비': 500000,
             '주거/통신': 500000,
             '교통/차량': 300000,
+            '보험료': 0,
+            '대출이자': 0,
             '교육': 400000,
             '문화/여가': 300000,
             '저축': 1500000,
@@ -3792,13 +3803,15 @@
           if (/이자|배당|주식/.test(text)) return '이자/배당';
           return '기타 수입';
         }
+        if (/(?:대출\s*이자|마이너스\s*(?:통장)?\s*이자|한도\s*대출\s*이자|신용\s*대출\s*이자|주담대\s*이자|할부\s*이자|이자\s*(?:출금|납부|지급|상환)|^이자$|이자)/.test(text)) return '대출이자';
+        if (/(?:보험료|보험|손해보험|실손|실비|자동차보험|운전자보험|연금보험|생명|화재)/.test(text)) return '보험료';
         if (/이마트|홈플러스|롯데마트|코스트코|트레이더스|컬리|마트|장보기|식재료|과일|정육|쿠팡프레시|스타벅스|카페|커피|아아|배달|배민|요기요|치킨|파스타|식당|점심|저녁|외식|빵|디저트|술|편의점/.test(text)) return '식비';
-        if (/관리비|월세|전기|가스|수도|대출|이자|인테리어|넷플릭스|유튜브|통신|skt|kt|lg|인터넷|구독|멤버십|와우|코웨이|렌탈/.test(text.toLowerCase())) return '주거/통신';
+        if (/관리비|월세|전기|가스|수도|인테리어|넷플릭스|유튜브|통신|skt|kt|lg|인터넷|구독|멤버십|와우|코웨이|렌탈/.test(text.toLowerCase())) return '주거/통신';
         if (/주유|택시|지하철|버스|ktx|철도|하이패스|주차|세차|교통|타이어|배터리/.test(text.toLowerCase())) return '교통/차량';
         if (/학원|교육|학습지|영어|교재|유치원|어린이집|수업|강의|서점/.test(text)) return '교육';
         if (/여행|호텔|항공|글램핑|영화|cgv|전시|공연|캠핑|수영|헬스|노래/.test(text.toLowerCase())) return '문화/여가';
         if (/적금|저축|예금|청약|펀드/.test(text)) return '저축';
-        if (/생활비|생활용품|생필품|다이소|올리브영|쿠팡|휴지|세제|샴푸|치약|칫솔|세탁소|미용실|이발|의류|병원|약국|치과|내과|소아과|한의원|보험/.test(text)) return '생활비';
+        if (/생활비|생활용품|생필품|다이소|올리브영|쿠팡|휴지|세제|샴푸|치약|칫솔|세탁소|미용실|이발|의류|병원|약국|치과|내과|소아과|한의원/.test(text)) return '생활비';
         return '기타';
       }
 
@@ -3961,6 +3974,12 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
           if (/이자|배당/.test(hay)) return activeCats.includes('이자/배당') ? '이자/배당' : activeCats[0];
           return activeCats.includes('기타 수입') ? '기타 수입' : activeCats[activeCats.length - 1];
         }
+        if (/(?:대출\s*이자|마이너스\s*(?:통장)?\s*이자|한도\s*대출\s*이자|신용\s*대출\s*이자|주담대\s*이자|할부\s*이자|이자\s*(?:출금|납부|지급|상환)|^이자$|이자)/.test(hay.toLowerCase())) {
+          return activeCats.includes('대출이자') ? '대출이자' : activeCats[0];
+        }
+        if (/(?:보험료|보험|손해보험|실손|실비|자동차보험|운전자보험|연금보험|생명|화재)/.test(hay.toLowerCase())) {
+          return activeCats.includes('보험료') ? '보험료' : activeCats[0];
+        }
         if (/이마트|트레이더스|마트|장보기|스타벅스|카페|커피|배달|배민|우아한형제들|식당|외식|국밥|갈비|장어|맥도날드|베이커리|편의점|cu|gs25|세븐일레븐|식비/.test(hay.toLowerCase())) {
           return activeCats.includes('식비') ? '식비' : activeCats[0];
         }
@@ -3979,7 +3998,7 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
         if (/적금|저축|예금|청약|펀드/.test(hay.toLowerCase())) {
           return activeCats.includes('저축') ? '저축' : activeCats[0];
         }
-        if (/생활비|생활용품|생필품|다이소|올리브영|쿠팡|휴지|세제|샴푸|치약|칫솔|세탁소|미용실|이발|의류|병원|약국|치과|내과|소아과|한의원|보험/.test(hay.toLowerCase())) {
+        if (/생활비|생활용품|생필품|다이소|올리브영|쿠팡|휴지|세제|샴푸|치약|칫솔|세탁소|미용실|이발|의류|병원|약국|치과|내과|소아과|한의원/.test(hay.toLowerCase())) {
           return activeCats.includes('생활비') ? '생활비' : activeCats[0];
         }
         return activeCats.includes('기타') ? '기타' : activeCats[activeCats.length - 1];
@@ -5636,7 +5655,8 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         if (tag === 'installment') return /할부|0?\d{1,2}\s*개월/.test(hay);
         if (tag === 'subscription') return /통신|kt|구독|멤버십|와우|배민클럽|네이버플러스|코웨이|렌탈|유튜브|넷플릭스/.test(hay);
         if (tag === 'medical') return /병원|약국|의원|의료|치과|내과|소아과|신경외과/.test(hay);
-        if (tag === 'insurance') return /보험|삼성화재|삼성생명|화재|생명/.test(hay);
+        if (tag === 'insurance') return tx.category === '보험료' || /보험|생명|화재|손해보험|실손|실비|자동차보험|연금보험/.test(hay);
+        if (tag === 'loan_interest') return tx.category === '대출이자' || (tx.type !== 'income' && /(?:대출\s*이자|한도\s*대출\s*이자|마이너스.*이자|이자\s*(?:출금|납부|지급|상환)|^이자$)/.test(hay));
         if (tag === 'shopping') return /쿠팡|이마트|마트|트레이더스|아울렛|11번가|이케아|쇼핑/.test(hay);
         if (tag === 'dining') return /식비|외식|카페|커피|스타벅스|배달|우아한형제들|국밥|갈비|장어|맥도날드|베이커리/.test(hay);
         if (tag === 'transport') return /교통|주유|하이패스|철도|버스|주차|유료도로|타이어|배터리/.test(hay);
@@ -6049,10 +6069,12 @@ function doPost(e) {
       : /계좌이체|이체|현금/.test(txt) ? '현금/계좌이체' : '기타';
     var cleanTitle = cleanShortcutMerchantTitle(txt);
     var cat = /이마트|마트|식당|카페|스타벅스|배민/.test(txt) ? '식비'
+      : !/입금/.test(txt) && /(?:대출\s*이자|한도\s*대출\s*이자|마이너스.*이자|이자)/.test(txt) ? '대출이자'
+      : /(?:보험료|보험|손해보험|실손|실비|자동차보험|연금보험|생명|화재)/.test(txt) ? '보험료'
       : /KT|통신|관리비|구독|렌탈/.test(txt) ? '주거/통신'
       : /주유|하이패스|버스|주차/.test(txt) ? '교통/차량'
       : /학원|교육/.test(txt) ? '교육'
-      : /생활비|생활용품|생필품|다이소|올리브영|쿠팡|병원|약국|보험/.test(txt) ? '생활비' : '기타';
+      : /생활비|생활용품|생필품|다이소|올리브영|쿠팡|병원|약국/.test(txt) ? '생활비' : '기타';
     if (sheet) {
       sheet.appendRow([dateStr, '지출', cleanTitle, cat, body.user || '남편', payment, amount, '단축어 자동등록 · ' + timeStr]);
     }
@@ -6931,13 +6953,13 @@ function doPost(e) {
         let interestPaid = 0;
         mapped.forEach(t => {
           const amt = Number(t.amount) || 0;
-          const isInt = /이자/.test(`${t.title || ''} ${t.memo || ''} ${t.category || ''}`);
+          const isInt = t.debtAction === 'interest' || t.category === '대출이자' || /이자/.test(`${t.title || ''} ${t.memo || ''} ${t.category || ''}`);
           if (isInt && t.type === 'expense') {
             interestPaid += amt;
           }
           if (t.debtAction === 'repay' || (t.type === 'income' && t.debtAction !== 'draw')) {
             repayAmt += amt;
-          } else if (t.debtAction === 'draw' || t.type === 'expense') {
+          } else if (t.debtAction === 'draw' || (t.type === 'expense' && t.debtAction !== 'interest')) {
             drawSpend += amt;
           }
         });
@@ -7170,15 +7192,19 @@ function doPost(e) {
       }
 
       function setDebtAdjustModeUi(mode) {
-        const action = mode === 'draw' ? 'draw' : 'repay';
+        const action = mode === 'draw' ? 'draw' : (mode === 'interest' ? 'interest' : 'repay');
         const input = document.getElementById('debtAdjustAction');
         if (input) input.value = action;
         document.querySelectorAll('.debt-adjust-mode-btn').forEach(btn => {
           const active = btn.dataset.debtAdjustMode === action;
           btn.className = active
-            ? 'debt-adjust-mode-btn py-2 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-xs'
-            : 'debt-adjust-mode-btn py-2 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+            ? 'debt-adjust-mode-btn py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold transition whitespace-nowrap bg-white text-indigo-700 shadow-xs'
+            : 'debt-adjust-mode-btn py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold transition whitespace-nowrap text-slate-600 hover:text-slate-900';
         });
+        const excludeCheck = document.getElementById('debtAdjustExcludeStatsCheck');
+        if (excludeCheck) {
+          excludeCheck.checked = action !== 'interest';
+        }
       }
 
       function openDebtAdjustModal(debtId, initialMode = 'repay') {
@@ -7194,7 +7220,6 @@ function doPost(e) {
         document.getElementById('debtAdjustDate').value = getLocalTodayStr();
         document.getElementById('debtAdjustMemo').value = '';
         document.getElementById('debtAdjustRecordTxCheck').checked = true;
-        document.getElementById('debtAdjustExcludeStatsCheck').checked = true;
         document.getElementById('debtAdjustExcludeWrap')?.classList.remove('hidden');
         setDebtAdjustModeUi(initialMode);
         modal.classList.remove('hidden');
@@ -7564,16 +7589,23 @@ function doPost(e) {
             ? '<div class="py-4 text-center text-xs text-slate-400">아직 상환 또는 추가 사용 기록이 없습니다.</div>'
             : hist.map(h => {
               const isRepay = h.action === 'repay';
+              const isInterest = h.action === 'interest';
+              const badgeCls = isRepay
+                ? 'bg-emerald-100 text-emerald-700'
+                : (isInterest ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700');
+              const badgeText = isRepay ? '상환' : (isInterest ? '이자납부' : '추가사용');
+              const amtCls = isRepay ? 'text-emerald-600' : (isInterest ? 'text-amber-700' : 'text-rose-600');
+              const amtPrefix = isRepay || isInterest ? '-' : '+';
               return `
                 <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
                   <div class="min-w-0">
                     <div class="font-semibold text-slate-800 truncate">
-                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold mr-1 ${isRepay ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isRepay ? '상환' : '추가사용'}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold mr-1 ${badgeCls}">${badgeText}</span>
                       ${escapeHtml(h.debtName || '부채')}
                     </div>
                     <div class="text-[11px] text-slate-400 num-tabular mt-0.5">${escapeHtml(h.date)} · ${formatKRW(h.prevBalance)} → ${formatKRW(h.nextBalance)}${h.note ? ` · ${escapeHtml(h.note)}` : ''}</div>
                   </div>
-                  <div class="font-bold num-tabular shrink-0 ${isRepay ? 'text-emerald-600' : 'text-rose-600'}">${isRepay ? '-' : '+'}${formatKRW(h.amount)}</div>
+                  <div class="font-bold num-tabular shrink-0 ${amtCls}">${amtPrefix}${formatKRW(h.amount)}</div>
                 </div>`;
             }).join('');
         }
@@ -8928,7 +8960,7 @@ function doPost(e) {
         '우리카드(넥센타이어)': { keywords: ['넥센', '타이어', '정비', '주유', '세차'], cats: ['교통/차량'], perk: '넥센타이어 렌탈 제휴 할인' },
         '우리카드(루틴)': { keywords: ['관리비', '아파트', 'KT', '통신', '코웨이', '렌탈', '멤버십', '구독', '와우', '네이버플러스'], cats: ['주거/통신', '생활비'], perk: '정기결제·생활 루틴 할인' },
         '신한카드': { keywords: ['주유', '방과후', '학교', '초등', '병원', '소아과', '약국', '통신'], cats: ['교통/차량', '교육', '주거/통신', '생활비'], perk: '주유·교육·생활 복지할인' },
-        '국민카드': { keywords: ['보험', '학원', '교육', '학습지', '온라인쇼핑'], cats: ['교육', '생활비', '기타'], perk: '교육·보험·생활 할인' },
+        '국민카드': { keywords: ['보험', '학원', '교육', '학습지', '온라인쇼핑'], cats: ['교육', '보험료', '생활비', '기타'], perk: '교육·보험·생활 할인' },
       };
 
       function computeCardRecommendations(amount, category, keyword = '') {
@@ -11522,6 +11554,15 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             document.getElementById('debtAdjustAmount').value = String(parseSafeAmount(debt.balance));
           }
         });
+        document.getElementById('debtAdjMonthlyInterestBtn')?.addEventListener('click', () => {
+          const id = document.getElementById('debtAdjustId')?.value;
+          const debt = (state.debts || []).find(d => d.id === id);
+          if (debt) {
+            setDebtAdjustModeUi('interest');
+            const m = computeDebtMetrics(debt);
+            document.getElementById('debtAdjustAmount').value = String(Math.max(0, m.monthlyInterest || 0));
+          }
+        });
         document.getElementById('debtAdjustRecordTxCheck')?.addEventListener('change', (e) => {
           document.getElementById('debtAdjustExcludeWrap')?.classList.toggle('hidden', !e.target.checked);
         });
@@ -11529,7 +11570,8 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
         document.getElementById('debtAdjustForm')?.addEventListener('submit', (e) => {
           e.preventDefault();
           const debtId = document.getElementById('debtAdjustId').value;
-          const action = document.getElementById('debtAdjustAction').value === 'draw' ? 'draw' : 'repay';
+          const rawAction = document.getElementById('debtAdjustAction').value;
+          const action = rawAction === 'draw' ? 'draw' : (rawAction === 'interest' ? 'interest' : 'repay');
           const amount = Math.max(1, parseInt(document.getElementById('debtAdjustAmount').value, 10) || 0);
           const dateStr = document.getElementById('debtAdjustDate').value || getLocalTodayStr();
           const note = document.getElementById('debtAdjustMemo').value.trim();
@@ -11542,7 +11584,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           const prevBalance = debt.balance;
           const nextBalance = action === 'repay'
             ? Math.max(0, prevBalance - amount)
-            : prevBalance + amount;
+            : (action === 'interest' ? prevBalance : prevBalance + amount);
 
           debt.balance = nextBalance;
           debt.updatedAt = new Date().toISOString();
@@ -11554,18 +11596,27 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           if (recordTx) {
             linkedTxId = `t${stamp}_debt_${action}`;
             const txArr = getTransactionsArrayByLedgerMode(targetMode);
+            const txType = action === 'draw' ? 'income' : 'expense';
+            const txTitle = action === 'repay'
+              ? `[부채상환] ${debt.name}`
+              : (action === 'interest' ? `[대출이자] ${debt.name}` : `[대출인출] ${debt.name}`);
+            const txCategory = action === 'repay'
+              ? '기타'
+              : (action === 'interest' ? (targetMode === 'salon' ? '운영/소모품' : '대출이자') : '기타 수입');
+            const txPayment = action === 'draw' ? (debt.mappedPaymentMethod || debt.linkedAccount) : debt.linkedAccount;
+            const memoPrefix = action === 'repay' ? '부채 상환' : (action === 'interest' ? '이자 납부' : '추가 사용');
             txArr.unshift({
               id: linkedTxId,
               date: dateStr,
               time: getLocalNowTimeStr(),
-              type: action === 'repay' ? 'expense' : 'income',
+              type: txType,
               amount,
-              title: action === 'repay' ? `[부채상환] ${debt.name}` : `[대출인출] ${debt.name}`,
-              category: action === 'repay' ? '기타' : '기타 수입',
+              title: txTitle,
+              category: txCategory,
               member: debt.member,
-              payment: action === 'repay' ? debt.linkedAccount : (debt.mappedPaymentMethod || debt.linkedAccount),
+              payment: txPayment,
               splitShared: debt.member === 'shared',
-              memo: note ? `${action === 'repay' ? '부채 상환' : '추가 사용'} · ${note}` : (action === 'repay' ? '부채 상환' : '추가 사용'),
+              memo: note ? `${memoPrefix} · ${note}` : memoPrefix,
               debtId: debt.id,
               debtAction: action,
               excludeFromStats,
@@ -11594,7 +11645,7 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
           renderAll(true);
           scheduleChartAndLabelRefresh();
 
-          const verb = action === 'repay' ? '상환' : '추가 사용';
+          const verb = action === 'repay' ? '상환' : (action === 'interest' ? '이자 납부' : '추가 사용');
           showUndoToast(`🏦 '${debt.name}' ${formatKRW(amount)} ${verb} 반영! (잔액 ${formatKRW(nextBalance)})`, () => {
             const idx = (state.debts || []).findIndex(d => d.id === debt.id);
             if (idx >= 0) {
