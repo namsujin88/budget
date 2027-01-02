@@ -545,8 +545,11 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 class="text-base font-bold text-slate-900">카테고리별 지출 비중</h2>
-            <span class="text-[11px] text-slate-400">조각 탭 시 내역 필터</span>
+            <h2 id="categoryChartTitle" class="text-base font-bold text-slate-900 truncate">카테고리별 지출 비중</h2>
+            <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 text-[11px] shrink-0">
+              <button type="button" data-action="set-cat-chart-type" data-chart-type="expense" class="cat-chart-type-btn px-2 py-0.5 rounded-md font-bold bg-white text-indigo-700 shadow-xs transition">지출</button>
+              <button type="button" data-action="set-cat-chart-type" data-chart-type="income" class="cat-chart-type-btn px-2 py-0.5 rounded-md font-semibold text-slate-500 hover:text-slate-800 transition">수입</button>
+            </div>
           </div>
           <div class="relative h-64" style="height:256px;min-height:256px;">
             <canvas id="categoryChart"></canvas>
@@ -1003,6 +1006,7 @@
           <button type="button" data-quick-tag="medical" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🏥 병원·약국</button>
           <button type="button" data-quick-tag="insurance" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛡️ 보험료</button>
           <button type="button" data-quick-tag="interest" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🏦 대출이자</button>
+          <button type="button" data-quick-tag="salon_income" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">💇‍♀️ 미용실 수입</button>
           <button type="button" data-quick-tag="shopping" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛒 쿠팡·마트</button>
           <button type="button" data-quick-tag="dining" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🍽️ 외식·카페</button>
           <button type="button" data-quick-tag="transport" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">⛽ 주유·교통</button>
@@ -2038,6 +2042,7 @@
         { id: '급여', icon: '💼', color: '#10b981' },
         { id: '보너스/성과급', icon: '🎉', color: '#059669' },
         { id: '부수입/중고거래', icon: '💰', color: '#0d9488' },
+        { id: '미용실 수입', icon: '💇‍♀️', color: '#ec4899' },
         { id: '이자/배당', icon: '📈', color: '#0284c7' },
         { id: '기타', icon: '✨', color: '#6366f1' },
         { id: '기타 수입', icon: '✨', color: '#6366f1' },
@@ -2491,6 +2496,7 @@
       let receiptImageBase64 = null;
       let receiptImageMime = 'image/jpeg';
       let categoryChartInstance = null;
+      let categoryChartType = 'expense';
       let weeklyChartInstance = null;
       let sixMonthChartInstance = null;
       let confirmCallback = null;
@@ -3803,6 +3809,7 @@
           return '기타 매장비';
         }
         if (type === 'income') {
+          if (/미용실|헤어|커트|컷|펌|매직|염색|탈색|시술|매장\s*매출|카드\s*정산|클리닉|두피/.test(text)) return '미용실 수입';
           if (/급여|월급/.test(text)) return '급여';
           if (/보너스|성과급|상여/.test(text)) return '보너스/성과급';
           if (/당근|중고|부수입|알바/.test(text)) return '부수입/중고거래';
@@ -3851,9 +3858,10 @@
         const textNoFreeInt = text.replace(/무\s*이자/g, ' ');
         const isDepositInterest = /(?:예금|적금|결산|통장)\s*이자|이자\s*(?:입금|수입)/.test(textNoFreeInt);
         const isExpenseInterest = /(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|대출이자|상환\s*이자|카드론\s*이자|연체\s*이자|이자\s*(?:출금|납부|인출))/.test(textNoFreeInt);
+        const isSalonRevenueText = /미용실\s*수입|미용실\s*매출|매장\s*매출|카드\s*정산|시술\s*수입|매출\s*입금|정산\s*입금/.test(text);
         const type = isSalonMode()
           ? (/매입|월세|임대|관리비|광고|세탁|비품|재료|약제|세금|공과금|인건비|지출|비용/.test(text) ? 'expense' : 'income')
-          : ((/수입|월급|급여|입금|판매|보너스|배당|환급/.test(text) || (isDepositInterest && !isExpenseInterest)) && !/출금|지출|납부/.test(text) ? 'income' : 'expense');
+          : ((/수입|월급|급여|입금|판매|보너스|배당|환급/.test(text) || isSalonRevenueText || (isDepositInterest && !isExpenseInterest)) && !/출금|지출|납부|결제|승인/.test(text) ? 'income' : 'expense');
 
         let member = defaultMember;
         const wifePattern = state.profile && state.profile.wife ? `|${escapeRegExp(state.profile.wife)}` : '';
@@ -3880,7 +3888,7 @@
 
         let category = inferCategoryLocal(text, type);
         const ruled = applyAutoRules(text, category, member);
-        category = ruled.category;
+        category = mapToActiveCategory(ruled.category, text, type);
         if (member === defaultMember && ruled.member) member = ruled.member;
 
         return {
@@ -3947,7 +3955,7 @@
 기준 오늘 날짜: ${getLocalTodayStr()}
 가능한 지출 카테고리: ${getActiveExpenseCategories().map(c => c.id).join(', ')}
 가능한 수입 카테고리: ${getActiveIncomeCategories().map(c => c.id).join(', ')}
-분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 수입은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료'.
+분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 수입은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 수입은 수입(income) '미용실 수입'.
 가능한 결제수단: ${KNOWN_PAYMENT_METHODS.join(', ')}
 JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"expense|income","amount":숫자,"title":"가맹점 또는 요약","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true|false,"memo":""}`;
             const raw = await callGeminiAPI(prompt);
@@ -3984,8 +3992,10 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
         if (rawCat && activeCats.includes(rawCat)) return rawCat;
         const hay = `${rawCat || ''} ${text || ''}`;
         if (type === 'income') {
+          if (/미용실|헤어|커트|컷|펌|매직|염색|탈색|시술|매장\s*매출|카드\s*정산|클리닉|두피/.test(hay)) return activeCats.includes('미용실 수입') ? '미용실 수입' : activeCats[0];
           if (/급여|월급|봉급/.test(hay)) return activeCats.includes('급여') ? '급여' : activeCats[0];
           if (/보너스|성과급|상여/.test(hay)) return activeCats.includes('보너스/성과급') ? '보너스/성과급' : activeCats[0];
+          if (/당근|중고|부수입|알바/.test(hay)) return activeCats.includes('부수입/중고거래') ? '부수입/중고거래' : activeCats[0];
           if (/이자|배당/.test(hay)) return activeCats.includes('이자/배당') ? '이자/배당' : activeCats[0];
           return activeCats.includes('기타 수입') ? '기타 수입' : activeCats[activeCats.length - 1];
         }
@@ -4123,7 +4133,8 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
         const isCancel = /취소/.test(text);
         const textNoFreeInt = text.replace(/무\s*이자/g, ' ');
         const isExpenseInterest = /(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|대출이자|상환\s*이자|카드론\s*이자|연체\s*이자|이자\s*(?:출금|납부|인출|자동이체))/.test(textNoFreeInt);
-        const isIncomeHint = (/입금|급여|월급|환급|배당|수입/.test(text) || (/이자/.test(textNoFreeInt) && !isExpenseInterest)) && !/출금|승인|결제|납부|인출/.test(text);
+        const isSalonRevenueSms = /미용실\s*수입|미용실\s*매출|매장\s*매출|카드\s*정산|시술\s*수입|매출\s*입금|정산\s*입금/.test(text);
+        const isIncomeHint = (/입금|급여|월급|환급|배당|수입/.test(text) || isSalonRevenueSms || (/이자/.test(textNoFreeInt) && !isExpenseInterest)) && !/출금|승인|결제|납부|인출/.test(text);
         const type = isSalonMode()
           ? (/매입|월세|임대|관리비|광고|세탁|비품|재료|약제|세금|공과금|인건비|지출|비용|출금/.test(text) ? 'expense' : 'income')
           : (isIncomeHint ? 'income' : 'expense');
@@ -4232,7 +4243,7 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
 결제수단은 반드시 다음 목록 중 가장 일치하는 항목을 선택하세요: ${KNOWN_PAYMENT_METHODS.join(', ')}
 지출 카테고리: ${getActiveExpenseCategories().map(c => c.id).join(', ')}
 수입 카테고리: ${getActiveIncomeCategories().map(c => c.id).join(', ')}
-분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 입금은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료'.
+분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 입금은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 입금·정산은 수입(income) '미용실 수입'.
 알림 목록:
 ${chunks.map((c, i) => `${i + 1}. ${c}`).join('\n')}
 JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":"expense|income","amount":숫자,"title":"가맹점명","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true,"installmentMonths":0,"memo":"할부정보 또는 간단메모"}]`;
@@ -4501,7 +4512,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
 9. branch: 거래점/취급점 문자열(없으면 "").
 참고 지출 카테고리: ${expCats}
 참고 수입 카테고리: ${incCats}
-(분류 참고: 보험·실손·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 출금은 '대출이자', 단순 예금·적금 이자 입금은 수입 '이자/배당', 구독·멤버십·정기결제·OTT·클라우드·AI 요금제는 '구독료')
+(분류 참고: 보험·실손·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 출금은 '대출이자', 단순 예금·적금 이자 입금은 수입 '이자/배당', 구독·멤버십·정기결제·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 입금은 수입 '미용실 수입')
 반환 형식(오직 JSON 배열만):
 [{"date":"YYYY-MM-DD","time":"HH:MM","summary":"적요","type":"expense|income","amount":숫자,"title":"내용","balance":숫자,"branch":"거래점"}]`;
 
@@ -4606,11 +4617,16 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
 
       async function answerAiQuestion(question) {
         const txs = getMonthTransactions(true);
+        const incomeTxs = txs.filter(t => t.type === 'income');
         const expenseTxs = txs.filter(t => t.type === 'expense');
-        const income = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+        const income = incomeTxs.reduce((s, t) => s + t.amount, 0);
         const expense = expenseTxs.reduce((s, t) => s + t.amount, 0);
         const byCat = {};
+        const byIncCat = {};
         const byPay = {};
+        incomeTxs.forEach(t => {
+          byIncCat[t.category] = (byIncCat[t.category] || 0) + t.amount;
+        });
         expenseTxs.forEach(t => {
           byCat[t.category] = (byCat[t.category] || 0) + t.amount;
           const pKey = (t.payment || '미지정').trim() || '미지정';
@@ -4632,6 +4648,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
               income,
               expense,
               byCategory: byCat,
+              byIncomeCategory: byIncCat,
               top3Expenses: top3Expenses.map(t => ({ date: t.date, title: t.title, category: t.category, payment: t.payment, amount: t.amount })),
               top4Payments: top4Payments.map(([payment, info]) => ({ payment, amount: info.sum, count: info.count })),
               budgets: state.budgets,
@@ -4672,6 +4689,21 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
           '대출이자': ['대출이자', '대출', '마통', '마이너스통장 이자'],
           '구독료': ['구독료', '구독', '멤버십'],
         };
+        const incAliasMap = {
+          '미용실 수입': ['미용실 수입', '미용실', '매장매출', '카드정산', '시술'],
+          '이자/배당': ['예금이자', '배당'],
+        };
+        for (const icat of getActiveIncomeCategories()) {
+          const shortKey = icat.id.split('/')[0];
+          const aliases = incAliasMap[icat.id] || [];
+          const matchedAlias = aliases.some(a => q.includes(a.toLowerCase()));
+          const isMatched = (icat.id !== '기타' && q.includes(shortKey.toLowerCase())) || q.includes(icat.id.toLowerCase()) || matchedAlias;
+          if (isMatched && (q.includes('수입') || q.includes('매출') || q.includes('정산') || q.includes('급여') || q.includes('월급') || q.includes('보너스') || q.includes('배당') || matchedAlias)) {
+            const earned = byIncCat[icat.id] || 0;
+            const share = income > 0 ? Math.round((earned / income) * 100) : 0;
+            return `${state.currentMonth}월 '${icat.id}' 수입은 ${formatKRW(earned)} (전체 수입의 ${share}%)입니다.`;
+          }
+        }
         for (const cat of getActiveExpenseCategories()) {
           const shortKey = cat.id.split('/')[0];
           const aliases = catAliasMap[cat.id] || [];
@@ -4800,8 +4832,9 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         }
       }
 
-      function drillDownToCategory(categoryName) {
+      function drillDownToCategory(categoryName, txType = 'expense') {
         if (!categoryName) return;
+        const resolvedType = txType === 'income' ? 'income' : 'expense';
         state.activeTab = 'transactions';
         populateCategorySelects();
         populatePaymentFilterSelect();
@@ -4810,7 +4843,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         const catEl = document.getElementById('txCategoryFilter');
         const payEl = document.getElementById('txPaymentFilter');
         if (searchEl) searchEl.value = '';
-        if (typeEl) typeEl.value = 'expense';
+        if (typeEl) typeEl.value = resolvedType;
         if (payEl) payEl.value = 'all';
         activeTxQuickTag = 'all';
         txAllMonthsScope = false;
@@ -4826,7 +4859,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         saveState(true);
         renderAll(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast(`${getCategoryMeta(categoryName).icon} '${categoryName}' 지출 내역으로 이동했어요!`);
+        showToast(`${getCategoryMeta(categoryName).icon} '${categoryName}' ${resolvedType === 'income' ? '수입' : '지출'} 내역으로 이동했어요!`);
       }
 
       function drillDownToPayment(paymentName) {
@@ -5295,51 +5328,55 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         const wrap = document.getElementById('categoryTop3List');
         if (!wrap) return;
 
-        const expenseTxs = (txs || []).filter(t => t && t.type === 'expense');
+        const targetType = categoryChartType === 'income' ? 'income' : 'expense';
+        const isIncomeMode = targetType === 'income';
+        const scopedTxs = (txs || []).filter(t => t && t.type === targetType);
         const byCat = {};
-        let totalExp = 0;
-        expenseTxs.forEach(t => {
-          const cat = t.category || '기타';
+        let totalAmt = 0;
+        scopedTxs.forEach(t => {
+          const cat = t.category || (isIncomeMode ? '기타 수입' : '기타');
           const amt = Number(t.amount) || 0;
           byCat[cat] = (byCat[cat] || 0) + amt;
-          totalExp += amt;
+          totalAmt += amt;
         });
 
         const top3 = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
         if (top3.length === 0) {
-          wrap.innerHTML = '<div class="text-xs text-slate-400 text-center py-1.5">이번 달 지출 내역이 등록되면 TOP 3 카테고리가 자동으로 집계됩니다.</div>';
+          wrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-1.5">이번 달 ${isIncomeMode ? '수입' : '지출'} 내역이 등록되면 TOP 3 카테고리가 자동으로 집계됩니다.</div>`;
           return;
         }
 
         const prevYm = getPrevMonthKey(state.currentMonth);
         const prevByCat = {};
         getActiveTransactionsArray()
-          .filter(t => t && t.type === 'expense' && String(t.date || '').startsWith(prevYm))
+          .filter(t => t && t.type === targetType && String(t.date || '').startsWith(prevYm))
           .filter(t => isSalonMode() || state.memberFilter === 'all' || t.member === state.memberFilter)
           .forEach(t => {
-            const cat = t.category || '기타';
+            const cat = t.category || (isIncomeMode ? '기타 수입' : '기타');
             prevByCat[cat] = (prevByCat[cat] || 0) + (Number(t.amount) || 0);
           });
 
         const rankMedals = ['1위', '2위', '3위'];
         wrap.innerHTML = `
           <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-            <span>이번 달 지출 TOP ${top3.length}</span>
+            <span>이번 달 ${isIncomeMode ? '수입' : '지출'} TOP ${top3.length}</span>
             <span>전월 대비 · 탭하여 내역 보기</span>
           </div>
           <div class="space-y-2">
             ${top3.map(([cat, amt], idx) => {
               const meta = getCategoryMeta(cat);
-              const sharePct = totalExp > 0 ? Math.round((amt / totalExp) * 100) : 0;
+              const sharePct = totalAmt > 0 ? Math.round((amt / totalAmt) * 100) : 0;
               const prevAmt = prevByCat[cat] || 0;
               let momBadgeHtml = '';
               if (prevAmt > 0) {
                 const diff = amt - prevAmt;
                 const momPct = Math.round((diff / prevAmt) * 100);
                 if (diff > 0) {
-                  momBadgeHtml = `<span class="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold num-tabular whitespace-nowrap">▲ +${momPct}%</span>`;
+                  const upCls = isIncomeMode ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
+                  momBadgeHtml = `<span class="px-1.5 py-0.5 rounded-full ${upCls} text-[10px] font-bold num-tabular whitespace-nowrap">▲ +${momPct}%</span>`;
                 } else if (diff < 0) {
-                  momBadgeHtml = `<span class="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold num-tabular whitespace-nowrap">▼ ${momPct}%</span>`;
+                  const downCls = isIncomeMode ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700';
+                  momBadgeHtml = `<span class="px-1.5 py-0.5 rounded-full ${downCls} text-[10px] font-bold num-tabular whitespace-nowrap">▼ ${momPct}%</span>`;
                 } else {
                   momBadgeHtml = '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold whitespace-nowrap">전월 동일</span>';
                 }
@@ -5347,7 +5384,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
                 momBadgeHtml = '<span class="px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-semibold whitespace-nowrap">신규</span>';
               }
               return `
-                <button type="button" data-action="drill-budget-cat" data-cat="${escapeHtml(cat)}" class="w-full text-left p-2.5 rounded-xl bg-slate-50/80 hover:bg-indigo-50/60 border border-slate-200/70 transition space-y-1.5">
+                <button type="button" data-action="drill-budget-cat" data-cat="${escapeHtml(cat)}" data-tx-type="${targetType}" class="w-full text-left p-2.5 rounded-xl bg-slate-50/80 hover:bg-indigo-50/60 border border-slate-200/70 transition space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-[10px] font-bold shrink-0">${rankMedals[idx] || `${idx + 1}위`}</span>
@@ -5375,6 +5412,18 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.06)';
         const borderColor = isDark ? '#111827' : '#ffffff';
 
+        const catTargetType = categoryChartType === 'income' ? 'income' : 'expense';
+        const chartTitleEl = document.getElementById('categoryChartTitle');
+        if (chartTitleEl) {
+          chartTitleEl.textContent = catTargetType === 'income' ? '카테고리별 수입 비중' : '카테고리별 지출 비중';
+        }
+        document.querySelectorAll('.cat-chart-type-btn').forEach(btn => {
+          const active = btn.dataset.chartType === catTargetType;
+          btn.className = active
+            ? 'cat-chart-type-btn px-2 py-0.5 rounded-md font-bold bg-white text-indigo-700 shadow-xs transition'
+            : 'cat-chart-type-btn px-2 py-0.5 rounded-md font-semibold text-slate-500 hover:text-slate-800 transition';
+        });
+
         // Always update 6-month chips & Category TOP 3 even if Chart.js hasn't loaded yet
         renderSixMonthTrend(isDark, textColor, gridColor);
         renderCategoryTop3(txs);
@@ -5392,9 +5441,9 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
           return;
         }
         document.querySelectorAll('.chart-offline-note').forEach(n => n.remove());
-        const expenseTxs = txs.filter(t => t.type === 'expense');
+        const scopedChartTxs = txs.filter(t => t.type === catTargetType);
         const byCat = {};
-        expenseTxs.forEach(t => {
+        scopedChartTxs.forEach(t => {
           byCat[t.category] = (byCat[t.category] || 0) + t.amount;
         });
         const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
@@ -5411,7 +5460,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
             categoryChartInstance = new Chart(catCtx, {
               type: 'doughnut',
               data: {
-                labels: entries.length ? entries.map(e => e[0]) : ['지출 없음'],
+                labels: entries.length ? entries.map(e => e[0]) : [catTargetType === 'income' ? '수입 없음' : '지출 없음'],
                 datasets: [{
                   data: entries.length ? entries.map(e => e[1]) : [1],
                   backgroundColor: entries.length ? entries.map(e => getCategoryMeta(e[0]).color) : [isDark ? '#334155' : '#e2e8f0'],
@@ -5432,7 +5481,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
                 onClick: (evt, els) => {
                   if (!entries.length || !els || !els.length) return;
                   const clickedCat = entries[els[0].index] && entries[els[0].index][0];
-                  if (clickedCat) drillDownToCategory(clickedCat);
+                  if (clickedCat) drillDownToCategory(clickedCat, catTargetType);
                 },
                 plugins: {
                   legend: {
@@ -5707,6 +5756,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
           const hayNoFree = hay.replace(/무\s*이자/g, ' ');
           return tx.category === '대출이자' || (tx.type !== 'income' && /(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|주담대\s*이자|신용\s*대출\s*이자|할부\s*이자|대출이자|상환\s*이자|이자\s*(?:출금|납부|지급|상환)|^이자$)/.test(hayNoFree));
         }
+        if (tag === 'salon_income') return tx.type === 'income' && (tx.category === '미용실 수입' || /미용실|헤어|커트|컷|펌|매직|염색|시술|매장\s*매출|카드\s*정산/.test(hay));
         if (tag === 'shopping') return /쿠팡|이마트|마트|트레이더스|아울렛|11번가|이케아|쇼핑/.test(hay);
         if (tag === 'dining') return /식비|외식|카페|커피|스타벅스|배달|우아한형제들|국밥|갈비|장어|맥도날드|베이커리/.test(hay);
         if (tag === 'transport') return /교통|주유|하이패스|철도|버스|주차|유료도로|타이어|배터리/.test(hay);
@@ -6119,16 +6169,25 @@ function doPost(e) {
       : /계좌이체|이체|현금/.test(txt) ? '현금/계좌이체' : '기타';
     var cleanTitle = cleanShortcutMerchantTitle(txt);
     var txtNoFreeInt = txt.replace(/무\s*이자/g, ' ');
-    var cat = !/입금/.test(txt) && /(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|주담대\s*이자|신용\s*대출\s*이자|대출이자|상환\s*이자|(?:^|[\s,(])이자(?=$|[\s,.)(\d원납출이]))/.test(txtNoFreeInt) ? '대출이자'
-      : /보험료|보험|생명|화재|손해보험|손보|실비|실손|자동차보험|연금보험|종신보험|건강보험/.test(txt) ? '보험료'
-      : /구독료|구독|멤버십|정기결제|스트리밍|OTT|클라우드|AI\s*요금제|월정액|정기구독/i.test(txt) ? '구독료'
-      : /이마트|마트|식당|카페|스타벅스|배민/.test(txt) ? '식비'
-      : /KT|통신|관리비|렌탈/.test(txt) ? '주거/통신'
-      : /주유|하이패스|버스|주차/.test(txt) ? '교통/차량'
-      : /학원|교육/.test(txt) ? '교육'
-      : /생활비|생활용품|생필품|다이소|올리브영|쿠팡|병원|약국/.test(txt) ? '생활비' : '기타';
+    var isExpInterest = /(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|주담대\s*이자|신용\s*대출\s*이자|대출이자|상환\s*이자|이자\s*(?:출금|납부|인출))/.test(txtNoFreeInt);
+    var isSalonRev = /미용실\s*수입|미용실\s*매출|매장\s*매출|카드\s*정산|시술\s*수입|매출\s*입금|정산\s*입금/.test(txt) && !/출금|승인|결제|납부/.test(txt);
+    var isIncomeMsg = isSalonRev || ((/입금|급여|월급|환급|배당|수입/.test(txt) || (/이자/.test(txtNoFreeInt) && !isExpInterest)) && !/출금|승인|결제|납부/.test(txt));
+    var txType = isIncomeMsg ? '수입' : '지출';
+    var cat = isIncomeMsg
+      ? (/미용실|헤어|커트|컷|펌|매직|염색|시술|매장\s*매출|카드\s*정산/.test(txt) ? '미용실 수입'
+        : /급여|월급/.test(txt) ? '급여'
+        : /보너스|성과급|상여/.test(txt) ? '보너스/성과급'
+        : /이자|배당/.test(txt) ? '이자/배당' : '기타 수입')
+      : (!/입금/.test(txt) && /(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|주담대\s*이자|신용\s*대출\s*이자|대출이자|상환\s*이자|(?:^|[\s,(])이자(?=$|[\s,.)(\d원납출이]))/.test(txtNoFreeInt) ? '대출이자'
+        : /보험료|보험|생명|화재|손해보험|손보|실비|실손|자동차보험|연금보험|종신보험|건강보험/.test(txt) ? '보험료'
+        : /구독료|구독|멤버십|정기결제|스트리밍|OTT|클라우드|AI\s*요금제|월정액|정기구독/i.test(txt) ? '구독료'
+        : /이마트|마트|식당|카페|스타벅스|배민/.test(txt) ? '식비'
+        : /KT|통신|관리비|렌탈/.test(txt) ? '주거/통신'
+        : /주유|하이패스|버스|주차/.test(txt) ? '교통/차량'
+        : /학원|교육/.test(txt) ? '교육'
+        : /생활비|생활용품|생필품|다이소|올리브영|쿠팡|병원|약국/.test(txt) ? '생활비' : '기타');
     if (sheet) {
-      sheet.appendRow([dateStr, '지출', cleanTitle, cat, body.user || '남편', payment, amount, '단축어 자동등록 · ' + timeStr]);
+      sheet.appendRow([dateStr, txType, cleanTitle, cat, body.user || '남편', payment, amount, '단축어 자동등록 · ' + timeStr]);
     }
     return ContentService.createTextOutput(JSON.stringify({ ok: true, saved: amount, time: timeStr }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -10138,6 +10197,7 @@ function doPost(e) {
 - 보험/생명/화재/손해보험/실비/자동차보험/연금보험 -> 지출(expense) "보험료"
 - 대출이자/마이너스통장 이자/한도대출이자 출금 -> 지출(expense) "대출이자" (단순 예금/적금 이자 입금은 수입(income) "이자/배당", 무이자 할부는 "대출이자" 아님)
 - 구독/멤버십/정기결제/스트리밍/OTT/클라우드/AI 요금제 -> 지출(expense) "구독료"
+- 미용실/헤어/컷/펌/염색/시술/매장매출/카드정산 입금 -> 수입(income) "미용실 수입"
 가능한 결제수단: ${KNOWN_PAYMENT_METHODS.join(', ')}
 JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가맹점 또는 적요명","category":"카테고리","member":"shared","payment":"삼성카드","splitShared":true,"memo":"영수증·명세서 AI 스캔"}`;
               const raw = await callGeminiAPI(prompt, receiptImageBase64, receiptImageMime);
@@ -11061,8 +11121,14 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
               scheduleChartAndLabelRefresh();
               showToast(`${ym} 월로 이동했어요!`);
             }
+          } else if (action === 'set-cat-chart-type') {
+            const nextType = btn.dataset.chartType === 'income' ? 'income' : 'expense';
+            if (categoryChartType !== nextType) {
+              categoryChartType = nextType;
+              renderCharts(getMonthTransactions(false));
+            }
           } else if (action === 'drill-budget-cat') {
-            drillDownToCategory(btn.dataset.cat);
+            drillDownToCategory(btn.dataset.cat, btn.dataset.txType || 'expense');
           } else if (action === 'apply-single-cat-budget') {
             const cat = btn.dataset.cat;
             const amt = Math.max(0, parseInt(btn.dataset.amount, 10) || 0);
