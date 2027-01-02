@@ -904,6 +904,7 @@
               <option value="보험료">보험료</option>
               <option value="대출이자">대출이자</option>
               <option value="구독료">구독료</option>
+              <option value="미용실 지출">미용실 지출</option>
               <option value="생활비">생활비</option>
               <option value="교육">교육</option>
               <option value="교통/차량">교통/차량</option>
@@ -1007,6 +1008,7 @@
           <button type="button" data-quick-tag="insurance" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛡️ 보험료</button>
           <button type="button" data-quick-tag="interest" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🏦 대출이자</button>
           <button type="button" data-quick-tag="salon_income" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">💇‍♀️ 미용실 수입</button>
+          <button type="button" data-quick-tag="salon_expense" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">✂️ 미용실 지출</button>
           <button type="button" data-quick-tag="shopping" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🛒 쿠팡·마트</button>
           <button type="button" data-quick-tag="dining" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">🍽️ 외식·카페</button>
           <button type="button" data-quick-tag="transport" class="tx-quick-tag-btn px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200">⛽ 주유·교통</button>
@@ -1152,6 +1154,7 @@
               <option value="보험료">🛡️ 보험료</option>
               <option value="대출이자">🏦 대출이자</option>
               <option value="구독료">🔁 구독료</option>
+              <option value="미용실 지출">✂️ 미용실 지출</option>
               <option value="기타">📦 기타/쇼핑</option>
             </select>
             <input id="cardRecoKeywordInput" type="text" placeholder="가맹점 키워드 (예: 스타벅스, 하이패스)" class="sm:col-span-5 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs sm:text-sm" />
@@ -2035,6 +2038,7 @@
         { id: '보험료', icon: '🛡️', color: '#0891b2' },
         { id: '대출이자', icon: '🏦', color: '#e11d48' },
         { id: '구독료', icon: '🔁', color: '#ec4899' },
+        { id: '미용실 지출', icon: '✂️', color: '#d946ef' },
         { id: '기타', icon: '📦', color: '#94a3b8' },
       ];
 
@@ -2123,6 +2127,7 @@
             '보험료': 200000,
             '대출이자': 0,
             '구독료': 50000,
+            '미용실 지출': 0,
             '기타': 200000,
           },
           rules: [
@@ -3821,6 +3826,7 @@
         if (/(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|신용\s*대출\s*이자|주담대\s*이자|할부\s*이자|대출이자|상환\s*이자|카드론\s*이자|연체\s*이자|이자\s*(?:출금|납부|지급|상환)|(?:^|[\s,(])이자(?=$|[\s,.)(\d원납출이]))/.test(lowerNoFreeInt)) return '대출이자';
         if (/보험료|보험|생명|화재|손해보험|손보|실비|실손|자동차보험|연금보험|종신보험|건강보험|암보험|운전자보험|어린이보험|보장성/.test(lower)) return '보험료';
         if (/구독료|구독|멤버십|정기결제|스트리밍|ott|클라우드|ai\s*요금제|월정액|정기구독|디지털\s*이용권|넷플릭스|유튜브|와우|배민클럽|네이버플러스/.test(lower)) return '구독료';
+        if (/미용실\s*지출|미용\s*재료|헤어\s*재료|약품|샴푸|염모제|펌제|미용\s*기기|매장\s*임대|매장\s*비품|미용실\s*비품|두피\s*제품/.test(lower)) return '미용실 지출';
         if (/이마트|홈플러스|롯데마트|코스트코|트레이더스|컬리|마트|장보기|식재료|과일|정육|쿠팡프레시|스타벅스|카페|커피|아아|배달|배민|요기요|치킨|파스타|식당|점심|저녁|외식|빵|디저트|술|편의점/.test(lower)) return '식비';
         if (/관리비|월세|전기|가스|수도|인테리어|통신|skt|kt|lg|인터넷|코웨이|렌탈/.test(lower)) return '주거/통신';
         if (/주유|택시|지하철|버스|ktx|철도|하이패스|주차|세차|교통|타이어|배터리/.test(lower)) return '교통/차량';
@@ -3955,7 +3961,7 @@
 기준 오늘 날짜: ${getLocalTodayStr()}
 가능한 지출 카테고리: ${getActiveExpenseCategories().map(c => c.id).join(', ')}
 가능한 수입 카테고리: ${getActiveIncomeCategories().map(c => c.id).join(', ')}
-분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 수입은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 수입은 수입(income) '미용실 수입'.
+분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 수입은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 수입은 수입(income) '미용실 수입', 미용재료·약품·샴푸·염모제·펌제·미용기기·매장임대·매장비품·헤어재료 지출은 지출(expense) '미용실 지출'.
 가능한 결제수단: ${KNOWN_PAYMENT_METHODS.join(', ')}
 JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"expense|income","amount":숫자,"title":"가맹점 또는 요약","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true|false,"memo":""}`;
             const raw = await callGeminiAPI(prompt);
@@ -4009,6 +4015,9 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
         }
         if (/구독료|구독|멤버십|정기결제|스트리밍|ott|클라우드|ai\s*요금제|월정액|정기구독|디지털\s*이용권|넷플릭스|유튜브|와우|배민클럽|네이버플러스/.test(hayLower)) {
           return activeCats.includes('구독료') ? '구독료' : activeCats[0];
+        }
+        if (/미용실\s*지출|미용\s*재료|헤어\s*재료|약품|샴푸|염모제|펌제|미용\s*기기|매장\s*임대|매장\s*비품|미용실\s*비품|두피\s*제품/.test(hayLower)) {
+          return activeCats.includes('미용실 지출') ? '미용실 지출' : activeCats[0];
         }
         if (/이마트|트레이더스|마트|장보기|스타벅스|카페|커피|배달|배민|우아한형제들|식당|외식|국밥|갈비|장어|맥도날드|베이커리|편의점|cu|gs25|세븐일레븐|식비/.test(hayLower)) {
           return activeCats.includes('식비') ? '식비' : activeCats[0];
@@ -4243,7 +4252,7 @@ JSON 형식: {"date":"YYYY-MM-DD","time":"HH:MM 또는 빈문자열","type":"exp
 결제수단은 반드시 다음 목록 중 가장 일치하는 항목을 선택하세요: ${KNOWN_PAYMENT_METHODS.join(', ')}
 지출 카테고리: ${getActiveExpenseCategories().map(c => c.id).join(', ')}
 수입 카테고리: ${getActiveIncomeCategories().map(c => c.id).join(', ')}
-분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 입금은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 입금·정산은 수입(income) '미용실 수입'.
+분류 기준 참고: 보험·생명·화재·손해보험·실비·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 지출은 '대출이자'(단, 예금·적금 이자 입금은 수입 '이자/배당'), 구독·멤버십·정기결제·스트리밍·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 입금·정산은 수입(income) '미용실 수입', 미용재료·약품·샴푸·염모제·펌제·미용기기·매장임대·매장비품·헤어재료 결제는 지출(expense) '미용실 지출'.
 알림 목록:
 ${chunks.map((c, i) => `${i + 1}. ${c}`).join('\n')}
 JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":"expense|income","amount":숫자,"title":"가맹점명","category":"카테고리","member":"husband|wife|shared","payment":"결제수단","splitShared":true,"installmentMonths":0,"memo":"할부정보 또는 간단메모"}]`;
@@ -4512,7 +4521,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
 9. branch: 거래점/취급점 문자열(없으면 "").
 참고 지출 카테고리: ${expCats}
 참고 수입 카테고리: ${incCats}
-(분류 참고: 보험·실손·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 출금은 '대출이자', 단순 예금·적금 이자 입금은 수입 '이자/배당', 구독·멤버십·정기결제·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 입금은 수입 '미용실 수입')
+(분류 참고: 보험·실손·자동차보험·연금보험은 '보험료', 대출이자·마이너스통장 이자·한도대출이자 출금은 '대출이자', 단순 예금·적금 이자 입금은 수입 '이자/배당', 구독·멤버십·정기결제·OTT·클라우드·AI 요금제는 '구독료', 미용실·헤어·컷·펌·염색·시술·매장매출·카드정산 입금은 수입 '미용실 수입', 미용재료·약품·샴푸·염모제·펌제·미용기기·매장임대·매장비품·헤어재료 출금은 지출 '미용실 지출')
 반환 형식(오직 JSON 배열만):
 [{"date":"YYYY-MM-DD","time":"HH:MM","summary":"적요","type":"expense|income","amount":숫자,"title":"내용","balance":숫자,"branch":"거래점"}]`;
 
@@ -4688,12 +4697,15 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
           '보험료': ['보험료', '보험'],
           '대출이자': ['대출이자', '대출', '마통', '마이너스통장 이자'],
           '구독료': ['구독료', '구독', '멤버십'],
+          '미용실 지출': ['미용실 지출', '미용재료', '헤어재료', '염모제', '펌제', '약품', '샴푸', '미용기기', '매장임대', '매장비품'],
         };
         const incAliasMap = {
           '미용실 수입': ['미용실 수입', '미용실', '매장매출', '카드정산', '시술'],
           '이자/배당': ['예금이자', '배당'],
         };
+        const asksSalonExpense = /미용실\s*지출|미용\s*재료|헤어\s*재료|염모제|펌제|약품|샴푸|미용\s*기기|매장\s*임대|매장\s*비품|지출|비용|얼마\s*썼/.test(q);
         for (const icat of getActiveIncomeCategories()) {
+          if (icat.id === '미용실 수입' && asksSalonExpense && !q.includes('수입') && !q.includes('매출') && !q.includes('정산')) continue;
           const shortKey = icat.id.split('/')[0];
           const aliases = incAliasMap[icat.id] || [];
           const matchedAlias = aliases.some(a => q.includes(a.toLowerCase()));
@@ -5757,6 +5769,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
           return tx.category === '대출이자' || (tx.type !== 'income' && /(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|주담대\s*이자|신용\s*대출\s*이자|할부\s*이자|대출이자|상환\s*이자|이자\s*(?:출금|납부|지급|상환)|^이자$)/.test(hayNoFree));
         }
         if (tag === 'salon_income') return tx.type === 'income' && (tx.category === '미용실 수입' || /미용실|헤어|커트|컷|펌|매직|염색|시술|매장\s*매출|카드\s*정산/.test(hay));
+        if (tag === 'salon_expense') return tx.type === 'expense' && (tx.category === '미용실 지출' || /미용실\s*지출|미용\s*재료|헤어\s*재료|약품|샴푸|염모제|펌제|미용\s*기기|매장\s*임대|매장\s*비품/.test(hay));
         if (tag === 'shopping') return /쿠팡|이마트|마트|트레이더스|아울렛|11번가|이케아|쇼핑/.test(hay);
         if (tag === 'dining') return /식비|외식|카페|커피|스타벅스|배달|우아한형제들|국밥|갈비|장어|맥도날드|베이커리/.test(hay);
         if (tag === 'transport') return /교통|주유|하이패스|철도|버스|주차|유료도로|타이어|배터리/.test(hay);
@@ -6181,6 +6194,7 @@ function doPost(e) {
       : (!/입금/.test(txt) && /(?:대출\s*이자|마이너스(?:통장)?\s*이자|마통\s*이자|한도\s*대출\s*이자|한도대출이자|주담대\s*이자|신용\s*대출\s*이자|대출이자|상환\s*이자|(?:^|[\s,(])이자(?=$|[\s,.)(\d원납출이]))/.test(txtNoFreeInt) ? '대출이자'
         : /보험료|보험|생명|화재|손해보험|손보|실비|실손|자동차보험|연금보험|종신보험|건강보험/.test(txt) ? '보험료'
         : /구독료|구독|멤버십|정기결제|스트리밍|OTT|클라우드|AI\s*요금제|월정액|정기구독/i.test(txt) ? '구독료'
+        : /미용실\s*지출|미용\s*재료|헤어\s*재료|약품|샴푸|염모제|펌제|미용\s*기기|매장\s*임대|매장\s*비품/.test(txt) ? '미용실 지출'
         : /이마트|마트|식당|카페|스타벅스|배민/.test(txt) ? '식비'
         : /KT|통신|관리비|렌탈/.test(txt) ? '주거/통신'
         : /주유|하이패스|버스|주차/.test(txt) ? '교통/차량'
@@ -10198,6 +10212,7 @@ function doPost(e) {
 - 대출이자/마이너스통장 이자/한도대출이자 출금 -> 지출(expense) "대출이자" (단순 예금/적금 이자 입금은 수입(income) "이자/배당", 무이자 할부는 "대출이자" 아님)
 - 구독/멤버십/정기결제/스트리밍/OTT/클라우드/AI 요금제 -> 지출(expense) "구독료"
 - 미용실/헤어/컷/펌/염색/시술/매장매출/카드정산 입금 -> 수입(income) "미용실 수입"
+- 미용재료/약품/샴푸/염모제/펌제/미용기기/매장임대/매장비품/헤어재료 -> 지출(expense) "미용실 지출"
 가능한 결제수단: ${KNOWN_PAYMENT_METHODS.join(', ')}
 JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가맹점 또는 적요명","category":"카테고리","member":"shared","payment":"삼성카드","splitShared":true,"memo":"영수증·명세서 AI 스캔"}`;
               const raw = await callGeminiAPI(prompt, receiptImageBase64, receiptImageMime);
