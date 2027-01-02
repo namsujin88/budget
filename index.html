@@ -255,6 +255,11 @@
       background-color: #4f46e5 !important;
       color: #ffffff !important;
     }
+    body.dark-mode #txBulkApplyMemberBtn {
+      background-color: #334155 !important;
+      border: 1px solid #475569 !important;
+      color: #f8fafc !important;
+    }
     /* Ensure header action SVGs always remain visible and sized identically */
     #headerSheetRefreshBtn svg,
     #privacyToggleBtn svg,
@@ -909,6 +914,9 @@
               <i data-lucide="download" class="w-4 h-4"></i>
               <span>CSV</span>
             </button>
+            <button id="toggleTxSelectModeBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium inline-flex items-center gap-1 transition whitespace-nowrap" title="여러 거래 내역을 한 번에 선택해 카테고리·사용자·삭제 일괄 정리">
+              <span>☑ 선택</span>
+            </button>
           </div>
         </div>
 
@@ -928,6 +936,32 @@
         </div>
 
         <div id="txSummaryStrip" class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 text-xs font-medium text-slate-600 num-tabular"></div>
+
+        <!-- Bulk Selection Action Bar -->
+        <div id="txBulkActionBar" class="hidden p-3 rounded-xl bg-indigo-50/80 border border-indigo-200/80 space-y-2.5 animate-fade-up">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="txBulkSelectAllBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition whitespace-nowrap">전체 선택</button>
+              <span id="txBulkSelectionInfo" class="text-xs font-bold text-indigo-950 num-tabular">0건 선택됨</span>
+            </div>
+            <button id="txBulkCloseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition whitespace-nowrap">선택 종료</button>
+          </div>
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2">
+            <div class="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+              <select id="txBulkCategorySelect" aria-label="일괄 변경할 카테고리" class="flex-1 sm:flex-initial min-w-0 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"></select>
+              <button id="txBulkApplyCatBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold transition whitespace-nowrap shrink-0">카테고리 변경</button>
+            </div>
+            <div id="txBulkMemberGroup" class="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+              <select id="txBulkMemberSelect" aria-label="일괄 변경할 사용자" class="flex-1 sm:flex-initial min-w-0 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800">
+                <option value="shared">공동</option>
+                <option value="husband">남편</option>
+                <option value="wife">아내</option>
+              </select>
+              <button id="txBulkApplyMemberBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold transition whitespace-nowrap shrink-0">사용자 변경</button>
+            </div>
+            <button id="txBulkDeleteBtn" type="button" class="w-full sm:w-auto sm:ml-auto px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold transition whitespace-nowrap shrink-0">🗑 선택 삭제</button>
+          </div>
+        </div>
 
         <div id="transactionsList" class="divide-y divide-slate-100"></div>
       </div>
@@ -968,6 +1002,7 @@
               </div>
             </div>
           </div>
+          <div id="budgetOverallPaceBox"></div>
           <div id="budgetCategoryList" class="space-y-3.5"></div>
         </div>
 
@@ -4083,6 +4118,8 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
 
       let activeTxQuickTag = 'all';
       let txAllMonthsScope = false;
+      let txSelectMode = false;
+      let txSelectedIds = new Set();
       let lastFrequentQuickEntries = [];
       let lastModalQuickEntries = [];
 
@@ -4789,7 +4826,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         wrap.classList.toggle('hidden', catSel.value !== '기타');
       }
 
-      function renderTxRow(tx) {
+      function renderTxRow(tx, opts = {}) {
         const meta = getCategoryMeta(tx.category);
         const isInc = tx.type === 'income';
         const { detail: otherDetail, cleanMemo } = parseOtherDetailFromTx(tx);
@@ -4799,13 +4836,16 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         const useCleanDisplay = displayTitle !== String(tx.title || '').trim();
         const canSuggestInst = !isInc && scInfo.detectedMonths >= 2 && !/할부/.test(tx.memo || '');
         const safeId = escapeHtml(tx.id);
+        const selectable = Boolean(opts && typeof opts === 'object' && opts.selectable);
+        const selected = selectable && Boolean(opts.selected);
         return `
-          <div class="py-3 flex items-center justify-between gap-3 group" data-tx-row="${safeId}">
-            <div class="flex items-center gap-3 min-w-0">
-              <button type="button" data-action="view-tx-detail" data-id="${safeId}" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-indigo-50 active:scale-95 flex items-center justify-center text-lg shrink-0 cursor-pointer transition" aria-label="거래 상세 보기" title="탭하여 거래 상세 보기">${escapeHtml(meta.icon)}</button>
+          <div class="py-3 flex items-center justify-between gap-2.5 sm:gap-3 group ${selected ? 'bg-indigo-50/70 rounded-xl px-2 -mx-2' : ''}" data-tx-row="${safeId}">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              ${selectable ? `<input type="checkbox" data-action="toggle-tx-select" data-id="${safeId}" ${selected ? 'checked' : ''} aria-label="거래 선택" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" />` : ''}
+              <button type="button" data-action="view-tx-detail" data-id="${safeId}" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-indigo-50 active:scale-95 flex items-center justify-center text-lg shrink-0 cursor-pointer transition" aria-label="${selectable ? '선택 전환' : '거래 상세 보기'}" title="${selectable ? '탭하여 선택 전환' : '탭하여 거래 상세 보기'}">${escapeHtml(meta.icon)}</button>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <button type="button" data-action="view-tx-detail" data-id="${safeId}" class="text-sm font-semibold text-slate-900 hover:text-indigo-600 active:opacity-70 text-left truncate max-w-full cursor-pointer transition py-0.5 -my-0.5 rounded" title="${useCleanDisplay ? `원본: ${escapeHtml(tx.title)} · 탭하여 상세 보기` : '탭하여 상세 보기'}">${escapeHtml(displayTitle)}</button>
+                  <button type="button" data-action="view-tx-detail" data-id="${safeId}" class="text-sm font-semibold text-slate-900 hover:text-indigo-600 active:opacity-70 text-left truncate max-w-full cursor-pointer transition py-0.5 -my-0.5 rounded" title="${selectable ? '탭하여 선택 전환' : (useCleanDisplay ? `원본: ${escapeHtml(tx.title)} · 탭하여 상세 보기` : '탭하여 상세 보기')}">${escapeHtml(displayTitle)}</button>
                   <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${getMemberBadgeClass(tx.member)}">${escapeHtml(getMemberLabel(tx.member))}</span>
                   ${canSuggestInst ? `<button type="button" data-action="edit-tx-installment" data-id="${safeId}" data-months="${scInfo.detectedMonths}" class="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 text-[10px] font-bold transition whitespace-nowrap" title="탭하여 ${scInfo.detectedMonths}개월 할부 분할 및 가맹점명 정리 적용">✨ ${scInfo.detectedMonths}개월 할부 분할</button>` : ''}
                 </div>
@@ -4912,6 +4952,12 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
         populatePaymentFilterSelect();
         const { txs, hasFilter, query, sortOrder, otherMonthMatchCount } = getFilteredTransactionsForView();
 
+        // Keep selection scoped to currently visible transactions
+        const visibleIdSet = new Set(txs.map(t => t.id));
+        txSelectedIds.forEach(sid => {
+          if (!visibleIdSet.has(sid)) txSelectedIds.delete(sid);
+        });
+
         const clearSearchBtn = document.getElementById('clearTxSearchBtn');
         if (clearSearchBtn) {
           clearSearchBtn.classList.toggle('hidden', !query);
@@ -4923,6 +4969,14 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
           allMonthsBtn.className = txAllMonthsScope
             ? 'px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-indigo-600 text-white border border-indigo-600 shadow-xs'
             : 'px-2.5 py-1 rounded-full text-xs font-semibold transition whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200';
+        }
+
+        const selectModeBtn = document.getElementById('toggleTxSelectModeBtn');
+        if (selectModeBtn) {
+          selectModeBtn.textContent = txSelectMode ? '☑ 선택 중' : '☑ 선택';
+          selectModeBtn.className = txSelectMode
+            ? 'px-3 py-2 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1 transition whitespace-nowrap shadow-xs'
+            : 'px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium inline-flex items-center gap-1 transition whitespace-nowrap';
         }
 
         document.querySelectorAll('.tx-quick-tag-btn').forEach(btn => {
@@ -4955,6 +5009,77 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
             <span class="text-rose-600 font-semibold">지출 -${formatKRW(expSum)}</span>
           </div>`;
 
+        // Bulk Action Bar update
+        const bulkBar = document.getElementById('txBulkActionBar');
+        if (bulkBar) {
+          bulkBar.classList.toggle('hidden', !txSelectMode);
+          if (txSelectMode) {
+            const selectedTxs = txs.filter(t => txSelectedIds.has(t.id));
+            const selectedCount = selectedTxs.length;
+            const selectedSum = selectedTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+            const allSelected = txs.length > 0 && selectedCount === txs.length;
+
+            const selAllBtn = document.getElementById('txBulkSelectAllBtn');
+            if (selAllBtn) {
+              selAllBtn.textContent = allSelected ? '전체 해제' : '전체 선택';
+              selAllBtn.disabled = txs.length === 0;
+            }
+            const selInfo = document.getElementById('txBulkSelectionInfo');
+            if (selInfo) {
+              selInfo.textContent = selectedCount > 0
+                ? `${selectedCount} / ${txs.length}건 선택 · 합계 ${formatKRW(selectedSum)}`
+                : `0 / ${txs.length}건 선택됨 (항목을 탭해 선택하세요)`;
+            }
+
+            const bulkCatSel = document.getElementById('txBulkCategorySelect');
+            if (bulkCatSel) {
+              const prevCatVal = bulkCatSel.value;
+              const prevCatType = bulkCatSel.selectedOptions?.[0]?.dataset?.txType || '';
+              const hasExp = selectedTxs.some(t => t.type === 'expense');
+              const hasInc = selectedTxs.some(t => t.type === 'income');
+              const expOpts = getActiveExpenseCategories().map(c => `<option value="${escapeHtml(c.id)}" data-tx-type="expense">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
+              const incOpts = getActiveIncomeCategories().map(c => `<option value="${escapeHtml(c.id)}" data-tx-type="income">${escapeHtml(c.icon)} ${escapeHtml(c.id)}</option>`).join('');
+              if (hasExp && hasInc) {
+                bulkCatSel.innerHTML = `<optgroup label="지출 카테고리">${expOpts}</optgroup><optgroup label="수입 카테고리">${incOpts}</optgroup>`;
+              } else if (hasInc && !hasExp) {
+                bulkCatSel.innerHTML = incOpts;
+              } else {
+                bulkCatSel.innerHTML = expOpts;
+              }
+              if (prevCatVal) {
+                const matchOpt = Array.from(bulkCatSel.options).find(o => o.value === prevCatVal && (!prevCatType || o.dataset.txType === prevCatType));
+                if (matchOpt) matchOpt.selected = true;
+              }
+              bulkCatSel.disabled = selectedCount === 0;
+            }
+
+            const memberGroup = document.getElementById('txBulkMemberGroup');
+            const bulkMemberSel = document.getElementById('txBulkMemberSelect');
+            if (memberGroup) memberGroup.classList.toggle('hidden', isSalonMode());
+            if (bulkMemberSel) {
+              const prevMem = bulkMemberSel.value || 'shared';
+              bulkMemberSel.innerHTML = `
+                <option value="shared">공동</option>
+                <option value="husband">${escapeHtml(getMemberLabel('husband'))}</option>
+                <option value="wife">${escapeHtml(getMemberLabel('wife'))}</option>`;
+              bulkMemberSel.value = ['shared', 'husband', 'wife'].includes(prevMem) ? prevMem : 'shared';
+              bulkMemberSel.disabled = selectedCount === 0;
+            }
+
+            const applyCatBtn = document.getElementById('txBulkApplyCatBtn');
+            const applyMemBtn = document.getElementById('txBulkApplyMemberBtn');
+            const bulkDelBtn = document.getElementById('txBulkDeleteBtn');
+            if (applyCatBtn) applyCatBtn.disabled = selectedCount === 0;
+            if (applyMemBtn) applyMemBtn.disabled = selectedCount === 0;
+            if (bulkDelBtn) {
+              bulkDelBtn.disabled = selectedCount === 0;
+              bulkDelBtn.textContent = selectedCount > 0 ? `🗑 선택 삭제 (${selectedCount})` : '🗑 선택 삭제';
+            }
+          }
+        }
+
+        const renderFilteredRow = (tx) => renderTxRow(tx, { selectable: txSelectMode, selected: txSelectedIds.has(tx.id) });
+
         const listEl = document.getElementById('transactionsList');
         if (txs.length === 0) {
           if (!txAllMonthsScope && otherMonthMatchCount > 0) {
@@ -4968,7 +5093,7 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
             listEl.innerHTML = '<div class="py-12 text-center text-sm text-slate-400">조건에 맞는 거래 내역이 없습니다.</div>';
           }
         } else if (sortOrder !== 'newest') {
-          listEl.innerHTML = `<div class="divide-y divide-slate-100">${txs.map(renderTxRow).join('')}</div>`;
+          listEl.innerHTML = `<div class="divide-y divide-slate-100">${txs.map(renderFilteredRow).join('')}</div>`;
         } else {
           const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
           const groups = new Map();
@@ -4989,13 +5114,20 @@ JSON 배열 형식(오직 JSON만): [{"date":"YYYY-MM-DD","time":"HH:MM","type":
             const subParts = [];
             if (dayInc > 0) subParts.push(`<span class="text-emerald-600 font-semibold">+${formatKRW(dayInc)}</span>`);
             if (dayExp > 0) subParts.push(`<span class="text-slate-600 font-semibold">-${formatKRW(dayExp)}</span>`);
+            const dayAllSelected = txSelectMode && items.length > 0 && items.every(it => txSelectedIds.has(it.id));
+            const daySelectBtnHtml = txSelectMode
+              ? `<button type="button" data-action="toggle-tx-day-select" data-date="${escapeHtml(dateKey)}" class="px-2 py-0.5 rounded-md border text-[10px] font-bold transition whitespace-nowrap ${dayAllSelected ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'}">${dayAllSelected ? '이날 해제' : '이날 전체'}</button>`
+              : '';
             return `
               <div class="pt-3 first:pt-0">
                 <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50/90 border border-slate-100 text-[11px] num-tabular mb-1">
-                  <span class="font-bold text-slate-700">${escapeHtml(dateLabel)} <span class="font-medium text-slate-400 ml-1">${items.length}건</span></span>
-                  <div class="flex items-center gap-2">${subParts.join('')}</div>
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${daySelectBtnHtml}
+                    <span class="font-bold text-slate-700 truncate">${escapeHtml(dateLabel)} <span class="font-medium text-slate-400 ml-1">${items.length}건</span></span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">${subParts.join('')}</div>
                 </div>
-                <div class="divide-y divide-slate-100">${items.map(renderTxRow).join('')}</div>
+                <div class="divide-y divide-slate-100">${items.map(renderFilteredRow).join('')}</div>
               </div>`;
           }).join('');
         }
@@ -5248,26 +5380,138 @@ function doPost(e) {
       function renderBudgetView() {
         const monthExpenses = getMonthTransactions(true).filter(t => t.type === 'expense');
         const byCat = {};
-        monthExpenses.forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+        let totalSpent = 0;
+        monthExpenses.forEach(t => {
+          const amt = Number(t.amount) || 0;
+          byCat[t.category] = (byCat[t.category] || 0) + amt;
+          totalSpent += amt;
+        });
 
         const totalBudget = getActiveTotalBudget();
         document.getElementById('totalBudgetDisplay').textContent = formatKRW(totalBudget);
+
+        // Elapsed days & month pace calculation
+        const [by, bm] = state.currentMonth.split('-').map(Number);
+        const daysInMonth = new Date(by, bm, 0).getDate();
+        const todayDate = getLocalTodayDate();
+        const todayYm = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}`;
+        let refDay = daysInMonth;
+        if (state.currentMonth === todayYm) {
+          refDay = Math.min(daysInMonth, Math.max(1, todayDate.getDate()));
+        } else if (state.currentMonth > todayYm) {
+          refDay = 1;
+        }
+        const elapsedPct = Math.min(100, Math.round((refDay / daysInMonth) * 100));
+        const remainingDays = Math.max(1, daysInMonth - refDay + 1);
+
+        // Previous month & up-to-3-month average per category
+        const allExp = getActiveTransactionsArray().filter(t => t && t.type === 'expense' && t.date);
+        const prevYm = getPrevMonthKey(state.currentMonth);
+        const prevByCat = {};
+        allExp.filter(t => t.date.startsWith(prevYm)).forEach(t => {
+          prevByCat[t.category] = (prevByCat[t.category] || 0) + (Number(t.amount) || 0);
+        });
+
+        const prev3 = getRecentMonths(prevYm, 3);
+        let avgMonths = prev3.filter(ym => allExp.some(t => t.date.startsWith(ym)));
+        if (avgMonths.length === 0) {
+          avgMonths = Array.from(new Set(allExp.map(t => t.date.slice(0, 7)))).sort().slice(-3);
+        }
+        const avg3Count = avgMonths.length;
+        const avg3SumByCat = {};
+        if (avg3Count > 0) {
+          allExp.filter(t => avgMonths.includes(t.date.slice(0, 7))).forEach(t => {
+            avg3SumByCat[t.category] = (avg3SumByCat[t.category] || 0) + (Number(t.amount) || 0);
+          });
+        }
+
+        // Overall budget pace summary box
+        const paceBox = document.getElementById('budgetOverallPaceBox');
+        if (paceBox) {
+          const totalPct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
+          const remain = totalBudget - totalSpent;
+          let overallBadge = '';
+          let overallBarCls = 'bg-indigo-500';
+          if (totalBudget <= 0) {
+            overallBadge = '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold whitespace-nowrap">예산 미설정</span>';
+          } else if (remain < 0) {
+            overallBadge = '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold whitespace-nowrap">🚨 예산 초과</span>';
+            overallBarCls = 'bg-rose-500';
+          } else if (totalPct > elapsedPct + 12) {
+            overallBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold whitespace-nowrap">🔥 소진 빠름</span>';
+            overallBarCls = 'bg-amber-500';
+          } else if (totalPct <= elapsedPct) {
+            overallBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold whitespace-nowrap">🟢 여유 페이스</span>';
+            overallBarCls = 'bg-emerald-500';
+          } else {
+            overallBadge = '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold whitespace-nowrap">🟡 적정 페이스</span>';
+          }
+          const dailySafe = (remain > 0 && state.currentMonth >= todayYm) ? Math.floor(remain / remainingDays) : 0;
+          paceBox.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-slate-800">전체 예산 소진 현황</span>
+                  ${overallBadge}
+                </div>
+                <span class="text-xs font-bold num-tabular ${remain < 0 ? 'text-rose-600' : 'text-slate-700'}">
+                  ${totalBudget > 0 ? (remain >= 0 ? `잔여 ${formatKRW(remain)}` : `초과 ${formatKRW(Math.abs(remain))}`) : `사용 ${formatKRW(totalSpent)}`}
+                </span>
+              </div>
+              <div class="relative w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+                <div class="h-full ${overallBarCls} rounded-full transition-all duration-300" style="width:${Math.min(100, totalPct)}%"></div>
+                ${totalBudget > 0 && elapsedPct > 0 && elapsedPct < 100 ? `<div class="absolute top-0 bottom-0 w-0.5 bg-slate-900/75" style="left:${elapsedPct}%" title="오늘 월 경과율 (${elapsedPct}%)"></div>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500 num-tabular">
+                <span>사용 <strong class="text-slate-800">${formatKRW(totalSpent)}</strong> (${totalPct}%) · 월 경과 <strong>${refDay}/${daysInMonth}일 (${elapsedPct}%)</strong></span>
+                ${dailySafe > 0 ? `<span class="text-indigo-700 font-semibold">남은 ${remainingDays}일 하루 권장 ${formatKRW(dailySafe)}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }
 
         const listEl = document.getElementById('budgetCategoryList');
         listEl.innerHTML = getActiveExpenseCategories().map(cat => {
           const bud = Number(state.budgets[cat.id]) || 0;
           const spent = byCat[cat.id] || 0;
-          const pct = bud > 0 ? Math.round((spent / bud) * 100) : (spent > 0 ? 100 : 0);
-          const barColor = pct >= 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-indigo-500';
+          const pct = bud > 0 ? Math.round((spent / bud) * 100) : 0;
+          const barColor = bud <= 0 ? 'bg-slate-300' : pct >= 100 ? 'bg-rose-500' : pct > elapsedPct + 15 || pct >= 80 ? 'bg-amber-500' : 'bg-indigo-500';
+          const prevAmt = prevByCat[cat.id] || 0;
+          const avg3Amt = avg3Count > 0 ? Math.round((avg3SumByCat[cat.id] || 0) / avg3Count) : 0;
+          const suggestedVal = avg3Amt > 0 ? Math.max(10000, Math.round(avg3Amt / 10000) * 10000) : 0;
+
+          let pacePill = '';
+          if (bud <= 0) {
+            pacePill = '<span class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold whitespace-nowrap">미설정</span>';
+          } else if (spent > bud) {
+            pacePill = '<span class="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold whitespace-nowrap">🚨 초과</span>';
+          } else if (pct > elapsedPct + 15) {
+            pacePill = '<span class="px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold whitespace-nowrap">🔥 빠름</span>';
+          } else if (pct <= elapsedPct) {
+            pacePill = '<span class="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold whitespace-nowrap">🟢 여유</span>';
+          } else {
+            pacePill = '<span class="px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-bold whitespace-nowrap">🟡 적정</span>';
+          }
+
+          const historyParts = [];
+          if (prevAmt > 0) historyParts.push(`<span>지난달 <strong class="text-slate-700">${formatKRW(prevAmt)}</strong></span>`);
+          if (avg3Amt > 0) historyParts.push(`<span>${avg3Count}개월 평균 <strong class="text-slate-700">${formatKRW(avg3Amt)}</strong></span>`);
+          const fitBtnHtml = (suggestedVal > 0 && suggestedVal !== bud)
+            ? `<button type="button" data-action="apply-single-cat-budget" data-cat="${escapeHtml(cat.id)}" data-amount="${suggestedVal}" class="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 text-[10px] font-bold transition whitespace-nowrap shrink-0">평균 맞춤 (${formatKRW(suggestedVal)})</button>`
+            : '';
+
           return `
             <div class="p-3.5 rounded-xl border border-slate-200/70 bg-slate-50/40 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <button type="button" data-action="drill-budget-cat" data-cat="${escapeHtml(cat.id)}" class="flex items-center gap-1.5 font-semibold text-sm text-slate-800 hover:text-indigo-600 transition text-left group" title="탭하여 '${escapeHtml(cat.id)}' 내역 보기">
-                  <span>${escapeHtml(cat.icon)}</span>
-                  <span class="group-hover:underline">${escapeHtml(cat.id)}</span>
-                  <span class="text-xs text-slate-400 group-hover:text-indigo-500">→</span>
-                </button>
-                <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <button type="button" data-action="drill-budget-cat" data-cat="${escapeHtml(cat.id)}" class="flex items-center gap-1.5 font-semibold text-sm text-slate-800 hover:text-indigo-600 transition text-left group min-w-0" title="탭하여 '${escapeHtml(cat.id)}' 내역 보기">
+                    <span class="shrink-0">${escapeHtml(cat.icon)}</span>
+                    <span class="group-hover:underline truncate">${escapeHtml(cat.id)}</span>
+                    <span class="text-xs text-slate-400 group-hover:text-indigo-500 shrink-0">→</span>
+                  </button>
+                  ${pacePill}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
                   <span class="text-xs text-slate-500">예산:</span>
                   <input
                     type="number"
@@ -5275,20 +5519,26 @@ function doPost(e) {
                     min="0"
                     data-budget-cat="${escapeHtml(cat.id)}"
                     value="${bud}"
-                    class="budget-input w-28 text-right rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-800 num-tabular"
+                    class="budget-input w-24 sm:w-28 text-right rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-800 num-tabular"
                   />
                   <span class="text-xs text-slate-500">원</span>
                 </div>
               </div>
-              <div class="w-full h-2 bg-slate-200/70 rounded-full overflow-hidden">
-                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${Math.min(100, pct)}%"></div>
+              <div class="relative w-full h-2 bg-slate-200/70 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${bud > 0 ? Math.min(100, pct) : (spent > 0 ? 100 : 0)}%"></div>
+                ${bud > 0 && elapsedPct > 0 && elapsedPct < 100 ? `<div class="absolute top-0 bottom-0 w-0.5 bg-slate-900/60" style="left:${elapsedPct}%" title="오늘 월 경과율 (${elapsedPct}%)"></div>` : ''}
               </div>
               <div class="flex justify-between text-xs text-slate-500 num-tabular">
-                <span>사용 ${formatKRW(spent)} (${pct}%)</span>
-                <span class="${bud - spent < 0 ? 'text-rose-600 font-semibold' : ''}">
-                  ${bud - spent >= 0 ? `잔여 ${formatKRW(bud - spent)}` : `초과 ${formatKRW(Math.abs(bud - spent))}`}
-                </span>
+                <span>사용 ${formatKRW(spent)}${bud > 0 ? ` (${pct}%)` : ''}</span>
+                ${bud <= 0
+                  ? '<span class="text-slate-400">예산 미설정</span>'
+                  : `<span class="${bud - spent < 0 ? 'text-rose-600 font-semibold' : ''}">${bud - spent >= 0 ? `잔여 ${formatKRW(bud - spent)}` : `초과 ${formatKRW(Math.abs(bud - spent))}`}</span>`}
               </div>
+              ${(historyParts.length > 0 || fitBtnHtml) ? `
+                <div class="pt-1.5 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-500 num-tabular">
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">${historyParts.join('')}</div>
+                  ${fitBtnHtml}
+                </div>` : ''}
             </div>`;
         }).join('');
 
@@ -7925,6 +8175,8 @@ function doPost(e) {
         document.querySelectorAll('.ledger-mode-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             state.ledgerMode = btn.dataset.ledgerMode;
+            txSelectMode = false;
+            txSelectedIds.clear();
             populateCategorySelects();
             saveState(true);
             renderAll(true);
@@ -8510,9 +8762,142 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             if (sortOrderEl) sortOrderEl.value = 'newest';
             activeTxQuickTag = 'all';
             txAllMonthsScope = false;
+            txSelectedIds.clear();
             renderTransactionsView();
           });
         }
+
+        // Transactions Multi-Select & Bulk Actions
+        document.getElementById('toggleTxSelectModeBtn')?.addEventListener('click', () => {
+          txSelectMode = !txSelectMode;
+          if (!txSelectMode) txSelectedIds.clear();
+          renderTransactionsView();
+          if (txSelectMode) {
+            showToast('다중 선택 모드를 켰어요. 정리할 항목을 선택해 보세요.');
+          }
+        });
+        document.getElementById('txBulkCloseBtn')?.addEventListener('click', () => {
+          txSelectMode = false;
+          txSelectedIds.clear();
+          renderTransactionsView();
+        });
+        document.getElementById('txBulkSelectAllBtn')?.addEventListener('click', () => {
+          const { txs } = getFilteredTransactionsForView();
+          if (txs.length === 0) return;
+          const allSelected = txs.every(t => txSelectedIds.has(t.id));
+          if (allSelected) {
+            txSelectedIds.clear();
+          } else {
+            txs.forEach(t => txSelectedIds.add(t.id));
+          }
+          renderTransactionsView();
+        });
+        document.getElementById('txBulkApplyCatBtn')?.addEventListener('click', () => {
+          const bulkCatSel = document.getElementById('txBulkCategorySelect');
+          if (!bulkCatSel || txSelectedIds.size === 0) return;
+          const newCat = bulkCatSel.value;
+          const optType = bulkCatSel.selectedOptions?.[0]?.dataset?.txType || '';
+          if (!newCat) return;
+          const arr = getActiveTransactionsArray();
+          const snapshots = [];
+          arr.forEach(tx => {
+            if (!txSelectedIds.has(tx.id)) return;
+            if (optType && tx.type !== optType) return;
+            if (tx.category === newCat) return;
+            snapshots.push({ id: tx.id, category: tx.category, subCategory: tx.subCategory || '', memo: tx.memo || '' });
+            tx.category = newCat;
+            if (newCat !== '기타') {
+              const { cleanMemo } = parseOtherDetailFromTx(tx);
+              tx.subCategory = '';
+              tx.memo = cleanMemo;
+            }
+          });
+          if (snapshots.length === 0) {
+            showToast(optType ? `선택한 항목 중 해당 구분(${optType === 'income' ? '수입' : '지출'})의 변경 대상이 없어요.` : '변경할 항목이 없어요.', 'amber');
+            return;
+          }
+          saveState();
+          renderAll(true);
+          showUndoToast(`${snapshots.length}건의 카테고리를 '${newCat}'(으)로 변경했어요!`, () => {
+            const curArr = getActiveTransactionsArray();
+            snapshots.forEach(snap => {
+              const t = curArr.find(x => x.id === snap.id);
+              if (t) {
+                t.category = snap.category;
+                t.subCategory = snap.subCategory;
+                t.memo = snap.memo;
+              }
+            });
+            saveState();
+            renderAll(true);
+            showToast(`카테고리 일괄 변경(${snapshots.length}건)을 되돌렸어요.`, 'emerald');
+          });
+        });
+        document.getElementById('txBulkApplyMemberBtn')?.addEventListener('click', () => {
+          const bulkMemSel = document.getElementById('txBulkMemberSelect');
+          if (!bulkMemSel || txSelectedIds.size === 0 || isSalonMode()) return;
+          const newMember = bulkMemSel.value;
+          if (!['shared', 'husband', 'wife'].includes(newMember)) return;
+          const arr = getActiveTransactionsArray();
+          const snapshots = [];
+          arr.forEach(tx => {
+            if (!txSelectedIds.has(tx.id) || tx.member === newMember) return;
+            snapshots.push({ id: tx.id, member: tx.member });
+            tx.member = newMember;
+          });
+          if (snapshots.length === 0) {
+            showToast('변경할 항목이 없어요.', 'amber');
+            return;
+          }
+          saveState();
+          renderAll(true);
+          showUndoToast(`${snapshots.length}건의 사용자를 '${getMemberLabel(newMember)}'(으)로 변경했어요!`, () => {
+            const curArr = getActiveTransactionsArray();
+            snapshots.forEach(snap => {
+              const t = curArr.find(x => x.id === snap.id);
+              if (t) t.member = snap.member;
+            });
+            saveState();
+            renderAll(true);
+            showToast(`사용자 일괄 변경(${snapshots.length}건)을 되돌렸어요.`, 'emerald');
+          });
+        });
+        document.getElementById('txBulkDeleteBtn')?.addEventListener('click', () => {
+          const { txs } = getFilteredTransactionsForView();
+          const targetIds = new Set(txs.filter(t => txSelectedIds.has(t.id)).map(t => t.id));
+          if (targetIds.size === 0) return;
+          openConfirm('선택 내역 일괄 삭제', `선택한 거래 내역 ${targetIds.size}건을 삭제할까요? (삭제 후 되돌리기 가능)`, () => {
+            const salonFlag = isSalonMode();
+            const arr = salonFlag ? state.salonTransactions : state.transactions;
+            const removedEntries = [];
+            arr.forEach((tx, idx) => {
+              if (targetIds.has(tx.id)) removedEntries.push({ tx, idx });
+            });
+            if (removedEntries.length === 0) return;
+            if (salonFlag) {
+              state.salonTransactions = state.salonTransactions.filter(t => !targetIds.has(t.id));
+            } else {
+              state.transactions = state.transactions.filter(t => !targetIds.has(t.id));
+              removedEntries.forEach(entry => markTxDeletedLocally(entry.tx));
+            }
+            txSelectedIds.clear();
+            txSelectMode = false;
+            saveState();
+            renderAll(true);
+            showUndoToast(`${removedEntries.length}건의 거래 내역을 삭제했어요.`, () => {
+              const targetArr = salonFlag ? state.salonTransactions : state.transactions;
+              removedEntries.forEach(entry => {
+                if (!targetArr.some(t => t.id === entry.tx.id)) {
+                  targetArr.splice(Math.min(entry.idx, targetArr.length), 0, entry.tx);
+                  if (!salonFlag) unmarkTxDeletedLocally(entry.tx);
+                }
+              });
+              saveState();
+              renderAll(true);
+              showToast(`삭제한 ${removedEntries.length}건을 모두 복구했어요!`, 'emerald');
+            });
+          });
+        });
 
         // Export CSV (respects active search/category/payment/quick-tag/scope filters)
         document.getElementById('exportCsvBtn').addEventListener('click', () => {
@@ -8673,12 +9058,50 @@ JSON 형식: {"date":"YYYY-MM-DD","type":"expense","amount":숫자,"title":"가�
             }
           } else if (action === 'drill-budget-cat') {
             drillDownToCategory(btn.dataset.cat);
+          } else if (action === 'apply-single-cat-budget') {
+            const cat = btn.dataset.cat;
+            const amt = Math.max(0, parseInt(btn.dataset.amount, 10) || 0);
+            if (!cat || amt <= 0) return;
+            const prevVal = state.budgets[cat];
+            state.budgets[cat] = amt;
+            saveState();
+            renderAll(false);
+            showUndoToast(`'${cat}' 예산을 3개월 평균(${formatKRW(amt)})으로 맞췄어요!`, () => {
+              if (prevVal === undefined) delete state.budgets[cat];
+              else state.budgets[cat] = prevVal;
+              saveState();
+              renderAll(false);
+              showToast(`'${cat}' 예산을 이전 값으로 되돌렸어요.`, 'emerald');
+            });
           } else if (action === 'drill-payment') {
             drillDownToPayment(btn.dataset.payment);
           } else if (action === 'inline-cat-change') {
             e.stopPropagation();
             return;
+          } else if (action === 'toggle-tx-select') {
+            e.stopPropagation();
+            if (!id) return;
+            if (txSelectedIds.has(id)) txSelectedIds.delete(id);
+            else txSelectedIds.add(id);
+            renderTransactionsView();
+          } else if (action === 'toggle-tx-day-select') {
+            const dateKey = btn.dataset.date || '';
+            const { txs } = getFilteredTransactionsForView();
+            const dayItems = txs.filter(t => (t.date || '날짜 미상') === dateKey);
+            if (dayItems.length === 0) return;
+            const allSelected = dayItems.every(t => txSelectedIds.has(t.id));
+            dayItems.forEach(t => {
+              if (allSelected) txSelectedIds.delete(t.id);
+              else txSelectedIds.add(t.id);
+            });
+            renderTransactionsView();
           } else if (action === 'view-tx-detail') {
+            if (txSelectMode && btn.closest('#transactionsList') && id) {
+              if (txSelectedIds.has(id)) txSelectedIds.delete(id);
+              else txSelectedIds.add(id);
+              renderTransactionsView();
+              return;
+            }
             const tx = getActiveTransactionsArray().find(t => t.id === id);
             if (tx) openTxDetailModal(tx);
           } else if (action === 'duplicate-tx') {
